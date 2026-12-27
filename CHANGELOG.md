@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+- New graphics level Ultra (F1): neon light bounces off walls and street, softer shadows, finer fog and reflections. For strong graphics cards
+- The chosen graphics level is remembered
+
 ## 0.7
 - A knife lies there. Pick it up, kick it away or leave it. Everyone fights differently once someone holds it
 - Cuts land where they were made: sleeves and shirts open, forearms get cut when blocking, belly wounds open in layers. Afterwards you can call 112 and press your coat on the wound

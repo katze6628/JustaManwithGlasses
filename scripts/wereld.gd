@@ -346,12 +346,19 @@ func drol(p: Vector3) -> Node3D:
 		var n := MeshInstance3D.new(); var c := TorusMesh.new(); var r := .052 - i * .013; c.inner_radius = maxf(.001, r - .026); c.outer_radius = r + .012; c.rings = 18; c.ring_segments = 10; n.mesh = c; n.material_override = k; n.position = Vector3(sin(i * 2.0) * .006, .018 + i * .024, cos(i * 2.0) * .006); h.add_child(n)
 	return h
 
-func kwaliteit(n: int) -> void:   # 0 laag, 1 midden, 2 hoog
-	env.ssao_enabled = n >= 1; env.ssao_radius = .7; env.ssao_intensity = 2.2; env.ssr_enabled = n >= 1; env.ssr_max_steps = 96 if n == 2 else 40
-	env.ssil_enabled = n == 2; env.ssil_intensity = .8
+func kwaliteit(n: int) -> void:   # 0 laag, 1 midden, 2 hoog, 3 ultra
+	env.ssao_enabled = n >= 1; env.ssao_radius = .7; env.ssao_intensity = 2.2; env.ssr_enabled = n >= 1; env.ssr_max_steps = [0, 40, 96, 160][n]
+	env.ssil_enabled = n >= 2; env.ssil_intensity = .8
 	env.volumetric_fog_enabled = n >= 1 and not dag; env.volumetric_fog_density = .016; env.volumetric_fog_albedo = Color(.75, .8, .9); env.volumetric_fog_anisotropy = .55; env.volumetric_fog_length = 40; env.volumetric_fog_ambient_inject = .12
+	# ultra: neon en lampen kaatsen echt terug van muren en straat, en schaduwen worden zachter naarmate ze verder weg vallen
+	env.sdfgi_enabled = n >= 3 and buiten; env.sdfgi_use_occlusion = true; env.sdfgi_bounce_feedback = .45; env.sdfgi_cascades = 4; env.sdfgi_min_cell_size = .16; env.sdfgi_energy = 1.25; env.sdfgi_read_sky_light = dag; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_100_PERCENT
+	RenderingServer.gi_set_use_half_resolution(n < 3)
+	RenderingServer.environment_set_volumetric_fog_volume_size([64, 64, 64, 128][n], [64, 64, 64, 96][n]); RenderingServer.environment_set_volumetric_fog_filter_active(true)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH if n >= 3 else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, n < 3, .5, 2, 50, 300)
+	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if n >= 3 else RenderingServer.SHADOW_QUALITY_SOFT_LOW); RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if n >= 3 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	for l in find_children("*", "Light3D", true, false): if not l is DirectionalLight3D: l.light_size = .025 if n >= 3 else 0.0
 	if is_inside_tree():
-		get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]; get_viewport().scaling_3d_scale = [.67, 1.0, 1.0][n]
+		var vp := get_viewport(); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][n]; vp.scaling_3d_scale = [.67, 1.0, 1.0, 1.0][n]; vp.positional_shadow_atlas_size = 8192 if n >= 3 else 4096
 
 func tick(dt: float, cam: Vector3) -> void:
 	t += dt; _vlekjes()

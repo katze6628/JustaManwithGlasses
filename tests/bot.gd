@@ -5,7 +5,8 @@ var modus := "vecht"; var g; var t := 0.0; var beeld := false; var foto := 0; va
 var filter := OS.get_environment("FILTER"); var geplooid := 0.0; var hoog := 0; var god := false; var snel := false; var maxt := 200.0; var hoek := ""
 func start(main, a: String) -> void:
 	g = main; modus = a.get_slice("=", 1); beeld = DisplayServer.get_name() != "headless"
-	if OS.has_environment("SNEL"): g.kwal = 0; g.wereld.kwaliteit(0); g.get_viewport().scaling_3d_scale = 1.0
+	if OS.has_environment("KWAL"): g.kwal = int(OS.get_environment("KWAL")); g.wereld.kwaliteit(g.kwal)
+	elif OS.has_environment("SNEL"): g.kwal = 0; g.wereld.kwaliteit(0); g.get_viewport().scaling_3d_scale = 1.0
 	if beeld: RenderingServer.render_loop_enabled = false; DirAccess.make_dir_recursive_absolute(uit)
 	if modus.ends_with("*"): campagne = true; maxt = 900.0; modus = modus.trim_suffix("*")
 	if modus.ends_with("+"): snel = true; modus = modus.trim_suffix("+")
@@ -28,7 +29,7 @@ func _frame() -> void:
 			if g.jebbe.target: m = (m + g.jebbe.target.position) * .5
 			var z := Basis(Vector3.UP, g.jebbe.yaw) * Vector3(-1 if hoek == "l" else 1, 0, .25)
 			c.position = m + z.normalized() * 1.95 + Vector3(0, 1.3, 0); c.look_at(m + Vector3(0, 1.05, 0)); c.position.x = clampf(c.position.x, -3.05, 3.05); c.look_at(m + Vector3(0, 1.05, 0))
-		if foto > 5:
+		if foto > (14 if OS.has_environment("KWAL") else 5):
 			g.get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [uit, maak, naam]); nr += 1; foto = 0; g.gepauzeerd = false; RenderingServer.render_loop_enabled = false
 			print("foto ", naam)
 static var maak := 0

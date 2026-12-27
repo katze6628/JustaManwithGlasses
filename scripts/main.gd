@@ -61,6 +61,7 @@ func _ready() -> void:
 		"proloog": _proloog()
 		"nacht": fase = F.INTRO; tekst_i = 0; _intro_tekst()
 		_: _titelscherm()
+	kwal = clampi(int(Thuis.D.get("kwal", 2)), 0, 3); wereld.kwaliteit(kwal)
 	for a in OS.get_cmdline_user_args():
 		if a == "--invoer": set_meta("t", load("res://tests/invoer.gd").new()); get_meta("t").start(self, a)
 		if a.begins_with("--bot"): bot = load("res://tests/bot.gd").new(); bot.start(self, a)
@@ -139,7 +140,7 @@ func _input(e: InputEvent) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if gepauzeerd else Input.MOUSE_MODE_CAPTURED
 				hud.mid.text = "PAUZE\n\nEsc: verder     R: deze nacht opnieuw     N: helemaal opnieuw     F10: afsluiten\nF1: grafische kwaliteit     F2: bloed aan/uit     F3: rustiger beeld en geluid     F11: volledig scherm\n\nLinkermuis  snelle klap (3x = combo)\nRechtermuis  zware klap, na 2 rake klappen een opstoot\nShift  blokken (net op tijd = pareren)\nSpatie  ontwijken     E  vastgrijpen / oprapen     F  wegschoppen / mes neerleggen     Q  volle luier gooien\nIn een greep: links = knietje, rechts = gooien\nC (vasthouden)  ademen     H  koptelefoon" if gepauzeerd else ""
 				return
-			KEY_F1: kwal = (kwal + 2) % 3; wereld.kwaliteit(kwal); hud.tip("Grafische kwaliteit: " + ["laag", "midden", "hoog"][kwal], 2); return
+			KEY_F1: kwal = (kwal + 3) % 4; Thuis.D.kwal = kwal; Thuis.bewaar(); wereld.kwaliteit(kwal); hud.tip("Grafische kwaliteit: " + ["laag", "midden", "hoog", "ultra"][kwal], 2); return
 			KEY_F2: _bloed_knop(); return
 			KEY_F3: Thuis.D.zacht = not Thuis.D.zacht; Thuis.bewaar(); hud.tip("Overprikkeling: " + ("rustiger beeld en geluid" if Thuis.D.zacht else "volledig"), 3); return
 			KEY_F11:

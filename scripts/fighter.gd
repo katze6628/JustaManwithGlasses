@@ -376,6 +376,7 @@ func setup(mesh: ArrayMesh, g: Node, stijl := {}) -> void:
 		if n == "open": hand_m = mi.get_surface_override_material(0).duplicate(); hand_m.set_shader_parameter("hand", 1.0); huid_m.append(hand_m)
 		h.material_override = hand_m if n == "open" else mi.get_surface_override_material(0); handen.append(h)
 	skel.scale = Vector3.ONE * maat
+	for gm in skel.find_children("*", "MeshInstance3D", true, false): gm.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 	var bk: ArrayMesh = load(mesh.resource_path.replace(".res", "_buik.res")); buik_z = bk.get_meta("z"); buik_mi = MeshInstance3D.new(); buik_mi.mesh = bk; skel.add_child(buik_mi); buik_mi.skin = mi.skin; buik_mi.skeleton = NodePath(".."); buik_mi.extra_cull_margin = 2.0; buik_mi.visible = false
 	var bkm := ShaderMaterial.new(); bkm.shader = load("res://shaders/buik.gdshader"); buik_mi.material_override = bkm; huid_m.append(bkm)
 	for i in 16: wond.append(Vector4.ZERO); mate.append(Vector4.ZERO)
