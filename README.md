@@ -1,0 +1,87 @@
+# Just a Man with Glasses
+
+![Title screen](docs/title.jpg)
+
+You are not a superhero and not a master criminal. You are Jebbe, 25, and you are full.
+
+A dark, melee-only, third-person fighting game made with **Godot 4.8**. No guns, no canned animations: every punch, stumble and fall is calculated on the spot. The in-game text is in Dutch.
+
+*Nederlandse uitleg: zie [LEESMIJ.md](LEESMIJ.md).*
+
+> **18+ content warning.** Extreme violence, gore, bodily humiliation, death, depression and dark thoughts. Contains screen distortion and ringing sounds; press **F3** for a calmer picture and sound.
+
+## About the story
+
+Jebbe's violence is **not** caused by his autism. It comes from years of overload, lack of sleep, chronic pain, depression, help that never arrives and a group that pushes him one time too many. Nothing the game shows is meant as a solution.
+
+If something in it is close to home, talking helps. In the Netherlands: [113.nl](https://www.113.nl) or call 0800-0113. Elsewhere: [findahelpline.com](https://findahelpline.com).
+
+## Features
+
+- Physical fighting: springs for impact, stepping feet, inverse kinematics, ragdolls and motion-captured punches
+- Realistic human characters with wounds that stay where they were made
+- X-ray view when bones break
+- Belly, bladder and overload that work against you
+- Five story nights, then endless nights with new people, each with a name and a life
+- A home between the nights: rest, listen to music, play games, or shop
+
+## Play (Linux)
+
+1. Download **Godot 4.8** (standard version, not .NET) from <https://godotengine.org/download/linux/>
+2. Clone this repository or download it as a zip
+3. Put `Godot_v4.8-stable_linux.x86_64` in the project folder
+4. Run `bash spelen.sh`
+
+On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` and press **F5**. This has not been tested yet.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| W A S D + mouse | walk and look |
+| Left mouse | quick punch, three in a row is a combo |
+| Right mouse | heavy punch; uppercut after two hits |
+| Shift | block; press just before the hit to parry |
+| Space | dodge |
+| E | grab, pick up the plank, struggle free |
+| Q | throw a full diaper |
+| C (hold) | breathe: clears your head |
+| H | headphones on or off |
+| 1 2 3 | after the fight: help, take wallet, keep hitting |
+| 4 5 6 7 | after the fight: pee, vomit, poop, make him say sorry |
+| F1 / F2 / F3 | graphics quality / blood on or off / calmer picture and sound |
+| Esc / F11 / F10 | pause / full screen / quit |
+
+A controller works too.
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `scripts/moves.gd` | all poses and punches |
+| `scripts/fighter.gd` | the body: steps, impact, IK, ragdoll, wounds |
+| `scripts/vijand.gd` | enemy behaviour |
+| `scripts/nachten.gd` | nights, people and story text |
+| `scripts/kop.gd` | overload, belly and bladder |
+| `scripts/thuis.gd` | home, shop and saving |
+| `scripts/main.gd` | game flow, choices, camera |
+| `scripts/wereld.gd` | locations, light and weather |
+| `shaders/` | skin, cloth, hair, eyes and screen effects |
+| `tests/` | automatic player and other tests |
+
+Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 -- --bot='mix!*'`
+
+## Roadmap
+
+1. Injuries per type of attack
+2. Better graphics
+3. Two-player co-op, later more players
+4. An open district and businesses to run
+
+## Credits
+
+- Characters, clothes, hair and skin: [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0), textures via ara3d-data (CC0), edited
+- Movement: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne / cgspeed
+- Injury locations: Fliotsos et al. 2021 (PMC8240847) and Ngai et al. 2008
+- Fracture patterns: Cirignaco et al. 2025 (Medicina 61, 1443)
+- Sound, locations and props are generated for this game

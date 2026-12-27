@@ -1,0 +1,76 @@
+# Just a Man with Glasses
+
+Je bent geen superheld en geen supercrimineel. Je bent Jebbe, 25, en je zit vol.
+
+Versie 0.4.1: echte mensen, het verhaal van Jebbe, overprikkeling die je voelt, en na nacht 5 houdt het niet op. Voor 18+.
+Je voortgang wordt na elke nacht vanzelf bewaard.
+
+Over het verhaal: Jebbes geweld komt niet door zijn autisme. Het komt door jaren overbelasting, slaaptekort, pijn, somberheid, hulp die uitblijft en een groep die hem uitdaagt. Herken je iets van hem bij jezelf en is het zwaar? Praten helpt: 113.nl of bel 0800-0113.
+
+## Spelen op Linux
+
+1. Download **Godot 4.8** (gewone versie, niet .NET) op https://godotengine.org/download/linux/
+2. Pak de zip uit en zet `Godot_v4.8-stable_linux.x86_64` in deze map.
+3. Open een terminal in deze map en typ `bash spelen.sh`
+
+Zelf aanpassen: start Godot, kies **Importeren**, wijs `project.godot` aan en druk op **F5**.
+
+## Besturing
+
+| Toets | Actie |
+|---|---|
+| W A S D + muis | lopen en kijken |
+| Linkermuis | snelle klap, 3x achter elkaar is een combo |
+| Rechtermuis | zware klap; na 2 rake klappen een opstoot |
+| Shift | blokken; net voor de klap indrukken is pareren |
+| Spatie | ontwijken |
+| E | vastgrijpen, plank oprapen, loskomen als je vastzit |
+| Q | volle luier gooien: hij kotst en valt om |
+| In een greep | links = knietje, rechts + looprichting = gooien |
+| 1 2 3 | na het gevecht: helpen, portemonnee, blijven slaan |
+| 4 5 6 | na het gevecht: plassen, kotsen, poepen |
+| 7 | na het poepen: laat hem sorry zeggen |
+| C (vasthouden) | ademen: je hoofd wordt rustiger |
+| H | koptelefoon op of af (12 seconden per nacht, 24 na een avond muziek) |
+| 1 2 3 in het begin | kiezen in de weken ervoor |
+| F3 | rustiger beeld en geluid: minder trillen, flitsen en piepen |
+| F2 | bloed en verwondingen aan/uit |
+| Esc / F1 / F11 / F10 | pauze / kwaliteit / volledig scherm / afsluiten |
+| R / N | deze nacht opnieuw / helemaal opnieuw (in pauze) |
+
+Uitgeslagen tanden raap je op door eroverheen te lopen. Thuis verkoop je ze aan tandarts Wim.
+
+Een controller werkt ook: X/Y slaan, A ontwijken, B grijpen, linkertrekker blokken, RB luier, linkerstick indrukken ademen, Back koptelefoon.
+
+## Waar staat wat
+
+- `scripts/moves.gd`: alle houdingen en klappen. **Begin hier** als je het vechten wilt aanpassen.
+- `scripts/fighter.gd`: het lichaam (stappen, impact, IK, ragdoll)
+- `scripts/vijand.gd`: gedrag van Kevin en Joost
+- `scripts/nachten.gd`: alle nachten, vijanden en teksten. **Hier voeg je zelf mensen of nachten toe.**
+- `scripts/thuis.gd`: winkel, moeder en opslaan
+- `scripts/main.gd`: verloop, keuzes, camera, geluid bij klappen
+- `scripts/wereld.gd`: alle locaties, licht en weer
+- `tests/bot.gd`: speelt het spel automatisch door: `bash spelen.sh --headless --fixed-fps 60 -- --bot='mix!*'` (hele campagne), of met `--nacht=3` vanaf nacht 3
+
+- `scripts/kop.gd`: wat er in Jebbe gebeurt: prikkels, buik en blaas
+- `shaders/lijf.gdshaderinc`: blauwe plekken, wonden en bloed; `huid` en `stof` gebruiken die
+- `assets/mens/`: de mensen; `assets/tx/`: huid, kleding en haar
+- `tests/studio.tscn`: bekijk elke beweging beeld voor beeld
+- `assets/mocap.res`: echte bokser-opnames
+
+Engelse uitleg: zie README.md
+
+## Bronnen
+
+- Mensen, kleding, haar en huid: MakeHuman (CC0), texturen via ara3d-data (CC0), bewerkt en aangepast
+- Bewegingen: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (BVH-omzetting: Bruce Hahne / cgspeed)
+- Plek van verwondingen: Fliotsos e.a. 2021 (PMC8240847) en Ngai e.a. 2008 over vechtsportletsels
+- Breuken in het rontgenbeeld: Cirignaco e.a. 2025 (Medicina 61, 1443)
+
+## Hierna
+
+1. Verwondingen per soort aanval: open botbreuken, messen
+2. Tweede speler (de besturing zit al los van het lichaam, in `wil`)
+3. Een wijk om rond te lopen, auto's
+4. Bedrijven kopen en de oneindige stad

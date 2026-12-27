@@ -1,0 +1,1052 @@
+extends Node3D
+## Een lichaam in het spel. Geen kant-en-klare animaties: alles wordt per beeld berekend.
+## houding (moves.gd) -> veren voor impact -> voeten die echt stappen -> armen/benen via IK -> of een ragdoll.
+## De invoer zit apart in "wil", zodat later ook een tweede speler over het netwerk dit lichaam kan besturen.
+
+const M := preload("res://scripts/moves.gd")
+enum S { VRIJ, AANVAL, GERAAKT, ONTWIJK, GRIJPT, VAST, NEER, OPSTAAN, SMEEKT, KNIEL, DOET }
+const BONES := ["hips","spine","chest","neck","head","armL","foreL","handL","armR","foreR","handR","thighL","shinL","footL","thighR","shinR","footR",
+	"schL","bamL","elbL","draL","schR","bamR","elbR","draR","knieL","knieR","hpL","hpR"]
+const HULP := [5,5,6,6,8,8,9,9,12,15,11,14]   # op welk gewricht elk hulpbot zit
+const PARENT := [-1,0,1,2,3,2,5,6,2,8,9,0,11,12,0,14,15]
+const D2R := PI / 180.0
+
+signal geraakt(slachtoffer, dader, info)
+signal gevallen(wie)
+signal klap_muur(wie, kracht)
+
+var naam := ""
+var game: Node
+var wil := {"move": Vector3.ZERO, "licht": false, "zwaar": false, "blok": false, "ontwijk": false, "grijp": false, "gooi": false}
+var state: int = S.VRIJ
+var st := 0.0                    # tijd in huidige toestand
+var hp := 100.0
+var hp_max := 100.0
+var adem := 100.0                # uithouding
+var poise := 100.0
+var speler := false
+var in_gevecht := false
+var uitgeschakeld := false
+var dood := false
+var target: Node3D
+var look_point := Vector3.ZERO
+var snelheid := 2.5
+var basis_houding: Array = M.RELAX
+var plank := 0                   # klappen over met de plank
+var plank_node: Node3D
+var stop := 0.0                  # hitstop
+var tril := 0.0
+var vel := Vector3.ZERO          # duwkracht van klappen
+var walk := Vector3.ZERO
+var yaw := 0.0
+var combo := 0
+var combo_t := 0.0
+var blok_t := 9.0
+var stun := 0.0
+var partner: Node3D
+var worstel := 0.0
+var wind := 1.0                  # tempo-factor (vijanden halen trager uit)
+
+var clip: Dictionary = {}
+var clip_name := ""
+var clip_t := 0.0
+var clip_from: Array = []
+var clip_hit := false
+var clip_speed := 1.0
+
+var skel: Skeleton3D
+var J: PackedVector3Array
+var base: Array = []
+var cur: Array = []
+var B: Array[Basis] = []
+var HB: Array[Basis] = []           # hulpbotten: verdelen buiging en draaiing over de mouw
+var pool := [Vector3.ZERO, Vector3.ZERO]
+var opsta := ""
+var mi: MeshInstance3D; var botten: MeshInstance3D; var bot_m: ShaderMaterial; var xm: ShaderMaterial
+# losse botdelen: 0 kaak links, 1 kaak midden, 2 kaakhoek rechts, 3/4 jukbeen, 5 neus, 6/7 ribben, 8 = kaak van de huid
+const LOS := ["bkaakL","bkaakM","bkaakR","bjukL","bjukR","bneus","bribL","bribR","kaak"]
+const SPIL := [Vector3(-.050,1.634,-.006), Vector3(0,1.548,-.090), Vector3(.050,1.60,-.004), Vector3(-.050,1.622,-.062), Vector3(.050,1.622,-.062), Vector3(0,1.645,-.098), Vector3(-.115,1.26,-.02), Vector3(.115,1.26,-.02), Vector3(0,1.632,-.008)]
+var los_p: Array[Vector3] = []; var los_r: Array[Vector3] = []; var los_k: Array[float] = []     # verplaatsing, draaiing, hoe ver gebroken
+var gebroken := {}; var kaak_open := 0.0; var tanden := 20; var pijn_t := 0.0
+var parry := .20; var kracht_f := 1.0; var bescherm := 1.0; var luiers := 0; var vies := 0.0
+const BREUKNAAM := {"kaak": "ONDERKAAK\nbreuk naast de kin en in de kaakhoek", "jukL": "JUKBEEN EN OOGKAS\nlinks ingedrukt", "jukR": "JUKBEEN EN OOGKAS\nrechts ingedrukt", "neus": "NEUSBEEN\nverbrijzeld en scheef", "ribL": "RIBBEN 5 T/M 8\nlinks gebroken", "ribR": "RIBBEN 5 T/M 8\nrechts gebroken"}
+
+func breek(wat: String, kant: float) -> void:
+	## kant: naar welke zijde (in zijn eigen lijf) de klap duwt
+	gebroken[wat] = true; pijn_t = 6.0
+	match wat:
+		"kaak":
+			los_p[0] = Vector3(kant * .008 - .004, -.006, .004); los_r[0] = Vector3(.10, kant * .16, .14); los_p[1] = Vector3(kant * .015, -.013, .007); los_r[1] = Vector3(.16, kant * .10, kant * .26); los_p[2] = Vector3(kant * .004 + .006, .003, .006); los_r[2] = Vector3(-.10, kant * -.08, -.16)
+			for i in 3: los_k[i] = .001
+			verwond(PLEK.kaak * Vector3(-kant, 1, 1), .036, .7, 0, .1); verwond(PLEK.lip, .018, .3, .5, .9); verwond(PLEK.lip + Vector3(-.004, -.008, .002), .010, 0, 0, 1.2)
+		"jukL": los_p[3] = Vector3(.007, -.005, .015); los_r[3] = Vector3(.12, .34, .14); los_k[3] = .001; verwond(Vector3(-.045, 1.612, -.075), .036, .9, .5, .5); verwond(Vector3(-.035, 1.632, -.083), .030, .8, 0, .2)
+		"jukR": los_p[4] = Vector3(-.007, -.005, .015); los_r[4] = Vector3(.12, -.34, -.14); los_k[4] = .001; verwond(Vector3(.045, 1.612, -.075), .036, .9, .5, .5); verwond(Vector3(.035, 1.632, -.083), .030, .8, 0, .2)
+		"neus": los_p[5] = Vector3(kant * .009, -.004, .009); los_r[5] = Vector3(.35, kant * .3, kant * .7); los_k[5] = .001; verwond(PLEK.neus, .026, .8, .8, .15); _bloedneus(1.5)
+		"ribL": los_p[6] = Vector3(.020, -.006, .0); los_r[6] = Vector3(.10, .22, .16); los_k[6] = .001
+		"ribR": los_p[7] = Vector3(-.020, -.006, .0); los_r[7] = Vector3(.10, -.22, -.16); los_k[7] = .001
+
+func rontgen(aan: bool, groep := -1.0) -> void:
+	botten.visible = aan; mi.material_override = xm if aan else null; bot_m.set_shader_parameter("raak", groep); bot_m.set_shader_parameter("gloed", 0.0)
+	for h in handen: h.material_override = xm if aan else mi.get_surface_override_material(0)
+
+func _losse_botten(dt: float) -> void:
+	pijn_t -= dt
+	var doel := .10 if gebroken.has("kaak") else 0.0
+	if state == S.GERAAKT or state == S.NEER and not dood: doel += .10 + .05 * sin(rt * 5.0)
+	elif moe() > .3 or pijn_t > 0: doel += .06 + .05 * sin(rt * lerpf(2, 4.6, moe()))
+	if dood: doel = .20
+	kaak_open = lerpf(kaak_open, doel, 1.0 - exp(-dt * 14.0) if dt > 0 else 1.0)
+	for i in 9:
+		if los_k[i] > 0: los_k[i] = minf(1.0, los_k[i] + dt * 9.0)
+		var j := 2 if i in [6, 7] else 4; var basis_: Basis = B[j]; var p0: Vector3 = to_l(jp[j])
+		var k: float = los_k[i]; var rot := Basis.IDENTITY; var pp: Vector3 = SPIL[i] - J[j]
+		if i in [0, 1, 2, 8]:
+			var om: Vector3 = SPIL[8]; var op := Basis(Vector3.RIGHT, -kaak_open); pp = om + op * (SPIL[i] - om) - J[j]; rot = op
+			if i == 8 and los_k[1] > 0: pp += Vector3(los_p[1].x * .75, -.003, .002) * los_k[1]; rot = rot * Basis(Vector3.FORWARD, -los_r[1].z * .3)
+		if k > 0: pp += los_p[i] * k; rot = rot * Basis.from_euler(los_r[i] * k)
+		skel.set_bone_pose_position(29 + i, p0 + basis_ * pp); skel.set_bone_pose_rotation(29 + i, (basis_ * rot).get_rotation_quaternion())
+var huid_m: Array[ShaderMaterial] = []
+var wond: Array[Vector4] = []        # plek in rusthouding + straal
+var mate: Array[Vector4] = []        # blauw, snee, bloed, lengte straaltjes
+var wond_n := 0; var wond_t := 0.0; var bloedverlies := 0.0
+# plekken op het gezicht: L = zijn linkerkant
+var PLEK := {"wenk": Vector3(.036, 1.664, -.083), "oog": Vector3(.035, 1.632, -.083), "jukb": Vector3(.047, 1.608, -.072), "kaak": Vector3(.050, 1.566, -.052), "slaap": Vector3(.070, 1.662, -.035), "voorh": Vector3(.018, 1.692, -.088), "neus": Vector3(.004, 1.612, -.112), "lip": Vector3(.010, 1.576, -.100), "kin": Vector3(.006, 1.545, -.088)}
+
+func verwond(plek: Vector3, straal: float, blauw: float, snee: float, bloed: float) -> void:
+	## op dezelfde plek raken maakt het erger
+	var j := -1
+	for i in wond_n:
+		if Vector3(wond[i].x, wond[i].y, wond[i].z).distance_to(plek) < minf(.024, straal * 1.1): j = i
+	if j < 0:
+		if wond_n < 16: j = wond_n; wond_n += 1
+		else:
+			j = 0
+			for i in 16: if mate[i].x + mate[i].y + mate[i].z < mate[j].x + mate[j].y + mate[j].z: j = i
+			mate[j] = Vector4.ZERO
+		wond[j] = Vector4(plek.x, plek.y, plek.z, straal)
+	var m := mate[j]; mate[j] = Vector4(minf(m.x + blauw, 1.3), minf(m.y + snee, 1.4), minf(m.z + bloed, 1.6), m.w); wond_t = 0.0
+
+# Hoe vaak een plek geraakt/opengaat, naar medische cijfers over vechtsporters:
+# wenkbrauw/ooglid 43% en rond het oog 27% van de oogletsels (Fliotsos 2021), neus ruim 10% van alle letsels (Ngai 2008).
+const KANS := {"wenk": 43.0, "oog": 14.0, "jukb": 13.0, "neus": 14.0, "lip": 9.0, "kaak": 8.0, "kin": 6.0, "slaap": 6.0, "voorh": 8.0}
+# Alvast voor het rontgenbeeld: aandeel breuken bij mishandeling (Ancona 2025): onderkaak 42%, oogkas 25%.
+const BREUK := {"onderkaak": .42, "oogkas": .25}
+func _loting(k: Array) -> String:
+	var tot := 0.0
+	for n in k: tot += KANS[n]
+	var r := randf() * tot
+	for n in k:
+		r -= KANS[n]
+		if r <= 0: return n
+	return k[0]
+
+func gezicht(kant: float, kracht: float, soort: String) -> bool:
+	## kiest een plek en bepaalt of de huid openbarst. Geeft terug of er bloed vloeit.
+	var keus: Array = {"kin": ["kin", "lip", "neus"], "plank": ["slaap", "voorh", "wenk"], "recht": ["neus", "oog", "lip", "jukb", "wenk"], "alles": PLEK.keys()}.get(soort, ["jukb", "wenk", "oog", "kaak"])
+	var n: String = _loting(keus); var p: Vector3 = PLEK[n]
+	if not n in ["neus", "lip", "kin"]: p.x *= kant
+	p += Vector3(randf() - .5, randf() - .5, 0) * .010
+	var eerder := 0.0
+	for i in wond_n: if Vector3(wond[i].x, wond[i].y, wond[i].z).distance_to(p) < .035: eerder += mate[i].x
+	var barst := randf() < clampf(kracht * .22 + eerder * .75 - .12, 0, .95) or soort == "plank"
+	var bot: bool = n in ["wenk", "jukb", "slaap", "voorh", "lip", "kin"]
+	verwond(p, randf_range(.024, .034), .16 + kracht * .20, (.35 + kracht * .30) if barst and bot else 0.0, (.30 + kracht * .25) if barst and n != "neus" else 0.0)
+	if n == "neus" and (barst or kracht > 1.2): _bloedneus(.9)
+	return barst
+
+func _bloedneus(k: float) -> void:
+	for x in [-.0065, .0065]: verwond(PLEK.neus + Vector3(x - PLEK.neus.x, -.013, .010), .010, 0, 0, k * randf_range(.6, 1.0))
+func luier_raak() -> void:
+	## vol in het gezicht: verblind, kotsen, omvallen
+	los(); vies = 1.0; hp = maxf(0, hp - 7); wil.blok = false
+	for q in huid_m: q.set_shader_parameter("vies", 1.0)
+	stoot(Basis(Vector3.UP, yaw).z, .9, false); vel += Basis(Vector3.UP, yaw).z * 1.4; stop = .09; tril = .8
+	walk = Vector3.ZERO; zet(S.DOET); speel("kotsziek")
+func _bloeden(dt: float) -> void:
+	wond_t -= dt
+	if wond_t > 0: return
+	wond_t = .12
+	for i in wond_n:
+		var m := mate[i]
+		if m.z > .1: mate[i].w = minf(m.w + .12 * (.010 + .022 * m.z) * (1.0 if m.w < .06 else .35), .10 + .17 * m.z); bloedverlies += .12 * m.z * .01
+	if bloedverlies > .06 and not dood and not ligt() and randf() < .10 + minf(.25, bloedverlies * .5): game.drup(self)
+	for q in huid_m: q.set_shader_parameter("wond", wond); q.set_shader_parameter("mate", mate)
+var hips_pos := Vector3(0, .95, 0)
+var jp: PackedVector3Array       # gewrichten in wereldruimte
+var jp_prev: PackedVector3Array
+var F0: Array = []               # rust-frames van de ledematen
+var sx := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]  # heup-pos, heup, rug, borst, hoofd
+var sv := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var foot := [Vector3.ZERO, Vector3.ZERO]
+var foot_a := [Vector3.ZERO, Vector3.ZERO]
+var foot_t := [1.0, 1.0]
+var foot_yaw := [0.0, 0.0]
+var foot_ya := [0.0, 0.0]
+var foot_dur := .22
+var foot_w := [0.0, 0.0]         # 1 = voet volgt de houding (knietje)
+var hip_h := .95
+var rt := randf() * 50.0         # eigen klok
+var snap_B: Array[Basis] = []
+var snap_pos := Vector3.ZERO
+var snap_w := 0.0
+var last_dt := .016
+# ragdoll
+var P: PackedVector3Array
+var Q: PackedVector3Array
+var links: Array = []
+const PR := [.115,.10,.10,.06,.05,.045,.06,.05,.045,.10,.065,.055,.10,.065,.055]
+var rag_t := 0.0
+var stijf := 0.0                  # zolang > 0 valt hij als een plank
+var vast: Array = []
+var stijf_kans := .0
+var rag_hit_cd := 0.0
+
+var maat := 1.0                    # lengte ten opzichte van het skelet (1 = 1,76 m)
+var handen: Array[MeshInstance3D] = []      # 0 = open hand, 1 = vuist
+var knip_t := randf() * 4.0; var uitdr := Vector4.ZERO; var slaapt := 0.0
+static var _tx := {}
+static func tx(n: String) -> Texture2D:
+	if not _tx.has(n): _tx[n] = load("res://assets/tx/%s.res" % n) if ResourceLoader.exists("res://assets/tx/%s.res" % n) else null
+	return _tx[n]
+
+func _materiaal(o: Dictionary, mesh: ArrayMesh, stijl: Dictionary) -> Material:
+	var m := ShaderMaterial.new(); var t := tx(o.tex) if o.tex != "-" else null
+	match o.mat:
+		"huid":
+			m.shader = load("res://shaders/huid.gdshader"); m.set_shader_parameter("stub", stijl.get("stub", mesh.get_meta("stub"))); m.set_shader_parameter("oog", mesh.get_meta("oog")); m.set_shader_parameter("wallen", stijl.get("wallen", .15)); m.set_shader_parameter("lichter", stijl.get("lichter", 1.0)); huid_m.append(m)
+		"stof", "schoen":
+			m.shader = load("res://shaders/stof.gdshader"); m.set_shader_parameter("ruw", .88 if o.mat == "stof" else .5); huid_m.append(m)
+			if o.mat == "stof": m.set_shader_parameter("tint", stijl.get("stof", Vector3.ONE))
+			var nn := tx(o.get("norm", "-"))
+			if nn: m.set_shader_parameter("reli", nn); m.set_shader_parameter("relief", 1.0)
+		"oog": m.shader = load("res://shaders/oog.gdshader"); m.set_shader_parameter("oog_y", mesh.get_meta("oog").y); m.set_shader_parameter("rood", stijl.get("rood", .15))
+		"haar":
+			m.shader = load("res://shaders/haar.gdshader"); var k: Array = o.kl; var kl := Vector3(k[0], k[1], k[2]); m.set_shader_parameter("kl", stijl.get("haar", kl) if not o.has("wimper") else kl); m.set_shader_parameter("grens", .8 if o.has("wimper") else .45); m.set_shader_parameter("kap", 1.0 if o.has("kap") else 0.0)
+		"bril": var b := StandardMaterial3D.new(); b.albedo_color = Color(.012, .012, .014); b.roughness = .24; b.cull_mode = BaseMaterial3D.CULL_DISABLED; return b
+		"glas": var b := StandardMaterial3D.new(); b.albedo_color = Color(.8, .88, .9, .06); b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; b.roughness = .12; b.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; b.cull_mode = BaseMaterial3D.CULL_DISABLED; return b
+		_: var b := StandardMaterial3D.new(); b.albedo_texture = t; b.roughness = .24; b.cull_mode = BaseMaterial3D.CULL_DISABLED; b.albedo_color = Color(.80, .76, .68) if o.mat == "tand" else Color.WHITE; return b
+	m.set_shader_parameter("kleur", t); return m
+
+func _gezicht(dt: float) -> void:
+	## knipperen, dichte ogen, pijn. Een oog dat vaak geraakt is zwelt dicht
+	knip_t -= dt
+	if knip_t < -.16: knip_t = randf_range(1.8, 6.0)
+	var knip := clampf(1.0 - absf(knip_t + .08) / .08, 0, 1) if knip_t < 0 else 0.0
+	var weg_ := .62 if dood else (1.0 if uitgeschakeld and state == S.NEER else 0.0)      # bewusteloos: dicht. dood: halfopen
+	slaapt = lerpf(slaapt, weg_, 1.0 - exp(-dt * 5.0)); var zw := [0.0, 0.0]
+	for i in wond_n:
+		for k in 2:
+			var q: Vector3 = PLEK.oog; q.x = absf(q.x) * (-1.0 if k == 0 else 1.0)
+			zw[k] = maxf(zw[k], clampf((mate[i].x - .35) * 1.25, 0, .92) * smoothstep(.040, .018, Vector3(wond[i].x, wond[i].y, wond[i].z).distance_to(q)))
+	var pijn := 0.0 if uitgeschakeld and state == S.NEER else (1.0 if state in [S.GERAAKT, S.NEER, S.VAST] else (.55 if state == S.AANVAL else 0.0) + .45 * gewond() + (.4 if pijn_t > 0 else 0.0))
+	var basis_: float = maxf(knip, slaapt) if not dood else slaapt
+	uitdr = Vector4(maxf(basis_, zw[0]), maxf(basis_, zw[1]), lerpf(uitdr.z, minf(pijn, 1.0), 1.0 - exp(-dt * 12.0)), 0)
+	mi.set_instance_shader_parameter("uitdr", uitdr)
+	var vuist := in_gevecht and state != S.NEER or state == S.AANVAL or clip_name in ["grond", "knie"] or plank > 0
+	handen[0].visible = not vuist and mi.visible; handen[1].visible = vuist and mi.visible
+
+func setup(mesh: ArrayMesh, g: Node, stijl := {}) -> void:
+	game = g; maat = mesh.get_meta("maat"); PLEK = mesh.get_meta("plek")
+	J = mesh.get_meta("joints")
+	skel = Skeleton3D.new()
+	add_child(skel)
+	for i in 17:
+		skel.add_bone(BONES[i])
+		if PARENT[i] >= 0: skel.set_bone_parent(i, PARENT[i])
+		var o: Vector3 = J[i] - (J[PARENT[i]] if PARENT[i] >= 0 else Vector3.ZERO)
+		skel.set_bone_rest(i, Transform3D(Basis(), o))
+		skel.set_bone_pose_position(i, o)
+		B.append(Basis()); snap_B.append(Basis())
+	for i in 12:
+		skel.add_bone(BONES[17 + i]); skel.set_bone_rest(17 + i, Transform3D(Basis(), J[HULP[i]])); skel.set_bone_pose_position(17 + i, J[HULP[i]])
+		HB.append(Basis())
+	for i in 9:
+		skel.add_bone(LOS[i]); skel.set_bone_rest(29 + i, Transform3D(Basis(), SPIL[i])); skel.set_bone_pose_position(29 + i, SPIL[i])
+		los_p.append(Vector3.ZERO); los_r.append(Vector3.ZERO); los_k.append(0.0)
+	mi = MeshInstance3D.new()
+	mi.mesh = mesh
+	skel.add_child(mi)
+	mi.skin = skel.create_skin_from_rest_transforms()
+	mi.skeleton = NodePath("..")
+	mi.extra_cull_margin = 2.0
+	var delen: Array = mesh.get_meta("delen")
+	for i in delen.size(): mi.set_surface_override_material(i, _materiaal(delen[i], mesh, stijl))
+	for n in ["open", "vuist"]:
+		var h := MeshInstance3D.new(); h.mesh = mesh.get_meta(n); skel.add_child(h); h.skin = mi.skin; h.skeleton = NodePath(".."); h.extra_cull_margin = 2.0; h.material_override = mi.get_surface_override_material(0); handen.append(h)
+	skel.scale = Vector3.ONE * maat
+	for i in 16: wond.append(Vector4.ZERO); mate.append(Vector4.ZERO)
+	# skelet voor het rontgenbeeld
+	var bm: ArrayMesh = load("res://assets/botten.res"); var bj: PackedVector3Array = bm.get_meta("joints"); var sk := Skin.new()
+	for i in skel.get_bone_count(): sk.add_bind(i, Transform3D(Basis(), -(bj[i] if i < 17 else (bj[HULP[i - 17]] if i < 29 else SPIL[i - 29]))))
+	botten = MeshInstance3D.new(); botten.mesh = bm; skel.add_child(botten); botten.skin = sk; botten.skeleton = NodePath(".."); botten.visible = false; botten.extra_cull_margin = 2.0; botten.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bot_m = ShaderMaterial.new(); bot_m.shader = load("res://shaders/xbot.gdshader"); botten.material_override = bot_m
+	xm = ShaderMaterial.new(); xm.shader = load("res://shaders/xlijf.gdshader")
+	jp.resize(17); jp_prev.resize(17)
+	F0.resize(17)
+	for q in [[5,6,-1],[6,7,-1],[8,9,-1],[9,10,-1],[11,12,1],[12,13,1],[14,15,1],[15,16,1]]:
+		var d: Vector3 = (J[q[1]] - J[q[0]]).normalized()
+		F0[q[0]] = _frame(d, d.cross(Vector3(0, 0, q[2])).normalized()).transposed()
+	base = basis_houding.duplicate(); cur = base.duplicate()
+	P.resize(15); Q.resize(15)
+	for a in [[0,1],[0,3],[0,6],[1,3],[1,6],[3,6],[0,9],[0,12],[9,12],[1,9],[1,12],[3,9],[6,12],[3,12],[6,9],[1,2],[3,4],[4,5],[6,7],[7,8],[9,10],[10,11],[12,13],[13,14]]:
+		links.append([a[0], a[1], _rest_p(a[0]).distance_to(_rest_p(a[1])) * maat])
+	plaats(position, yaw)
+
+func _rest_p(i: int) -> Vector3:
+	return [J[0], J[3], Vector3(0, 1.70, -.01), J[5], J[6], J[7], J[8], J[9], J[10], J[11], J[12], J[13], J[14], J[15], J[16]][i]
+
+func plaats(p: Vector3, y: float) -> void:
+	position = p; yaw = y; rotation.y = y
+	for i in 2:
+		foot[i] = to_w(base[M.LF + i]); foot_a[i] = foot[i]; foot_yaw[i] = yaw; foot_t[i] = 1.0
+	solve(0.0)
+	jp_prev = jp.duplicate()
+
+func to_w(l: Vector3) -> Vector3: return position + Basis(Vector3.UP, yaw) * l * maat
+func to_l(w: Vector3) -> Vector3: return Basis(Vector3.UP, -yaw) * (w - position) / maat
+func hoofd() -> Vector3: return jp[4] + global_basis * B[4] * Vector3(0, .10, -.05)
+func kin() -> Vector3: return jp[4] + global_basis * B[4] * Vector3(0, .01, -.08)
+func borst() -> Vector3: return jp[2] + global_basis * B[2] * Vector3(0, .10, -.10)
+func buik() -> Vector3: return jp[1] + global_basis * B[1] * Vector3(0, .03, -.10)
+func moe() -> float: return clampf(1.0 - adem / 60.0, 0, 1)
+func gewond() -> float: return clampf(1.0 - hp / hp_max, 0, 1)
+func kan_iets() -> bool: return state == S.VRIJ and not uitgeschakeld
+func ligt() -> bool: return state == S.NEER
+func punt(n: String) -> Vector3:
+	match n:
+		"kin": return kin()
+		"buik": return buik()
+	return hoofd()
+
+func zet(s: int) -> void:
+	state = s; st = 0.0
+
+func speel(n: String, speed := 1.0) -> void:
+	clip = M.CLIPS[n]; clip_name = n; clip_t = 0.0; clip_hit = false; clip_speed = speed
+	clip_from = cur.duplicate()
+
+# ------------------------------------------------------------------ elke frame
+func tick(dt: float) -> void:
+	tril = maxf(0, tril - dt * 5.0)
+	if stop > 0.0:               # HITSTOP: lichaam bevriest, alleen een korte trilling
+		stop -= dt
+		skel.position = Vector3(randf() - .5, randf() - .5, randf() - .5) * .035 * tril
+		return
+	skel.position = Vector3.ZERO
+	last_dt = maxf(dt, .001)
+	if wond_n > 0: _bloeden(dt)
+	_gezicht(dt)
+	rt += dt; st += dt; combo_t += dt
+	blok_t = blok_t + dt if (wil.blok and state == S.VRIJ) else 0.0
+	var rust := (.62 if gebroken.has("ribL") or gebroken.has("ribR") else 1.0) * 1.0 if state in [S.VRIJ, S.NEER, S.SMEEKT] else .25
+	adem = minf(100.0, adem + dt * (9.0 if wil.blok else 19.0) * rust)
+	poise = minf(100.0, poise + dt * 16.0)
+	if state == S.NEER:
+		_ragdoll(dt)
+	else:
+		_gedrag(dt)
+		_beweeg(dt)
+	solve(dt)
+
+func _gedrag(dt: float) -> void:
+	match state:
+		S.VRIJ:
+			basis_houding = M.BLOCK if wil.blok else (M.GUARD if in_gevecht else basis_houding)
+			if in_gevecht and not wil.blok and basis_houding == M.BLOCK: basis_houding = M.GUARD
+			if wil.ontwijk and adem > 12: _ontwijk()
+			elif wil.get("gooi", false) and luiers > 0: _start("werp")
+			elif wil.grijp and adem > 8: _start("grijp")
+			elif wil.zwaar and adem > 6: _start("plank" if plank > 0 else ("opstoot" if combo >= 2 and combo_t < .5 else "zwaai"))
+			elif wil.licht and adem > 3: _licht()
+		S.AANVAL: _aanval(dt)
+		S.GERAAKT:
+			if clip.is_empty() and st >= stun: zet(S.VRIJ)
+		S.ONTWIJK:
+			if st > .40: zet(S.VRIJ)
+		S.GRIJPT: _worstel(dt)
+		S.OPSTAAN:
+			basis_houding = M.GUARD if in_gevecht else M.RELAX
+			if st >= opsta_duur():
+				var schuif := Vector3(hips_pos.x, 0, hips_pos.z); var oud := position; position = game.wereld.duw_uit(position + Basis(Vector3.UP, yaw) * schuif * maat, .3)
+				snap_B = B.duplicate(); snap_pos = hips_pos - Basis(Vector3.UP, -yaw) * (position - oud) / maat; snap_w = 1.0; hip_h = hips_pos.y; base = basis_houding.duplicate(); cur = base.duplicate()
+				for i in 2: foot[i] = to_w(to_l(jp[13 + i * 3]) * Vector3(1, 0, 1)); foot_a[i] = foot[i]; foot_t[i] = 1.0; foot_yaw[i] = yaw
+				pool = [Vector3.ZERO, Vector3.ZERO]; zet(S.VRIJ)
+		S.SMEEKT: basis_houding = M.BEG
+		S.KNIEL: basis_houding = M.KNEEL
+		S.DOET:
+			basis_houding = M.KNIELT if clip_name == "eet" else M.RELAX
+			if clip_name == "kotsziek" and clip_t > 3.35:      # benen geven het op
+				stijf_kans = 0.0; val(-Basis(Vector3.UP, yaw).z * .7, -Basis(Vector3.UP, yaw).z * .6)
+				if hp <= 0: uitgeschakeld = true
+				return
+			if clip.is_empty(): zet(S.VRIJ)
+	wil.licht = false; wil.zwaar = false; wil.ontwijk = false; wil.grijp = false; wil.gooi = false
+
+func _licht() -> void:
+	if plank > 0: _start("plank"); return
+	var n: String = ["jab", "cross", "hoek"][combo % 3] if combo_t < .55 else "jab"
+	if combo_t >= .55: combo = 0
+	_start(n)
+
+func _start(n: String) -> void:
+	zet(S.AANVAL)
+	speel(n, wind * lerpf(1.0, .74, moe()))   # uitgeput = trager en slordiger
+	adem = maxf(0, adem - clip.get("uit", 5))
+	if clip.get("zwaar", false): game.sfx.speel("pers%d" % (randi() % 3), jp[4], -7, .85 if speler else .75)
+
+func _aanval(_dt: float) -> void:
+	if clip.is_empty(): zet(S.VRIJ); return
+	var raak: float = clip.get("raak", .2)
+	var before := clip_t < raak
+	if target and before and clip_name in ["jab","cross","hoek","zwaai","opstoot","plank","grijp"]:
+		# meedraaien en naar het doel toe duwen, zodat de vuist echt aankomt
+		var d: Vector3 = target.position - position; d.y = 0
+		if d.length() > .05 and clip_t < raak - .06: draai(d, .22)
+		var rest := maxf(.03, (raak - clip_t) / clip_speed)
+		var gap: float = d.length() - clip.ideaal
+		if gap < 1.3 and clip_t > raak * .35: walk = d.normalized() * clampf(gap / rest, -1.2, 4.6)
+		else: walk = walk * .8
+	elif not before: walk = walk * .82
+	if target and before and clip_name == "werp": draai(target.position - position, .25); walk = walk * .85
+	target_punt = Vector3.ZERO
+	if target and clip.has("doel") and clip_name != "plank" and not target.ligt() and target.state != S.ONTWIJK and target.position.distance_to(position) < clip.bereik + .1:
+		target_punt = target.punt(clip.doel) + Basis(Vector3.UP, yaw).z * .10
+	if not before and not clip_hit:
+		clip_hit = true
+		_contact()
+		if clip.is_empty(): return
+	if clip_t >= clip.duur and state == S.AANVAL:
+		clip = {}; zet(S.VRIJ)
+
+func _contact() -> void:
+	if clip_name in ["grond", "oprapen", "werp"]: game.contact_speciaal(self, clip_name); return
+	if clip_name == "knie":
+		if partner: _tref(partner)
+		return
+	var t := target
+	var ok: bool = t != null and not t.ligt() and t.state != S.ONTWIJK
+	if ok:
+		var d := t.position - position; d.y = 0
+		ok = d.length() < clip.bereik and (-Basis(Vector3.UP, yaw).z).angle_to(d) < 1.05
+		if t.state in [S.GRIJPT, S.VAST] and clip_name == "grijp": ok = false
+	if clip_name == "grijp":
+		if ok and not (t.state == S.AANVAL and t.clip.get("zwaar", false)): pak(t)
+		return
+	if ok: _tref(t)
+	else:
+		combo = 0
+		game.sfx.speel("zwiep%d" % (2 if clip.get("zwaar", false) else randi() % 2), jp[10], -4)
+		if clip.get("zwaar", false) and clip_name != "opstoot":   # mis! je eigen gewicht trekt je mee
+			vel += -Basis(Vector3.UP, yaw).z * 2.2
+			adem = maxf(0, adem - 8)
+			speel("misser"); zet(S.GERAAKT); stun = .7
+
+func _tref(t: Node3D) -> void:
+	var c := clip
+	var p: Vector3 = t.punt(c.get("doel", "hoofd"))
+	var fwd := -Basis(Vector3.UP, yaw).z
+	var dir: Vector3 = (fwd + Basis(Vector3.UP, yaw).x * c.get("zij", 0.0) * -.9 * -1.0 + Vector3.UP * c.get("omhoog", 0.0) * 1.1).normalized()
+	if c.get("zij", 0.0) < 0: dir = (fwd * .75 - Basis(Vector3.UP, yaw).x).normalized()
+	var res: String = t.incasseer(self, c, p, dir)
+	if res == "gepareerd":
+		stop = .12; tril = .6; speel("dreun"); zet(S.GERAAKT); stun = .9; combo = 0; vel -= fwd * 2.0
+		return
+	stop = c.stil * (.6 if res == "blok" else 1.0)
+	combo += 1; combo_t = 0.0
+	if clip_name == "plank":
+		plank -= 1
+		game.plank_sloeg(self, plank <= 0)
+
+func draai(d: Vector3, k: float) -> void:
+	yaw = lerp_angle(yaw, atan2(-d.x, -d.z), 1.0 - pow(1.0 - k, last_dt * 60.0))
+
+# ------------------------------------------------------------------ incasseren
+func incasseer(dader: Node3D, c: Dictionary, p: Vector3, dir: Vector3) -> String:
+	var naar: Vector3 = dader.position - position; naar.y = 0
+	var front := (-Basis(Vector3.UP, yaw).z).angle_to(naar) < 1.4
+	var kracht: float = c.get("kracht", 1.0)
+	if state == S.VRIJ and wil.blok and front:
+		if blok_t < parry:
+			geraakt.emit(self, dader, {"soort": "parry", "punt": p, "dir": dir, "kracht": kracht})
+			stop = .10; adem = minf(100, adem + 15); return "gepareerd"
+		if adem > 6:
+			adem = maxf(0, adem - c.schade * 1.5); hp = maxf(1, hp - c.schade * .12)
+			stop = c.stil * .6; tril = .5; vel += dir * c.get("duw", 1.0) * .7
+			speel("blokstoot"); stoot(dir, kracht * .35, false)
+			geraakt.emit(self, dader, {"soort": "blok", "punt": p, "dir": dir, "kracht": kracht}); return "blok"
+	var tegen: bool = state == S.AANVAL and clip.get("zwaar", false)    # betrapt tijdens uithalen: extra hard
+	var dmg: float = c.schade * (1.35 if tegen else 1.0) * dader.kracht_f
+	if speler: dmg *= .72 * bescherm      # iets vergevingsgezinder voor jou
+	hp -= dmg; poise -= c.get("poise", 10) * (1.4 if tegen else 1.0)
+	stop = c.stil * (1.25 if tegen else 1.0); tril = 1.0
+	vel += Vector3(dir.x, 0, dir.z) * c.get("duw", 1.0)
+	var ko := hp <= 0
+	var soort := "zwaar" if c.get("zwaar", false) else "licht"
+	var was_vast := state == S.VAST
+	if state in [S.VAST, S.GRIJPT] and (c.get("zwaar", false) or ko or dader != partner): los()
+	combo = 0
+	if ko:
+		hp = 0; uitgeschakeld = true
+	if ko or (poise <= 0 and c.get("zwaar", false)):
+		poise = 100
+		stijf_kans = .5 if ko and c.get("omhoog", 0.0) == 0 else (.65 if ko else .0)
+		val(Vector3(dir.x, 0, dir.z).normalized() * (.75 + kracht * .42), Vector3(dir.x, clampf(dir.y, 0, 1) * .45, dir.z) * (1.0 + kracht * .45))
+		if ko: soort = "ko"
+	else:
+		stoot(dir, kracht, c.get("doel", "") == "buik")
+		if not (was_vast and state == S.VAST):
+			var zw: bool = c.get("zwaar", false)
+			speel("buik" if c.get("doel", "") == "buik" else ("dreun" if zw else "geraakt")); zet(S.GERAAKT); stun = .8 if zw else .32
+		else: speel("buik")
+	geraakt.emit(self, dader, {"soort": soort, "punt": p, "dir": dir, "kracht": kracht, "doel": c.get("doel", "")})
+	return soort
+
+func stoot(dir: Vector3, k: float, lijf: bool) -> void:
+	## impuls in de veren: hoofd klapt weg, romp volgt later
+	var d := Basis(Vector3.UP, -yaw) * dir
+	var h := Vector3(d.z * 1.0 + maxf(0, d.y) * 1.3, -d.x * 1.25, -d.x * .7)
+	if lijf:
+		sv[2] += Vector3(-260, 0, 0) * k; sv[3] += Vector3(-240, 0, 0) * k; sv[4] += Vector3(-160, 0, 0) * k
+		sv[0] += Vector3(d.x, .5, d.z) * 1.3 * k
+	else:
+		sv[4] += h * 780 * k; sv[3] += h * 330 * k; sv[2] += h * 170 * k; sv[1] += h * 70 * k
+		sv[0] += Vector3(d.x, -.35, d.z) * .75 * k
+
+func val(v: Vector3, kop: Vector3) -> void:
+	## van levend lichaam naar ragdoll, met behoud van beweging
+	if state in [S.GRIJPT, S.VAST]: los()
+	zet(S.NEER); clip = {}; rag_t = 0.0; walk = Vector3.ZERO
+	var src := [0, 3, -1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+	for i in 15: P[i] = jp[src[i]] if src[i] >= 0 else hoofd()
+	# eerst alle gewrichten rustig op lengte brengen, zodat er geen schok ontstaat
+	for it in 24:
+		for l in links: _lengte(l)
+		for i in 15: P[i].y = maxf(P[i].y, PR[i])
+	var plat := Vector3(v.x, 0, v.z); var voor := -Basis(Vector3.UP, yaw).z
+	stijf = 0.0; vast.clear()
+	if stijf_kans > randf():
+		# "plank": het licht gaat uit en hij valt stijf om, voeten blijven staan
+		stijf = .62
+		for q in [[9,11],[12,14],[0,2],[1,10],[1,13],[3,5],[6,8],[9,14],[12,11],[2,9],[2,12]]: vast.append([q[0], q[1], P[q[0]].distance_to(P[q[1]])])
+	for i in 15:
+		var h := clampf(P[i].y / 1.6, 0, 1.1)
+		var u := Vector3(last_v.x, 0, last_v.z) * .4 + (plat * h if stijf > 0 else plat * (.35 + .65 * h))
+		if i == 2: u += kop
+		elif i in [1, 3, 6]: u += Vector3(kop.x, 0, kop.z) * .30
+		if stijf <= 0:      # door de knieen: heupen zakken, knieen klappen naar voren
+			if i in [0, 9, 12]: u += Vector3(0, -1.1, 0) - voor * .25
+			elif i in [10, 13]: u += voor * (.9 if i == 10 else .55)
+			elif i in [5, 8]: u += Vector3(0, -.6, 0)
+		if i in [11, 14]: u = Vector3.ZERO
+		Q[i] = P[i] - u / 120.0
+	vel = Vector3.ZERO
+	if plank > 0: game.plank_valt(self)
+
+func sta_op() -> void:
+	snap_B = B.duplicate(); snap_pos = position
+	var hw: Vector3 = P[0]; var as_ := P[1] - P[0]
+	var voor := (P[6] - P[3]).cross(P[1] - P[0])     # borstrichting: rechts x omhoog = achter
+	var buikzijde := voor.y > 0                      # achterkant boven = op je buik
+	as_.y = 0
+	var nieuw := atan2(as_.x, as_.z) if not buikzijde else atan2(-as_.x, -as_.z)
+	var old := global_basis
+	yaw = nieuw; rotation.y = yaw
+	position = game.wereld.duw_uit(Vector3(hw.x, 0, hw.z), .33)
+	var conv := Basis(Vector3.UP, -yaw) * old
+	for i in 17: snap_B[i] = conv * B[i]
+	snap_pos = to_l(hw); snap_w = 1.0
+	base = M.RISE.duplicate(); cur = base.duplicate(); hip_h = hw.y / maat
+	for i in 2:
+		foot[i] = to_w(base[M.LF + i]); foot_a[i] = foot[i]; foot_t[i] = 1.0; foot_yaw[i] = yaw
+	for i in 5: sx[i] = Vector3.ZERO; sv[i] = Vector3.ZERO
+	opsta = "op_buik" if buikzijde else "op_rug"
+	zet(S.OPSTAAN); op_t = 9.0; op_oud = Vector3.ZERO; adem = maxf(adem, 45)
+
+func op_knieen(naar: Vector3, plek: Vector3) -> void:
+	## van liggend naar op zijn knieen, met zijn gezicht naar `naar`
+	sta_op(); var oud := Basis(Vector3.UP, yaw); var hw := to_w(snap_pos); position = plek; var d := naar - plek
+	yaw = atan2(-d.x, -d.z); rotation.y = yaw; var conv := Basis(Vector3.UP, -yaw) * oud
+	for i in 17: snap_B[i] = conv * snap_B[i]
+	snap_pos = to_l(hw); snap_w = 1.0; basis_houding = M.KNIELT; base = M.KNIELT.duplicate(); cur = base.duplicate(); hip_h = .5
+	for i in 2: foot[i] = to_w(base[M.LF + i]); foot_a[i] = foot[i]; foot_t[i] = 1.0; foot_yaw[i] = yaw
+	zet(S.DOET); speel("eet")
+
+func _ontwijk() -> void:
+	zet(S.ONTWIJK); clip = {}; adem -= 13
+	var m: Vector3 = wil.move
+	if m.length() < .1: m = Basis(Vector3.UP, yaw).z
+	vel += m.normalized() * 5.2
+	var l := Basis(Vector3.UP, -yaw) * m.normalized()
+	sv[0] += Vector3(l.x * .6, -2.4, l.z * .6); sv[3] += Vector3(l.z * 190, 0, -l.x * 260); sv[2] += Vector3(l.z * 120, 0, -l.x * 170)
+	game.sfx.speel("zwiep0", jp[2], -12, .7)
+
+# ------------------------------------------------------------------ worstelen
+func pak(t: Node3D) -> void:
+	partner = t; t.partner = self
+	clip = {}; t.clip = {}
+	zet(S.GRIJPT); t.zet(S.VAST); worstel = 0.0; t.worstel = 0.0
+	stop = .05; t.stop = .05
+	stoot(-Basis(Vector3.UP, yaw).z, .2, false); t.stoot(-Basis(Vector3.UP, yaw).z, .45, false)
+	game.sfx.speel("stap0", t.jp[2], 4, .7)
+	game.gegrepen(self, t)
+
+func los() -> void:
+	if partner:
+		var p := partner
+		partner = null; p.partner = null
+		if p.state in [S.GRIJPT, S.VAST]: p.zet(S.VRIJ); p.clip = {}
+	if state in [S.GRIJPT, S.VAST]: zet(S.VRIJ); clip = {}
+
+func breek_los() -> void:
+	## slachtoffer duwt zich vrij
+	var p := partner
+	if not p: return
+	los()
+	speel("duw"); zet(S.GERAAKT); stun = .3
+	var d := (p.position - position).normalized()
+	p.vel += d * 3.6; p.speel("dreun"); p.zet(S.GERAAKT); p.stun = .7
+	p.stoot(d, .7, false)
+	game.sfx.speel("blok", jp[2], 0, .8)
+
+func _worstel(_dt: float) -> void:
+	if not partner: zet(S.VRIJ); return
+	basis_houding = M.HOLD; partner.basis_houding = M.HELD
+	var bezig := not clip.is_empty()
+	if bezig:
+		var raak: float = clip.get("raak", .2)
+		if clip_t >= raak and not clip_hit:
+			clip_hit = true
+			if clip_name == "knie": _tref(partner)
+			elif clip_name == "gooi": _gooi(); return
+		return
+	if wil.licht and adem > 6: speel("knie", lerpf(1, .8, moe())); adem -= 9
+	elif wil.zwaar and adem > 6: speel("gooi"); adem -= 14; game.sfx.speel("pers1", jp[4], -4, .8)
+	elif st > (4.2 if speler else 3.0): partner.breek_los()
+
+func _gooi() -> void:
+	var t := partner
+	var d: Vector3 = wil.move
+	if d.length() < .2: d = -Basis(Vector3.UP, yaw).z
+	d = d.normalized()
+	var c := clip
+	los()
+	clip = c; clip_name = "gooi"; clip_hit = true
+	t.hp = maxf(1.0 if t.speler else 0.0, t.hp - 8)
+	if t.hp <= 0: t.uitgeschakeld = true
+	t.stijf_kans = 0.0; t.val(d * 4.3, d * .6)
+	stop = .06; t.stop = .03
+	zet(S.AANVAL)   # de gooibeweging uitspelen
+	game.sfx.speel("zwiep2", t.jp[2], 2, .7)
+	game.gegooid(self, t)
+
+# ------------------------------------------------------------------ verplaatsen
+func _beweeg(dt: float) -> void:
+	var m: Vector3 = wil.move
+	var sp := snelheid * (1.0 - .35 * moe()) * (1.0 - .25 * gewond())
+	if state in [S.VRIJ, S.SMEEKT]:
+		if wil.blok: sp *= .45
+		walk = walk.lerp(m * sp, 1.0 - exp(-dt * 9.0))
+		if in_gevecht and target and not target.uitgeschakeld and position.distance_to(target.position) < 6.0: draai(target.position - position, .16)
+		elif state == S.SMEEKT and target: draai(target.position - position, .1)
+		elif m.length() > .1: draai(m, .13)
+	elif state == S.GRIJPT and partner:
+		walk = walk.lerp(m * 1.1, 1.0 - exp(-dt * 6.0))
+		draai(partner.position - position, .3)
+	elif state == S.VAST and partner:
+		walk = Vector3.ZERO
+		draai(partner.position - position, .3)
+		var wens: Vector3 = partner.position - Basis(Vector3.UP, partner.yaw).z * (.62 + .03 * sin(rt * 7.0))
+		position = position.lerp(wens, 1.0 - exp(-dt * 16.0))
+	elif state != S.AANVAL: walk = walk.lerp(Vector3.ZERO, 1.0 - exp(-dt * 8.0))
+	vel = vel.lerp(Vector3.ZERO, 1.0 - exp(-dt * 5.2))
+	vel.y = 0
+	var voor := position
+	position += (walk + vel) * dt
+	position.y = 0
+	var na: Vector3 = game.wereld.duw_uit(position, .30)
+	if na.distance_to(position) > .001 and vel.length() > 2.0 and state == S.GERAAKT:
+		klap_muur.emit(self, vel.length()); stoot(-(na - position).normalized(), .5, false); vel *= .1
+	position = na
+	rotation.y = yaw
+	last_v = (position - voor) / maxf(dt, .001)
+var last_v := Vector3.ZERO
+
+# ------------------------------------------------------------------ houding -> botten
+func _ease(x: float, e: String) -> float:
+	match e:
+		"in": return x * x * x * .55 + x * x * .45
+		"uit": return 1.0 - pow(1.0 - x, 3.0)
+	return x * x * (3.0 - 2.0 * x)
+
+func _pose(dt: float) -> void:
+	var k := 1.0 - exp(-dt * (13.0 if state != S.OPSTAAN else 5.0))
+	var doel_h: Array = M.monster("wacht", rt * wacht_v + wacht_o, true) if basis_houding == M.GUARD else basis_houding
+	for i in M.COUNT: base[i] = base[i].lerp(doel_h[i], k)
+	if clip.is_empty():
+		for i in M.COUNT: cur[i] = cur[i].lerp(base[i], minf(1.0, dt * 22.0) if dt > 0 else 1.0)
+		foot_w = [move_toward(foot_w[0], 0, dt * 7), move_toward(foot_w[1], 0, dt * 7)]
+		return
+	clip_t += dt * clip_speed
+	if clip.has("mo"):
+		var ms := M.monster(clip.mo, clip_t); var inn := smoothstep(0.0, .09, clip_t); var uit := smoothstep(clip.duur - .16, clip.duur, clip_t)
+		for i in M.COUNT: cur[i] = clip_from[i].lerp(ms[i], inn).lerp(base[i], uit)
+		if clip_t >= clip.duur and state != S.AANVAL: clip = {}
+		return
+	var keys: Array = clip.keys
+	var t0 := 0.0; var a := {}; var n := keys.size(); var idx := n
+	for i in n:
+		if clip_t < keys[i][0]: idx = i; break
+	var t1: float; var ez := ""
+	if idx < n: t1 = keys[idx][0]; ez = keys[idx][2]
+	else: t1 = clip.duur
+	if idx > 0: t0 = keys[idx - 1][0]; a = keys[idx - 1][1]
+	var x := _ease(clampf((clip_t - t0) / maxf(.001, t1 - t0), 0, 1), ez)
+	var b: Dictionary = keys[idx][1] if idx < n else {}
+	for i in M.COUNT:
+		var pa: Vector3 = clip_from[i] if idx == 0 else a.get(i, base[i])
+		cur[i] = pa.lerp(b.get(i, base[i]), x)
+	if clip.has("voet"):
+		foot_w[1] = clampf(clip_t / .08, 0, 1) * clampf((clip.duur - clip_t) / .16, 0, 1)
+	if clip_t >= clip.duur and state != S.AANVAL: clip = {}
+
+func _veren(dt: float) -> void:
+	const K := [120.0, 95.0, 130.0, 150.0, 190.0]
+	const C := [12.0, 11.0, 11.0, 11.5, 12.5]
+	var n := maxi(1, ceili(dt / .008)); var h := dt / n
+	for j in n:
+		for i in 5:
+			sv[i] += (-K[i] * sx[i] - C[i] * sv[i]) * h
+			sx[i] += sv[i] * h
+	for i in range(1, 5): sx[i] = sx[i].limit_length([0, 14, 18, 22, 55][i])
+	sx[0] = sx[0].limit_length(.22)
+
+func _voeten(dt: float) -> void:
+	var v := last_v; var sp := v.length()
+	foot_dur = clampf(.27 - sp * .028, .13, .27)
+	var err := [0.0, 0.0]; var want := [Vector3.ZERO, Vector3.ZERO]
+	for i in 2:
+		var l: Vector3 = cur[M.LF + i]; l.y = 0
+		want[i] = to_w(l) + v * (foot_dur * .5 + .11)
+		want[i] = game.wereld.duw_uit(want[i], .06)
+		err[i] = foot[i].distance_to(to_w(l)) + absf(angle_difference(foot_yaw[i], yaw)) * .16
+	for i in 2:
+		if foot_t[i] < 1.0:
+			foot_t[i] = minf(1.0, foot_t[i] + dt / foot_dur)
+			var x: float = foot_t[i]; var e := x * x * (3 - 2 * x)
+			foot_a[i] = foot_a[i]
+			foot[i] = foot_a[i].lerp(want[i], e); foot[i].y = sin(x * PI) * (.05 + minf(.09, sp * .03))
+			foot_yaw[i] = lerp_angle(foot_ya[i], yaw, e)
+			if foot_t[i] >= 1.0:
+				foot[i].y = 0
+				if sp > .5: game.stap(self, foot[i], sp)
+	var drempel := .10 + minf(.16, sp * .07)
+	var w := 0 if err[0] > err[1] else 1
+	if foot_t[0] >= 1.0 and foot_t[1] >= 1.0 and err[w] > drempel and foot_w[w] < .1:
+		foot_t[w] = 0.0; foot_a[w] = foot[w]; foot_ya[w] = foot_yaw[w]
+	elif err[w] > .62 and foot_t[w] >= 1.0: foot_t[w] = 0.0; foot_a[w] = foot[w]; foot_ya[w] = foot_yaw[w]
+
+func _eu(v: Vector3) -> Basis: return Basis.from_euler(v * D2R)
+func _frame(d: Vector3, h: Vector3) -> Basis: return Basis(h, d, h.cross(d))
+
+func _limb(i: int, a: Vector3, t: Vector3, pole: Vector3) -> void:
+	## twee-bots IK: bot i en i+1, vanaf a naar t
+	var l1 := (J[i + 1] - J[i]).length(); var l2 := (J[i + 2] - J[i + 1]).length()
+	var d := t - a; var L := clampf(d.length(), MINL, (l1 + l2) * .997); var n := d.normalized()
+	var p := pole - n * pole.dot(n)
+	if p.length() < .01: p = Vector3(0, 0, 1) - n * n.z
+	p = p.normalized()
+	var c := clampf((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1)
+	var mid := a + n * l1 * c + p * l1 * sqrt(1 - c * c); var end := a + n * L
+	var h := p.cross(n)
+	B[i] = _frame((mid - a).normalized(), h) * F0[i]
+	B[i + 1] = _frame((end - mid).normalized(), h) * F0[i + 1]
+
+func opsta_duur() -> float: return M.MOCAP[opsta].n / 30.0 / OPSTA_V - .02
+const OPSTA_V := 2.0
+var op_oud := Vector3.ZERO; var op_t := 9.0
+func _uit_opname() -> void:
+	## opstaan van de grond: rechtstreeks uit de opname, alle botten
+	var c: Dictionary = M.MOCAP[opsta]; var d: PackedFloat32Array = c.data; var f := clampf(st * 30.0 * OPSTA_V, 0, c.n - 1.01); var i := int(f); var x := f - i; var a := i * int(c.k); var b := a + int(c.k)
+	hips_pos = Vector3(d[a], d[a + 1], d[a + 2]).lerp(Vector3(d[b], d[b + 1], d[b + 2]), x) - Vector3(d[0], 0, d[2])
+	# het lijf schuift echt mee over de vloer, zodat muren hem tegenhouden (en hij niet achteraf terugspringt)
+	var hx := Vector3(hips_pos.x, 0, hips_pos.z); var stap_ := hx - op_oud if st > op_t else Vector3.ZERO; op_oud = hx; op_t = st
+	position = game.wereld.duw_uit(position + Basis(Vector3.UP, yaw) * stap_ * maat, .3); hips_pos.x = 0; hips_pos.z = 0
+	for j in 17:
+		var p := 3 + j * 4
+		B[j] = Basis(Quaternion(d[a + p], d[a + p + 1], d[a + p + 2], d[a + p + 3]).normalized().slerp(Quaternion(d[b + p], d[b + p + 1], d[b + p + 2], d[b + p + 3]).normalized(), x))
+	head_q = B[4].get_rotation_quaternion()
+
+func solve(dt: float) -> void:
+	if state == S.NEER: _uit_ragdoll()
+	elif state == S.OPSTAAN: _uit_opname()
+	else: _uit_houding(dt)
+	if snap_w > 0.0 and state != S.NEER:
+		snap_w = maxf(0, snap_w - dt / .45)
+		var w := snap_w * snap_w * (3 - 2 * snap_w)
+		for i in 17: B[i] = Basis(B[i].get_rotation_quaternion().slerp(snap_B[i].get_rotation_quaternion(), w))
+		hips_pos = hips_pos.lerp(snap_pos, w)
+	for i in 17:
+		var pb: Basis = B[PARENT[i]] if PARENT[i] >= 0 else Basis()
+		skel.set_bone_pose_rotation(i, (pb.transposed() * B[i]).get_rotation_quaternion())
+	skel.set_bone_pose_position(0, hips_pos)
+	jp_prev = jp.duplicate()
+	var R := Basis(Vector3.UP, yaw)
+	var loc: Array[Vector3] = []
+	loc.resize(17)
+	for i in 17:
+		loc[i] = hips_pos if i == 0 else loc[PARENT[i]] + B[PARENT[i]] * (J[i] - J[PARENT[i]])
+		jp[i] = position + R * loc[i] * maat
+	if state == S.OPSTAAN and dt > 0:      # hoofd, handen en voeten mogen ook niet door de muur
+		var c := Vector3.ZERO
+		for i in [4, 7, 10, 12, 13, 15, 16]:
+			var q: Vector3 = game.wereld.duw_uit(jp[i], .09) - jp[i]
+			if absf(q.x) > absf(c.x): c.x = q.x
+			if absf(q.z) > absf(c.z): c.z = q.z
+		if c != Vector3.ZERO:
+			c = c.limit_length(.12); position += c
+			for i in 17: jp[i] += c
+	_hulpbotten(); _losse_botten(dt)
+	for i in 12:
+		skel.set_bone_pose_position(17 + i, loc[HULP[i]]); skel.set_bone_pose_rotation(17 + i, HB[i].get_rotation_quaternion())
+
+func _hulpbotten() -> void:
+	for s in 2:
+		var a := 5 + s * 3; var o := s * 4
+		var d0 := (J[a + 1] - J[a]).normalized(); var d := (B[2].transposed() * (B[a] * d0)).normalized()
+		var arc := Quaternion(d0, d) if d0.dot(d) > -.999 else Quaternion.IDENTITY
+		var qa := B[a].get_rotation_quaternion(); var qf := B[a + 1].get_rotation_quaternion(); var qs := (B[2].get_rotation_quaternion() * arc).normalized()
+		HB[o] = Basis(qs); HB[o + 1] = Basis(qs.slerp(qa, .5)); HB[o + 2] = Basis(qa.slerp(qf, .5)); HB[o + 3] = Basis(qf.slerp(B[a + 2].get_rotation_quaternion(), .75))
+		var t := 11 + s * 3
+		HB[8 + s] = Basis(B[t].get_rotation_quaternion().slerp(B[t + 1].get_rotation_quaternion(), .5)); HB[10 + s] = Basis(B[0].get_rotation_quaternion().slerp(B[t].get_rotation_quaternion(), .5))
+
+func _uit_houding(dt: float) -> void:
+	_pose(dt); _veren(dt); _voeten(dt)
+	var m := moe(); var g := gewond()
+	var a := sin(rt * lerpf(1.7, 4.6, m)); var amp := lerpf(1.0, 3.4, m)      # ademhaling
+	var sw := Vector3(sin(rt * 1.1), sin(rt * .73 + 1), sin(rt * .9 + 2))      # nooit helemaal stil
+	if clip_name == "eet" and state == S.DOET: m = .0; g = 1.0
+	var los_ := 0.0 if state in [S.AANVAL, S.KNIEL, S.DOET] else 1.0
+	var bounce := .012 * sin(rt * 6.4) * (1 - m) * (1.0 if in_gevecht and state == S.VRIJ else 0.0)
+	var hr := _eu(cur[M.HR] + sx[1] + sw * (.8 + g * 2.0) + Vector3(-5 * m, 0, 0) * los_)
+	var lean := Basis(Vector3.UP, -yaw) * last_v
+	hr = _eu(Vector3(lean.z * 2.2, 0, -lean.x * 2.0).limit_length(9.0)) * hr
+	var sp := hr * _eu(cur[M.SP] + sx[2] + Vector3(-7 * m + a * amp * .5, 0, 0) * los_)
+	var ch := sp * _eu(cur[M.CH] + sx[3] + Vector3(-5 * m + a * amp * .8, 0, 0) * los_)
+	var hp0: Vector3 = Vector3(0, J[0].y, 0) + cur[M.HP] + sx[0] + Vector3(sw.x * .01, bounce - .03 * m * los_, 0)
+	# bekken zakt vanzelf als de voeten ver uit elkaar staan: dat geeft gewicht
+	var maxh := 9.0
+	for i in 2:
+		var hj: Vector3 = hp0 + hr * (J[11 + i * 3] - J[0]); var f := to_l(foot[i])
+		var r := Vector2(hj.x - f.x, hj.z - f.z).length()
+		maxh = minf(maxh, sqrt(maxf(.05, .69 - r * r)) + .085 + f.y * .5 + (hp0.y - hj.y))
+	hip_h = lerpf(hip_h, minf(hp0.y, maxh), 1.0 - exp(-dt * 24.0) if dt > 0 else 1.0)
+	hp0.y = minf(hip_h, maxh + .02)
+	hips_pos = hp0
+	B[0] = hr; B[1] = sp; B[2] = ch
+	var p1 := hp0 + hr * (J[1] - J[0]); var p2 := p1 + sp * (J[2] - J[1])
+	var p3 := p2 + ch * (J[3] - J[2])
+	# hoofd kijkt naar iets
+	var hd := _eu(cur[M.HD] + Vector3(-8 * m, 0, 0) * los_)
+	if look_point != Vector3.ZERO:
+		var l := to_l(look_point) - Vector3(p3.x, p3.y + .15, p3.z)
+		var ly := clampf(atan2(-l.x, -l.z), -1.15, 1.15) if l.length() > .1 else 0.0
+		var lp := clampf(atan2(l.y, Vector2(l.x, l.z).length()), -.8, .5)
+		hd = Basis.from_euler(Vector3(lp * .75, ly, 0)) * hd
+	var hq := (head_q.slerp(hd.get_rotation_quaternion(), 1.0 - exp(-dt * 14.0)) if dt > 0 else hd.get_rotation_quaternion()).normalized()
+	head_q = hq
+	B[4] = Basis(hq) * _eu(sx[4])
+	B[3] = Basis(ch.get_rotation_quaternion().slerp(B[4].get_rotation_quaternion(), .5))
+	# armen
+	var dh: Vector3 = (hp0 - Vector3(0, J[0].y, 0)) * .85 + Vector3(0, a * .004 * amp, 0)
+	var zwaai := clampf(last_v.length() / 1.5, 0, 1) * (1.0 if not in_gevecht and state == S.VRIJ else 0.0)
+	for i in 2:
+		var bi := 5 + i * 3
+		var sh: Vector3 = p2 + ch * (J[bi] - J[2] + cur[M.SL + i])
+		var h: Vector3 = cur[M.LH + i] + dh
+		if state != S.KNIEL and clip_name != "grond": h.y -= (.10 * m + .05 * g) * los_
+		h += (ch * _eu(-sx[3]) * Vector3.UP * 0.0) + Vector3(-sx[3].z, 0, sx[3].x) * .004
+		if zwaai > 0: h.z += (to_l(foot[1 - i]).z) * .55 * zwaai
+		if g > .5: h += Vector3(randf() - .5, randf() - .5, randf() - .5) * .006 * g    # trillende handen
+		var e := M.LH + i
+		if not clip.is_empty() and clip.get("hand", -1) == e and target_punt != Vector3.ZERO:
+			var rk: float = clip.raak
+			var w := smoothstep(rk - .13, rk, clip_t) * (1.0 - smoothstep(rk + .05, rk + .17, clip_t))
+			h = h.lerp(to_l(target_punt), w)
+		if state in [S.GRIJPT, S.VAST] and partner and clip_name != "gooi":
+			var g2: Vector3 = partner.jp[2] + partner.global_basis * partner.B[2] * Vector3(.10 * (1 if i == 0 else -1), .14, -.13) if state == S.GRIJPT else partner.jp[6 + (1 - i) * 3]
+			h = h.lerp(to_l(g2), clampf(st * 7.0, 0, 1))
+		# sleutelbeen: de schouder komt mee als je ver reikt
+		var rk2: Vector3 = h - sh; sh += rk2.normalized() * clampf(rk2.length() - .47, 0, .07)
+		h = _buiten_lijf(h, p2, ch, i)
+		var pl: Vector3 = (ch * cur[M.LE + i]).normalized()
+		pl = _elleboog(sh, h, pl, p2, ch, i, dt)
+		_limb(bi, sh, h, pl)
+		# vuist draait in tijdens het strekken
+		var ext := smoothstep(.62, 1.0, (h - sh).length() / .55) * clampf((h.y - 1.05) / .25, 0, 1)
+		var ax := (B[bi + 1] * (J[bi + 2] - J[bi + 1])).normalized()
+		var tw := 1.35 * ext * (1.0 if i == 0 else -1.0)
+		B[bi + 2] = Basis(ax, tw) * B[bi + 1]
+		B[bi + 1] = Basis(ax, tw * .45) * B[bi + 1]
+	# benen
+	for i in 2:
+		var bi := 11 + i * 3
+		var hj := hp0 + hr * (J[bi] - J[0])
+		var f := to_l(foot[i]); var fy := angle_difference(yaw, foot_yaw[i]) + (.12 if i == 0 else -.35 if in_gevecht else -.14)
+		var pt := 0.0
+		if foot_t[i] < 1.0: pt = -sin(foot_t[i] * PI) * .55
+		if foot_w[i] > 0: f = f.lerp(cur[M.LF + i], foot_w[i]); pt = lerpf(pt, -.7, foot_w[i])
+		var ank := f + Vector3(0, .085, 0)
+		var reach := (ank - hj).length()
+		if reach > .825: pt = minf(pt, -clampf((reach - .825) * 6.0, 0, .7)); ank.y += clampf((reach - .825), 0, .1)
+		_limb(bi, hj, ank, Basis(Vector3.UP, fy * .7) * Vector3(-.10 if i == 0 else .10, .15, -1))
+		B[bi + 2] = Basis(Vector3.UP, fy) * Basis(Vector3.RIGHT, pt)
+var head_q := Quaternion.IDENTITY
+
+func _buiten_lijf(h: Vector3, p2: Vector3, ch: Basis, i: int) -> Vector3:
+	## handen gaan nooit door je eigen borst, buik of hoofd
+	var l := ch.transposed() * (h - p2); var kant := -1.0 if i == 0 else 1.0
+	if l.y < .20 and l.y > -.42:
+		var e := Vector2(l.x / .205, l.z / .155); var r := e.length()
+		if r < 1.0:
+			if r < .01: e = Vector2(kant * .3, -1)
+			e = e.normalized() * lerpf(1.0, r, .1); l.x = e.x * .205; l.z = e.y * .155
+	elif l.y >= .20 and clip_name != "eet" and clip_name != "geeft":
+		var k := Vector3(l.x, l.y - .42, l.z + .02); var m := .135
+		if k.length() < m: k = (k + Vector3(0, 0, -.02)).normalized() * m; l = k + Vector3(0, .42, -.02)
+	return p2 + ch * l
+
+func _elleboog(a: Vector3, t: Vector3, pl: Vector3, p2: Vector3, ch: Basis, i: int, dt: float) -> Vector3:
+	## houdt de elleboog aan de buitenkant en laat hem nooit omklappen
+	var n := (t - a).normalized(); var kant := -1.0 if i == 0 else 1.0
+	var q := pl - n * pl.dot(n)
+	if q.length() < .25: q += (ch * Vector3(kant * .6, -1, .35)).slide(n) * (.25 - q.length()) * 4.0
+	q = q.normalized()
+	if pool[i] != Vector3.ZERO and dt > 0:
+		var o: Vector3 = (ch * pool[i]).slide(n)
+		if o.length() > .05: q = o.normalized().slerp(q, 1.0 - exp(-dt * 26.0)) if o.normalized().dot(q) > -.98 else (o.normalized() + ch * Vector3(kant * .4, -.4, 0)).slide(n).normalized()
+	var L := clampf((t - a).length(), MINL, .548); var c := clampf((.285 * .285 + L * L - .265 * .265) / (2 * .285 * L), -1, 1)
+	for k in 4:   # elleboog niet in de ribben
+		var m := ch.transposed() * (a + n * .285 * c + q * .285 * sqrt(1 - c * c) - p2)
+		if m.y < .17 and Vector2(m.x / .20, m.z / .15).length() < 1.0 or m.x * kant < .10: q = (q + ch * Vector3(kant * .35, -.05, .0)).slide(n).normalized()
+		else: break
+	pool[i] = ch.transposed() * q
+	return q
+const MINL := .20
+var target_punt := Vector3.ZERO
+
+# ------------------------------------------------------------------ ragdoll
+func _ragdoll(dt: float) -> void:
+	rag_t += dt; rag_hit_cd -= dt; wakker -= dt
+	if rag_t > (2.6 if dood else 5.0) and wakker <= 0:
+		# uitgeteld: niet meer doorrekenen, alleen nog ademhalen
+		if not dood:
+			var ad := (sin(rt * 2.4) - sin((rt - dt) * 2.4)) * .006
+			for i in [1, 3, 6]: P[i].y += ad
+			P[2].y += ad * .4
+		position = Vector3(P[0].x, 0, P[0].z)
+		return
+	rag_acc += minf(dt, .05)
+	while rag_acc >= 1.0 / 120.0:
+		rag_acc -= 1.0 / 120.0
+		_rag_stap()
+	var c := P[0]
+	position = Vector3(c.x, 0, c.z)
+var rag_acc := 0.0
+var wakker := 0.0
+var wacht_v := randf_range(.55, .75)
+var wacht_o := randf() * 3.0
+
+func _rag_stap() -> void:
+	stijf -= 1.0 / 120.0
+	var lev := 0.0 if dood else clampf((rag_t - .9) * .8, 0, 1)
+	for i in 15:
+		var v := (P[i] - Q[i]) * (.996 if rag_t < 1.1 else .975)
+		var top := .075 if rag_t < .55 else (.045 if rag_t < 1.1 else .022)    # correcties mogen nooit een lanceerplatform worden
+		if v.length() > top: v = v.normalized() * top
+		Q[i] = P[i]; P[i] += v + Vector3(0, -9.81 / 14400.0 * 1.12, 0)
+	if rag_t > .8:   # niet op je hoofd tegen een muur blijven balanceren
+		for i in [0, 9, 12, 10, 13]:
+			if P[i].y > .24: P[i].y -= .0009
+		if P[0].y > .24: lev = 0.0
+	if lev > 0:   # nog bij bewustzijn: rolt zich op, grijpt naar gezicht en buik, ademt
+		var puls := .6 + .4 * sin(rt * 2.6) + .3 * sin(rt * .83)
+		var up := (P[1] - P[0]).normalized()
+		_trek(8, P[2] + up * -.05, .00016 * lev * puls); _trek(5, (P[0] + P[1]) * .5, .00016 * lev)
+		_trek(10, P[1], .00010 * lev * puls); _trek(13, P[1], .00006 * lev)
+		P[1] += Vector3(0, sin(rt * 3.1) * .00006, 0)
+	var keer := 8 if rag_t < 1.6 else 5
+	for it in keer:
+		for l in links: _lengte(l)
+		if stijf > 0:
+			for l in vast: _lengte(l)
+		if stijf > 0: pass
+		else:
+			_min(2, 3, .24); _min(2, 6, .24); _min(2, 0, .60); _min(3, 5, .22); _min(6, 8, .22)
+			_min(9, 11, .40); _min(12, 14, .40); _min(10, 13, .15); _min(11, 14, .13); _min(1, 10, .34); _min(1, 13, .34); _min(1, 11, .62); _min(1, 14, .62)
+			_min(4, 0, .22); _min(7, 0, .22); _min(5, 1, .17); _min(8, 1, .17)
+			# knieen en ellebogen buigen maar een kant op
+			var heup := (P[12] - P[9]).normalized(); var schouder := (P[6] - P[3]).normalized()
+			_scharnier(9, heup, -1.0); _scharnier(12, heup, -1.0); _scharnier(3, schouder, 1.0); _scharnier(6, schouder, 1.0)
+		for i in 15:
+			var r: float = PR[i]
+			if P[i].y < r:
+				var diep := r - P[i].y; var vy := P[i].y - Q[i].y
+				P[i].y = r
+				var glij := P[i] - Q[i]; glij.y = 0
+				P[i] -= glij * (.92 if stijf > 0 and i in [11, 14] else ((.10 if i in [0, 1, 2] else .14) if rag_t < 2.0 else .6))
+				if vy < -.018 and rag_hit_cd < 0 and i in [0, 1, 2]: rag_hit_cd = .28; game.lijf_valt(self, P[i], -vy * 120.0)
+				diep = 0
+			if it % 4 != 3 and it != keer - 1: continue
+			var q: Vector3 = game.wereld.duw_uit(P[i], r)
+			if q != P[i]:
+				var n := (q - P[i]).normalized(); var inn := (P[i] - Q[i]).dot(n) * 120.0
+				P[i] = q
+				if inn < -2.4 and rag_hit_cd < 0: rag_hit_cd = .35; klap_muur.emit(self, -inn)
+				Q[i] += (P[i] - Q[i]) * .12
+
+func _scharnier(s: int, rechts: Vector3, zin: float) -> void:
+	var a := P[s + 1] - P[s]; var b := P[s + 2] - P[s + 1]; var h := a.cross(b).dot(rechts) * zin
+	if h >= 0: return
+	var naar := rechts.cross(a).normalized() * -zin * minf(-h * 1.2, .015)      # richting waarin het gewricht hoort uit te steken
+	P[s + 1] += naar; Q[s + 1] += naar; P[s + 2] -= naar * .6; Q[s + 2] -= naar * .6
+func _lengte(l: Array) -> void:
+	var d := P[l[1]] - P[l[0]]; var L := d.length()
+	if L > .0001:
+		d *= (L - l[2]) / L * .5
+		P[l[0]] += d; P[l[1]] -= d
+func _trek(i: int, naar: Vector3, k: float) -> void:
+	var d := naar - P[i]
+	if d.length() > .12: P[i] += d.normalized() * k
+func _min(a: int, b: int, L: float) -> void:
+	var d := P[b] - P[a]; var l := d.length()
+	if l < L and l > .0001:
+		d *= (L - l) / l * .5
+		P[a] -= d; P[b] += d; Q[a] -= d * .85; Q[b] += d * .85     # uit elkaar houden zonder terugveren
+
+func rag_impuls(kop: Vector3) -> void:
+	wakker = 1.6
+	for i in 15: Q[i] = P[i]
+	Q[2] -= kop.limit_length(2.4) / 120.0; Q[1] -= kop * .35 / 120.0; Q[3] -= kop * .2 / 120.0; Q[6] -= kop * .2 / 120.0
+	Q[5] -= Vector3(0, .6, 0) / 120.0; Q[8] -= Vector3(0, .8, 0) / 120.0
+
+func _uit_ragdoll() -> void:
+	var inv := Basis(Vector3.UP, -yaw)
+	var p: Array[Vector3] = []
+	p.resize(15)
+	for i in 15: p[i] = inv * (P[i] - position) / maat
+	hips_pos = p[0]
+	var up := (p[1] - p[0]).normalized()
+	var fb := func(r: Vector3) -> Basis:
+		var x := (r - up * r.dot(up)).normalized(); return Basis(x, up, x.cross(up))
+	var hb: Basis = fb.call(p[12] - p[9]); var cb: Basis = fb.call(p[6] - p[3])
+	B[0] = hb; B[2] = cb; B[1] = Basis(hb.get_rotation_quaternion().slerp(cb.get_rotation_quaternion(), .5))
+	var hu := (p[2] - p[1]).normalized(); var hx := (cb.x - hu * cb.x.dot(hu)).normalized()
+	B[4] = Basis(hx, hu, hx.cross(hu)); B[3] = Basis(cb.get_rotation_quaternion().slerp(B[4].get_rotation_quaternion(), .5))
+	head_q = B[4].get_rotation_quaternion()
+	for q in [[5, 3, 1.0, cb], [8, 6, 1.0, cb], [11, 9, -1.0, hb], [14, 12, -1.0, hb]]:
+		var a: Vector3 = p[q[1]]; var m: Vector3 = p[q[1] + 1]; var e: Vector3 = p[q[1] + 2]
+		var u := (m - a).normalized(); var f := (e - m).normalized()
+		var h: Vector3 = u.cross(f) + q[3].x * q[2] * .12
+		var h1 := (h - u * h.dot(u)).normalized(); var h2 := (h - f * h.dot(f)).normalized()
+		B[q[0]] = _frame(u, h1) * F0[q[0]]; B[q[0] + 1] = _frame(f, h2) * F0[q[0] + 1]
+		B[q[0] + 2] = B[q[0] + 1] * (Basis(Vector3.RIGHT, -.5) if q[0] > 10 else Basis())

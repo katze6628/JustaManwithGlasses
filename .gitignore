@@ -1,0 +1,6 @@
+.godot/
+*.uid
+Godot_v4*
+godot
+backup/
+*.tar.gz*

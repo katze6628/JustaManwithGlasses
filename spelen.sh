@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Start Just a Man with Glasses. Zoekt Godot 4 in deze map, in Downloads en op je systeem.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+for g in ./Godot_v4*linux.x86_64 ./godot "$HOME"/Downloads/Godot_v4*linux.x86_64 "$HOME"/Downloads/Godot_v4*/Godot_v4*linux.x86_64 "$(command -v godot4)" "$(command -v godot)"; do
+	if [ -f "$g" ] && file -b "$g" 2>/dev/null | grep -q ELF || { [ -f "$g" ] && [ -x "$g" ]; }; then
+		[ -x "$g" ] || chmod +x "$g"
+		echo "Godot gevonden: $g"
+		exec "$g" --path . "$@"
+	fi
+done
+if command -v flatpak >/dev/null && flatpak info org.godotengine.Godot >/dev/null 2>&1; then
+	exec flatpak run org.godotengine.Godot --path "$PWD" "$@"
+fi
+echo "Godot 4.8 niet gevonden."
+echo "Download het op https://godotengine.org/download/linux/ , pak het uit"
+echo "en zet het bestand Godot_v4.8-stable_linux.x86_64 in: $PWD"
+exit 1

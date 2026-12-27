@@ -1,0 +1,37 @@
+extends Node
+## Alle geluiden zijn zelf gegenereerd en staan in assets/geluid.
+var pool: Array[AudioStreamPlayer3D] = []
+var lus := {}
+var st := {}
+var i := 0
+var bus := 0; var vervorm: AudioEffectDistortion; var dof: AudioEffectLowPassFilter
+func _ready() -> void:
+	# alles van buiten gaat door Jebbes hoofd: harder en vervormd bij te veel prikkels, dof onder de koptelefoon
+	bus = AudioServer.get_bus_index("Buiten")
+	if bus < 0:
+		AudioServer.add_bus(); bus = AudioServer.bus_count - 1; AudioServer.set_bus_name(bus, "Buiten"); AudioServer.set_bus_send(bus, "Master")
+		var d := AudioEffectDistortion.new(); d.mode = AudioEffectDistortion.MODE_OVERDRIVE; d.drive = 0.0; AudioServer.add_bus_effect(bus, d)
+		var l := AudioEffectLowPassFilter.new(); l.cutoff_hz = 20000; AudioServer.add_bus_effect(bus, l); AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())     # nooit harder dan veilig
+	vervorm = AudioServer.get_bus_effect(bus, 0); dof = AudioServer.get_bus_effect(bus, 1)
+	for n in ["klap0","klap1","klap2","dreun0","dreun1","dreun2","zwiep0","zwiep1","zwiep2","stap0","stap1","stap2","pers0","pers1","pers2","blok","metaal","muur","val","hout","breek","tril","piep","plas","kots","poep","plof","krak","splat","donder","tik","kassa","hart","adem","regen","stad","gevecht","koelkast","klok","gerommel0","gerommel1","fluister","druk"]:
+		st[n] = load("res://assets/geluid/%s.res" % n)
+	for k in 20:
+		var p := AudioStreamPlayer3D.new()
+		p.unit_size = 5.0; p.max_db = 3.0
+		p.bus = "Buiten"; add_child(p); pool.append(p)
+	for n in ["regen","stad","gevecht","hart","adem","piep","koelkast","klok","fluister","druk"]:
+		var p := AudioStreamPlayer.new()
+		p.stream = st[n]; p.volume_db = -80; p.bus = "Buiten" if n in ["regen", "stad", "koelkast", "klok"] else "Master"; add_child(p); lus[n] = p
+		if n != "piep": p.play()
+func speel(n: String, waar: Vector3, vol := 0.0, toon := 1.0) -> void:
+	var p := pool[i]; i = (i + 1) % pool.size()
+	p.stream = st[n]; p.global_position = waar; p.volume_db = vol
+	p.pitch_scale = toon * randf_range(.93, 1.07); p.play()
+func zet(n: String, v: float, dt: float, snel := 2.5) -> void:   # v = 0..1
+	var p: AudioStreamPlayer = lus[n]
+	p.volume_db = lerpf(p.volume_db, linear_to_db(maxf(.0001, v)), 1.0 - exp(-dt * snel))
+func piep(v: float) -> void:
+	lus.piep.volume_db = linear_to_db(v); lus.piep.play()
+func prikkel(v: float, op: bool) -> void:
+	vervorm.drive = clampf((v - .35) * .75, 0, .5); vervorm.pre_gain = v * 5.0; vervorm.post_gain = -v * 2.5
+	AudioServer.set_bus_volume_db(bus, lerpf(AudioServer.get_bus_volume_db(bus), -17.0 if op else v * 4.0, .1)); dof.cutoff_hz = lerpf(dof.cutoff_hz, 520.0 if op else 20000.0, .12)
