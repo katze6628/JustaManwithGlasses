@@ -1,10 +1,17 @@
 # Changelog
 
+## 0.8.1-test
+- Test location: driving traffic. Cars follow real lanes, steer with their front wheels, and each wheel rolls and rests on its own bit of road
+- They give way, use the roundabout, indicate, brake, slow down for speed bumps and stop for Jebbe. Stand in the way too long and they honk. Jump out too late and you get hit
+- New road parts: rounded corners at side streets, speed bumps, wider roundabout entries, and a main road that runs on through the polder
+- Better wheels and ground shadows for parked cars
+- Fixed: "Too many instances using shader instance variables"
+
 ## 0.8-test
 - New separate test location: an open Dutch neighbourhood that keeps going. Start it with `./openwereld.sh`. The game itself is unchanged
 - Terraced houses from three periods, walk-up flats, shops, a business park, back alleys, polder and ditches
 - Overcast day, dusk and evening, drizzle, wet streets, warm street lights, no neon
-- Walking only for now: no other people, traffic or fights there yet
+- Walking only for now: no other people or fights there yet
 
 ## 0.7.1
 - New graphics level Ultra (F1): neon light bounces off walls and street, softer shadows, finer fog and reflections. For strong graphics cards

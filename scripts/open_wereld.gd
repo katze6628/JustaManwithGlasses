@@ -1,7 +1,7 @@
 extends Node3D
-## Testlocatie: open Nederlandse wijk. Los van het spel; hier wordt niet gevochten, alleen gelopen en gekeken.
-const Fighter := preload("res://scripts/fighter.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd")
-var wereld: Node3D; var jebbe: Fighter; var cam: Camera3D; var houder: Node3D; var env: Environment; var zon: DirectionalLight3D; var lucht: ShaderMaterial; var sfx: Node; var mes = null; var gepauzeerd := false
+## Testlocatie: open Nederlandse wijk. Los van het spel; hier wordt niet gevochten, alleen gelopen en gekeken. Er rijdt verkeer.
+const Fighter := preload("res://scripts/fighter.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd"); const Verkeer := preload("res://scripts/nl_verkeer.gd")
+var verkeer: Node3D; var lig_t := 0.0; var wereld: Node3D; var jebbe: Fighter; var cam: Camera3D; var houder: Node3D; var env: Environment; var zon: DirectionalLight3D; var lucht: ShaderMaterial; var sfx: Node; var mes = null; var gepauzeerd := false
 var cy := 0.0; var cp := -.12; var cpos := Vector3.ZERO; var cafst := 1.0; var h := 0.0; var klok := 0.0; var tijd := 0; var tw := Vector3(1, 0, 0); var nat := 1.0; var kwal := 2; var regen: GPUParticles3D; var tekst: Label; var tekst_t := 9.0; var tour := ""; var info := false
 func _enter_tree() -> void:
 	for q in [["nl_nat", 1.0], ["nl_avond", 0.0]]:
@@ -22,12 +22,15 @@ func _ready() -> void:
 	var rm := StandardMaterial3D.new(); rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; rm.albedo_color = Color(.85, .88, .92, .22); rm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; rm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; rm.distance_fade_min_distance = .6; rm.distance_fade_max_distance = 2.0; regen.material_override = rm; regen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(regen)
 	var cl := CanvasLayer.new(); add_child(cl); tekst = Label.new(); tekst.position = Vector2(28, 24); tekst.add_theme_font_size_override("font_size", 19); tekst.add_theme_constant_override("outline_size", 6); tekst.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); cl.add_child(tekst); _uitleg()
 	var kc := OS.get_environment("KWAL"); kwal = int(kc) if kc != "" else (2 if DisplayServer.get_name() != "headless" else 0); _kwaliteit(); _licht(1.0); Bw.warm(); wereld.tik(jebbe.position, true)
+	verkeer = Verkeer.new(); if_verkeer(); add_child(verkeer); cam.global_position = jebbe.position + Vector3(0, 1.6, 2.4); cam.doppler_tracking = Camera3D.DOPPLER_TRACKING_IDLE_STEP; verkeer.geraakt = _aangereden; verkeer.start(wereld, jebbe, cam)
 	if tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else: load("res://tests/nl_tour.gd").new().start(self, tour)
 func _uitleg() -> void: tekst.text = "TESTLOCATIE: open Nederlandse wijk\nW A S D + muis  lopen     Shift  rennen     T  middag / schemer / avond     R  motregen aan of uit\nF1  kwaliteit     F3  snelheid tonen     F11  volledig scherm     Esc  muis los / stoppen"; tekst_t = 11.0
 func _kwaliteit() -> void:
 	var v := get_viewport(); env.ssao_enabled = kwal > 0; env.ssao_radius = 1.1; env.ssao_intensity = 2.0; env.ssr_enabled = kwal > 0; env.ssr_max_steps = [0, 40, 80, 140][kwal]; env.ssil_enabled = kwal > 1; env.ssil_intensity = .7; env.sdfgi_enabled = kwal > 2; env.volumetric_fog_enabled = kwal > 1; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][kwal]; v.scaling_3d_scale = [.67, 1.0, 1.0, 1.0][kwal]; v.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][kwal]
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][kwal], true); RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][kwal]); RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if kwal > 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW); RenderingServer.gi_set_use_half_resolution(true); wereld.ver = [0, 0, 1, 2][kwal]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][kwal], true); RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][kwal]); RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if kwal > 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW); RenderingServer.gi_set_use_half_resolution(true); if_verkeer(); wereld.ver = [0, 0, 1, 2][kwal]
+func if_verkeer() -> void:
+	if verkeer: verkeer.aantal = [12, 18, 22, 26][kwal]
 func _licht(dt: float) -> void:
 	## tw = gewicht van middag, schemer, avond
 	var d := Vector3(1 if tijd == 0 else 0, 1 if tijd == 1 else 0, 1 if tijd == 2 else 0); tw = tw.lerp(d, 1.0 - exp(-dt * 1.4)) if dt < 1 else d; var a := tw.x; var b := tw.y; var c := tw.z
@@ -45,9 +48,9 @@ func _process(d: float) -> void:
 	if gepauzeerd:
 		return
 	if tour == "": _besturing()
-	jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; jebbe.tick(dt); wereld.tik(jebbe.position); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h; _camera(dt); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3; _licht(dt)
+	jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; jebbe.tick(dt); wereld.tik(jebbe.position); verkeer.nat = nat; verkeer.tik(dt); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h; _camera(dt); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3; _licht(dt)
 	sfx.zet("regen", .20 * nat, dt); sfx.zet("dag", .5 * tw.x + .15 * tw.y, dt); sfx.zet("stad", .25, dt); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
-	if info: tekst.text = "%d beelden/s   %.1f ms   vakken %d   objecten %d   driehoeken %.1f mln   plek %d,%d  %s   kwaliteit %d" % [Engine.get_frames_per_second(), 1000.0 / maxf(1, Engine.get_frames_per_second()), wereld.vakken.size(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, jebbe.position.x, jebbe.position.z, Wereld.soort(roundi(jebbe.position.x / 60.0), roundi(jebbe.position.z / 120.0)), kwal]
+	if info: tekst.text = "%d beelden/s   %.1f ms   auto's %d   vakken %d   objecten %d   driehoeken %.1f mln   plek %d,%d  %s   kwaliteit %d" % [Engine.get_frames_per_second(), 1000.0 / maxf(1, Engine.get_frames_per_second()), verkeer.wagens.size(), wereld.vakken.size(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, jebbe.position.x, jebbe.position.z, Wereld.soort(roundi(jebbe.position.x / 60.0), roundi(jebbe.position.z / 120.0)), kwal]
 func _besturing() -> void:
 	var x := float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 	var z := float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
@@ -81,7 +84,16 @@ func _input(e: InputEvent) -> void:
 			KEY_ESCAPE:
 				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 				else: get_tree().quit()
+func _aangereden(_w, v: Vector3, x: float) -> void:
+	## geschept: het lijf neemt de snelheid van de auto over, de bestuurder staat op de rem
+	var zij := Vector3(-v.z, 0, v.x).normalized() * signf(x) * .8; var k := v.length(); jebbe.stijf_kans = 0.0; jebbe.val((v * .75).limit_length(5.0) + zij + Vector3(0, clampf(k * .12, 0, .9), 0), v.normalized() * -clampf(k * .25, .3, 1.8)); lig_t = 2.6 + k * .25; sfx.speel("dreun%d" % (randi() % 3), jebbe.position + Vector3(0, .8, 0), clampf(-10 + k * 1.2, -8, 2)); sfx.speel("blok", jebbe.position + Vector3(0, .8, 0), -8, .7)
+func _overeind(dt: float) -> void:
+	if not jebbe.ligt(): return
+	lig_t -= dt
+	if lig_t <= 0 and jebbe.wakker <= 0: jebbe.sta_op()
 # wat een Fighter van het spel verwacht
+func plank_valt(_f) -> void: pass
+func lijf_valt(_f, p: Vector3, k: float) -> void: sfx.speel("val", p, clampf(-16 + k * 3, -16, 0))
 func stap(_v, p: Vector3, sp: float) -> void: sfx.speel("stap%d" % (randi() % 3), p, -15 + sp * 1.5)
 func contact_speciaal(_f, _n) -> void: pass
 func drup(_a = null, _b = null, _c = null) -> void: pass

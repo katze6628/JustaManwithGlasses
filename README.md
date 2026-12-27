@@ -43,7 +43,10 @@ On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` a
 A first look at the new visual direction, separate from the game. Start it with `./openwereld.sh`.
 
 ![Main road by day](docs/dutch-street-day.jpg)
+![Traffic on the roundabout](docs/dutch-roundabout-traffic.jpg)
 ![Residential street in the evening](docs/dutch-street-evening.jpg)
+
+Cars drive around, give way and stop for you, but not if you jump out right in front of them.
 
 `WASD` + mouse walk, `Shift` run, `T` afternoon / dusk / evening, `R` drizzle on or off, `F1` graphics level, `F3` speed info, `Esc` release mouse / quit.
 

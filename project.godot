@@ -23,3 +23,4 @@ lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/positional_shadow/atlas_size=4096
 environment/ssao/quality=2
 reflections/reflection_atlas/reflection_count=4
+limits/global_shader_variables/buffer_size=524288
