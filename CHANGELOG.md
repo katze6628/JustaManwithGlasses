@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8-test
+- New separate test location: an open Dutch neighbourhood that keeps going. Start it with `./openwereld.sh`. The game itself is unchanged
+- Terraced houses from three periods, walk-up flats, shops, a business park, back alleys, polder and ditches
+- Overcast day, dusk and evening, drizzle, wet streets, warm street lights, no neon
+- Walking only for now: no other people, traffic or fights there yet
+
 ## 0.7.1
 - New graphics level Ultra (F1): neon light bounces off walls and street, softer shadows, finer fog and reflections. For strong graphics cards
 - The chosen graphics level is remembered

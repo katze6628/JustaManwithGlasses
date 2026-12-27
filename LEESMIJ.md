@@ -15,6 +15,10 @@ Over het verhaal: Jebbes geweld komt niet door zijn autisme. Het komt door jaren
 
 Zelf aanpassen: start Godot, kies **Importeren**, wijs `project.godot` aan en druk op **F5**.
 
+## Testlocatie: open Nederlandse wijk
+
+Los van het spel. Start met `./openwereld.sh`. `WASD` + muis lopen, `Shift` rennen, `T` middag / schemer / avond, `R` motregen aan of uit, `F1` kwaliteit, `F3` snelheid tonen, `Esc` muis los / stoppen.
+
 ## Besturing
 
 | Toets | Actie |
@@ -71,6 +75,7 @@ Geweld is altijd een keuze van de speler, nooit het doel. Je kunt weglopen, help
 
 ## Bronnen
 
+- Gescande baksteen, beton, metaal en nachtlucht: ambientCG (CC0), omgewerkt tot Nederlandse materialen
 - Mensen, kleding, haar en huid: MakeHuman (CC0), texturen via ara3d-data (CC0), bewerkt en aangepast
 - Bewegingen: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (BVH-omzetting: Bruce Hahne / cgspeed)
 - Plek van verwondingen: Fliotsos e.a. 2021 (PMC8240847) en Ngai e.a. 2008 over vechtsportletsels

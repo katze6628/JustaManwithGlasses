@@ -38,6 +38,15 @@ If something in it is close to home, talking helps. In the Netherlands: [113.nl]
 
 On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` and press **F5**. This has not been tested yet.
 
+## Test location: an open Dutch neighbourhood
+
+A first look at the new visual direction, separate from the game. Start it with `./openwereld.sh`.
+
+![Main road by day](docs/dutch-street-day.jpg)
+![Residential street in the evening](docs/dutch-street-evening.jpg)
+
+`WASD` + mouse walk, `Shift` run, `T` afternoon / dusk / evening, `R` drizzle on or off, `F1` graphics level, `F3` speed info, `Esc` release mouse / quit.
+
 ## Controls
 
 | Key | Action |
@@ -89,6 +98,7 @@ Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 
 
 ## Credits
 
+- Scanned brick, concrete, metal and night sky: [ambientCG](https://ambientcg.com) (CC0), reworked into Dutch materials
 - Characters, clothes, hair and skin: [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0), textures via ara3d-data (CC0), edited
 - Movement: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne / cgspeed
 - Injury locations: Fliotsos et al. 2021 (PMC8240847) and Ngai et al. 2008
