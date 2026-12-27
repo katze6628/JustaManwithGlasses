@@ -25,6 +25,8 @@ Zelf aanpassen: start Godot, kies **Importeren**, wijs `project.godot` aan en dr
 | Shift | blokken; net voor de klap indrukken is pareren |
 | Spatie | ontwijken |
 | E | vastgrijpen, plank oprapen, loskomen als je vastzit |
+| E / F bij het mes | pakken / wegschoppen |
+| Met het mes | links snijden, rechts een lange haal, vooruit + rechts steken, **F: neerleggen, dat kan altijd** |
 | Q | volle luier gooien: hij kotst en valt om |
 | In een greep | links = knietje, rechts + looprichting = gooien |
 | 1 2 3 | na het gevecht: helpen, portemonnee, blijven slaan |
@@ -74,12 +76,13 @@ Geweld is altijd een keuze van de speler, nooit het doel. Je kunt weglopen, help
 - Plek van verwondingen: Fliotsos e.a. 2021 (PMC8240847) en Ngai e.a. 2008 over vechtsportletsels
 - Armbreuk: Pintar e.a. 1998, Begeman e.a. 1999 en Duma e.a. (hoe sterk een onderarm is, welk bot eerst breekt)
 - Vingers: J Hand Surg Am 1981, StatPearls NBK545182, PMC6081790
+- Buikwond: patientenreeksen over uitpuilende organen na steekwonden (PubMed 10528593 en 19023617)
 - Gil: Arnal e.a. 2015
 - Breuken in het rontgenbeeld: Cirignaco e.a. 2025 (Medicina 61, 1443)
 
 ## Hierna
 
-1. Verwondingen per soort aanval: open botbreuken, messen
+1. Mooiere beelden: echte materialen, licht, haar en huid
 2. Tweede speler (de besturing zit al los van het lichaam, in `wil`)
 3. Een wijk om rond te lopen, auto's
 4. Bedrijven kopen en de oneindige stad

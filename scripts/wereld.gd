@@ -12,6 +12,7 @@ var B := 3.2             # halve breedte van de plek
 var plafond := 99.0
 var plek := 0            # 0 steeg, 1 garage, 2 casino, 3 steeg bij stroomuitval, 4 dak
 var buiten := true
+var dag := false
 var sluit := {}
 
 func duw_uit(p: Vector3, r: float) -> Vector3:
@@ -58,7 +59,7 @@ func straal(a: Vector3, b: Vector3) -> float:
 func _mat(k: Color, r := .6, me := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = k; m.roughness = r; m.metallic = me; return m
 func _gloei(k: Color, e: float) -> StandardMaterial3D:
-	var m := _mat(Color.BLACK); m.emission_enabled = true; m.emission = k; m.emission_energy_multiplier = e; return m
+	var m := _mat(Color.BLACK); m.emission_enabled = true; m.emission = k; m.emission_energy_multiplier = e * (.06 if dag and buiten else 1.0); return m
 func _doos(p: Vector3, s: Vector3, m: Material, bots := false) -> MeshInstance3D:
 	var n := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = s; n.mesh = b; n.material_override = m; n.position = p; add_child(n)
 	if bots: dozen.append(AABB(p - s * .5, s))
@@ -248,6 +249,17 @@ var flits: DirectionalLight3D
 var lampen: Array = []
 var neons: Array = []
 
+func _daglicht() -> void:
+	## dezelfde plek, maar nu met grijs daglicht. Alles is ineens kleiner.
+	flikker = []; regen.visible = false; spat.visible = false; regen.emitting = false; bliksem = -1.0; mats.grond.set_shader_parameter("regen", 0.0)
+	env.volumetric_fog_enabled = false; env.glow_intensity = .25; env.adjustment_saturation = .92; env.adjustment_contrast = 1.0
+	if not buiten:
+		for l in lampen: l.light_energy *= 1.3
+		env.ambient_light_color = Color(.80, .82, .84); env.ambient_light_energy = 1.3; return
+	for c in get_children(): if c is Light3D: c.visible = false
+	var lucht := ProceduralSkyMaterial.new(); lucht.sky_top_color = Color(.50, .57, .66); lucht.sky_horizon_color = Color(.80, .81, .80); lucht.ground_horizon_color = Color(.70, .70, .68); lucht.ground_bottom_color = Color(.30, .30, .30); lucht.sky_energy_multiplier = 1.0; lucht.sun_angle_max = 12.0
+	var h := Sky.new(); h.sky_material = lucht; env.sky = h; env.background_mode = Environment.BG_SKY; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 1.15; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; env.tonemap_exposure = 1.0; env.fog_light_color = Color(.74, .76, .78); env.fog_density = .010
+	var zon := DirectionalLight3D.new(); zon.light_color = Color(1.0, .93, .82); zon.light_energy = 1.9; zon.rotation = Vector3(-.95, .62, 0); zon.shadow_enabled = true; zon.shadow_blur = 2.2; zon.light_angular_distance = 1.5; zon.directional_shadow_max_distance = 40; add_child(zon)
 func _sfeer() -> void:
 	# lucht, mist, nabewerking
 	env = Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(.012, .014, .022)
@@ -268,7 +280,8 @@ func _sfeer() -> void:
 	spat = GPUParticles3D.new(); spat.amount = 500; spat.lifetime = .16; spat.visibility_aabb = AABB(Vector3(-9, -1, -9), Vector3(18, 3, 18)); var p2 := pmm.duplicate(); p2.emission_box_extents = Vector3(B, .0, 6); p2.direction = Vector3.UP; p2.spread = 40; p2.initial_velocity_min = .4; p2.initial_velocity_max = 1.0; p2.gravity = Vector3(0, -9, 0)
 	spat.process_material = p2; var q2 := QuadMesh.new(); q2.size = Vector2(.018, .018); spat.draw_pass_1 = q2; var r2 := rm.duplicate(); r2.albedo_color = Color(.8, .87, 1, .35); r2.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; spat.material_override = r2; spat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(spat)
 	regen.visible = buiten; spat.visible = buiten
-	if bliksem > 0: flits = DirectionalLight3D.new(); flits.light_color = Color(.75, .84, 1); flits.light_energy = 0; flits.rotation = Vector3(-.9, .6, 0); add_child(flits)
+	if dag: _daglicht()
+	if bliksem > 0 and not dag: flits = DirectionalLight3D.new(); flits.light_color = Color(.75, .84, 1); flits.light_energy = 0; flits.rotation = Vector3(-.9, .6, 0); add_child(flits)
 	# druppels die van kleding en haar spatten bij een klap
 	for i in 6:
 		var d := GPUParticles3D.new(); d.amount = 46; d.lifetime = .5; d.one_shot = true; d.explosiveness = 1.0; d.emitting = false; var p3 := ParticleProcessMaterial.new(); p3.direction = Vector3(0, .25, -1); p3.spread = 48; p3.initial_velocity_min = 1.0; p3.initial_velocity_max = 5.5; p3.gravity = Vector3(0, -9.8, 0); p3.scale_min = .3; p3.scale_max = 1.3; p3.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; p3.emission_sphere_radius = .08
@@ -336,7 +349,7 @@ func drol(p: Vector3) -> Node3D:
 func kwaliteit(n: int) -> void:   # 0 laag, 1 midden, 2 hoog
 	env.ssao_enabled = n >= 1; env.ssao_radius = .7; env.ssao_intensity = 2.2; env.ssr_enabled = n >= 1; env.ssr_max_steps = 96 if n == 2 else 40
 	env.ssil_enabled = n == 2; env.ssil_intensity = .8
-	env.volumetric_fog_enabled = n >= 1; env.volumetric_fog_density = .016; env.volumetric_fog_albedo = Color(.75, .8, .9); env.volumetric_fog_anisotropy = .55; env.volumetric_fog_length = 40; env.volumetric_fog_ambient_inject = .12
+	env.volumetric_fog_enabled = n >= 1 and not dag; env.volumetric_fog_density = .016; env.volumetric_fog_albedo = Color(.75, .8, .9); env.volumetric_fog_anisotropy = .55; env.volumetric_fog_length = 40; env.volumetric_fog_ambient_inject = .12
 	if is_inside_tree():
 		get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][n]; get_viewport().scaling_3d_scale = [.67, 1.0, 1.0][n]
 

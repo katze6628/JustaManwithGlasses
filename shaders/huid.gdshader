@@ -51,6 +51,7 @@ void fragment(){
 		vec3 w=mix(vec3(.52,.24,.19),kvet,zvet); w=mix(w,vec3(.30,.02,.015),smoothstep(.45,.75,vn(rp*140.))*.7); w=mix(w,kspier,zsp); w=mix(w,vec3(.045,.004,.004),diep*.9); float m=derm*aan; c=mix(c,w,m); R=mix(R,mix(.34,.22,zsp),m); S=mix(S,.6,m); bl*=1.-m*.7; sss-=m*.7; c*=mix(1.,.55,m*(1.-smoothstep(.0,.10,1.-ov)));
 		N=normalize(N+(TANGENT*(vet-.5)+BINORMAL*(str-.5))*.9*m);
 	}
+	{ float sk,su,sd,sw; snede(rp,sk,su,sd,sw); if(su<.03&&aan>.5){ c=mix(c,c*vec3(1.05,.62,.56),(1.-smoothstep(0.,.007,su))*.55); float m=1.-smoothstep(.96,1.04,sk); c=mix(c,wondlaag(sk,sd,rp,c),m); R=mix(R,.22,m); S=mix(S,.6,m); sss-=m*.7; N=normalize(N+(TANGENT*(vn(rp*600.)-.5)+BINORMAL*(vn(rp*480.+3.)-.5))*.9*m); } }
 	if(vi.z>.5){ int f=int(vi.x+.5); vec4 vbb=vb[f]; vec3 xx=vx[f]; float du=vi.y-vbb.y; float n5=vn(rp*160.); 
 		float bk=(1.-smoothstep(.15,1.05,abs(du)+(n5-.5)*.5))*xx.z; c=mix(c,c*mix(vec3(1.05,.62,.58),vec3(.46,.24,.40),vn(rp*75.)*.8+.2*step(.5,xx.z)),bk*.85); c=mix(c,c*1.10+vec3(.03,.022,.02),(1.-smoothstep(.0,.10,abs(du)))*xx.z*.5*(1.-xx.y));
 		vec3 pr=rp-vj[f]; float pal=-dot(pr,vdor); float wn=smoothstep(.0015,.0045,pal); float e2=abs(du+(vn(rp*420.)-.5)*.16)/.17; float a2=(1.-smoothstep(.85,1.05,e2))*wn*xx.y*aan;      // huid aan de palmzijde opengescheurd: vet, peesschede, bot

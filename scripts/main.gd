@@ -3,12 +3,12 @@ extends Node3D
 const Fighter := preload("res://scripts/fighter.gd")
 const Vijand := preload("res://scripts/vijand.gd")
 const M := preload("res://scripts/moves.gd")
-enum F { TITEL, THUIS, INTRO, STEEG, GEVECHT, NA, EINDE, VERLOREN, PROLOOG }
+enum F { TITEL, THUIS, INTRO, STEEG, GEVECHT, NA, EINDE, VERLOREN, PROLOOG, DAG, KRANT }
 const Thuis := preload("res://scripts/thuis.gd")
 const Nachten := preload("res://scripts/nachten.gd")
 
 var wereld: Node3D; var sfx: Node; var hud: CanvasLayer; var cam: Camera3D
-var kop: Node; var arm: Node; var daad := {}; var jebbe: Fighter; var vijanden: Array = []; var iedereen: Array = []
+var dag: Node3D; var kop: Node; var arm: Node; var mes: Node; var daad := {}; var jebbe: Fighter; var vijanden: Array = []; var iedereen: Array = []
 var nacht: Dictionary; var golf := 0; var golf_t := -1.0; var melding := ""
 var fase: int = F.TITEL; var ft := 0.0
 var cy := 0.0; var cp := -.10; var cpos := Vector3.ZERO; var ckijk := Vector3.ZERO; var cafst := 2.5
@@ -27,9 +27,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bot") or a == "--invoer": Thuis.opslaan = false
 		if a.begins_with("--nacht=") and Thuis.D.is_empty(): Thuis.nieuw(); Thuis.D.nacht = int(a.get_slice("=", 1)); Thuis.D.luiers = 3; Thuis.begin = "nacht" if Thuis.begin == "titel" else Thuis.begin
+		if a.begins_with("--dag=") and not Thuis.D.has("dagtest"): load("res://tests/dagproef.gd").zet(Thuis, a.get_slice("=", 1))
 	if Thuis.D.is_empty(): Thuis.laad()
-	nacht = Nachten.nacht(int(Thuis.D.nacht), Thuis.D.lots)
-	wereld = preload("res://scripts/wereld.gd").new(); wereld.plek = nacht.plek; add_child(wereld)
+	var is_dag: bool = Thuis.begin == "dag" and not Thuis.D.gisteren.is_empty()
+	nacht = Nachten.nacht(int(Thuis.D.gisteren.nacht if is_dag else Thuis.D.nacht), Thuis.D.lots)
+	wereld = preload("res://scripts/wereld.gd").new(); wereld.dag = is_dag; wereld.plek = nacht.plek; add_child(wereld)
 	sfx = preload("res://scripts/sfx.gd").new(); add_child(sfx)
 	hud = preload("res://scripts/hud.gd").new(); add_child(hud)
 	kop = preload("res://scripts/kop.gd").new(); kop.main = self; kop.p = Thuis.D.prikkel; add_child(kop)
@@ -42,17 +44,19 @@ func _ready() -> void:
 	jebbe.setup(load("res://assets/mens/jebbe.res"), self, {"wallen": .85, "rood": .45}); jebbe.speler = true; jebbe.naam = "Jebbe"
 	jebbe.snelheid = 2.55; jebbe.hp_max = Thuis.hp_max(); jebbe.hp = clampf(Thuis.D.hp, 45, jebbe.hp_max); jebbe.luiers = Thuis.D.luiers; jebbe.kracht_f = 1.2 if Thuis.D.lood else 1.0; jebbe.bescherm = (.82 if Thuis.D.bitje else 1.0) * maxf(.5, pow(.86, Thuis.verlies))
 	jebbe.plaats(Vector3(.2, 0, 9.5), 0.0); iedereen = [jebbe]
-	for g in nacht.golven.size():
+	for g in (0 if is_dag else nacht.golven.size()):
 		for i in nacht.golven[g].size(): _maak(nacht.golven[g][i], g, i, nacht.golven[g].size())
 	for v in iedereen: v.geraakt.connect(_geraakt); v.klap_muur.connect(_muur)
 	plank_n = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(.028, .95, .085); plank_n.mesh = b; var pm := StandardMaterial3D.new(); pm.albedo_color = Color(.30, .20, .12); pm.roughness = .7; plank_n.material_override = pm; add_child(plank_n)
 	plank_n.position = Vector3(1.75, .02, 3.6); plank_n.rotation = Vector3(PI / 2, .7, 0)
+	mes = load("res://scripts/mes.gd").new(); add_child(mes); mes.begin(self)
 	gsm = OmniLight3D.new(); gsm.light_color = Color(.55, .75, 1); gsm.omni_range = 1.6; gsm.light_energy = 0; add_child(gsm)
 	vul = OmniLight3D.new(); vul.light_color = Color(.80, .86, 1.0); vul.omni_range = 8.0; vul.light_energy = 2.2; vul.light_specular = .25; vul.light_volumetric_fog_energy = 0.0; add_child(vul)
 	luier_n = Node3D.new(); add_child(luier_n); luier_n.visible = false; var lm := MeshInstance3D.new(); var lme: ArrayMesh = load("res://assets/luier.res"); lm.mesh = lme; luier_n.add_child(lm)
 	for i in 2: var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = lme.get_meta("rough")[i]; lm.set_surface_override_material(i, m)
 	luier_dik = wereld.spatter(Color(.13, .065, .02), .012, 90, 3.6); splinters = wereld.spatter(Color(.62, .66, .64), .0017, 60, .75); splinters.reparent(self); splinters.lifetime = 1.1; (splinters.process_material as ParticleProcessMaterial).gravity = Vector3(0, -.8, 0); (splinters.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	match Thuis.begin:
+	match Thuis.begin if not Thuis.begin == "dag" or is_dag else "thuis":
+		"dag": fase = F.DAG; dag = load("res://scripts/dag.gd").new(); add_child(dag); dag.begin(self); if not bot: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		"thuis": _naar_thuis()
 		"proloog": _proloog()
 		"nacht": fase = F.INTRO; tekst_i = 0; _intro_tekst()
@@ -133,7 +137,7 @@ func _input(e: InputEvent) -> void:
 			KEY_ESCAPE:
 				gepauzeerd = not gepauzeerd
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if gepauzeerd else Input.MOUSE_MODE_CAPTURED
-				hud.mid.text = "PAUZE\n\nEsc: verder     R: deze nacht opnieuw     N: helemaal opnieuw     F10: afsluiten\nF1: grafische kwaliteit     F2: bloed aan/uit     F3: rustiger beeld en geluid     F11: volledig scherm\n\nLinkermuis  snelle klap (3x = combo)\nRechtermuis  zware klap, na 2 rake klappen een opstoot\nShift  blokken (net op tijd = pareren)\nSpatie  ontwijken     E  vastgrijpen / plank oprapen     Q  volle luier gooien\nIn een greep: links = knietje, rechts = gooien\nC (vasthouden)  ademen     H  koptelefoon" if gepauzeerd else ""
+				hud.mid.text = "PAUZE\n\nEsc: verder     R: deze nacht opnieuw     N: helemaal opnieuw     F10: afsluiten\nF1: grafische kwaliteit     F2: bloed aan/uit     F3: rustiger beeld en geluid     F11: volledig scherm\n\nLinkermuis  snelle klap (3x = combo)\nRechtermuis  zware klap, na 2 rake klappen een opstoot\nShift  blokken (net op tijd = pareren)\nSpatie  ontwijken     E  vastgrijpen / oprapen     F  wegschoppen / mes neerleggen     Q  volle luier gooien\nIn een greep: links = knietje, rechts = gooien\nC (vasthouden)  ademen     H  koptelefoon" if gepauzeerd else ""
 				return
 			KEY_F1: kwal = (kwal + 2) % 3; wereld.kwaliteit(kwal); hud.tip("Grafische kwaliteit: " + ["laag", "midden", "hoog"][kwal], 2); return
 			KEY_F2: _bloed_knop(); return
@@ -160,7 +164,22 @@ func _input(e: InputEvent) -> void:
 		elif ft > .5: _pro_verder()
 		return
 	if fase == F.EINDE:
-		if klaar and ft > 3.4: Thuis.begin = "thuis"; _herlaad()
+		if klaar and ft > 3.4: Thuis.begin = "dag"; _herlaad()
+		return
+	if fase == F.KRANT:
+		if ft > 1.2: Thuis.begin = "thuis"; Thuis.bewaar(); _herlaad()
+		return
+	if fase == F.DAG:
+		if e is InputEventKey:
+			match e.physical_keycode:
+				KEY_E: dag.e()
+				KEY_F: dag.fkey()
+				KEY_ENTER, KEY_KP_ENTER: if ft > .6: dag.naar_krant()
+		elif e is InputEventJoypadButton:
+			match e.button_index:
+				JOY_BUTTON_B, JOY_BUTTON_X: dag.e()
+				JOY_BUTTON_Y: dag.fkey()
+				JOY_BUTTON_START: dag.naar_krant()
 		return
 	if fase == F.THUIS:
 		if slot_t:
@@ -184,6 +203,7 @@ func _input(e: InputEvent) -> void:
 			KEY_SPACE: jebbe.wil.ontwijk = true
 			KEY_E: _e_toets()
 			KEY_Q: gooi_luier()
+			KEY_F: _f_toets()
 			KEY_H: kop.koptelefoon()
 			KEY_1, KEY_KP_1: kies(1)
 			KEY_2, KEY_KP_2: kies(2)
@@ -201,6 +221,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_Y: jebbe.wil.zwaar = true
 			JOY_BUTTON_A: jebbe.wil.ontwijk = true
 			JOY_BUTTON_B: _e_toets()
+			JOY_BUTTON_LEFT_STICK: _f_toets()
 			JOY_BUTTON_BACK: kop.koptelefoon()
 			JOY_BUTTON_RIGHT_STICK: doe("vingers" if Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > .4 else ("keel" if Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > .4 else "armbreuk"))
 			JOY_BUTTON_DPAD_LEFT: kies(1)
@@ -232,9 +253,14 @@ func verder() -> void:
 		if tekst_i < nacht.intro.size(): _intro_tekst()
 		else: _naar_steeg()
 
+func _f_toets() -> void:
+	if not jebbe.kan_iets(): return
+	if jebbe.mes: mes.laat_los()
+	elif mes.afstand(jebbe) < 1.2: jebbe.draai(mes.n.position - jebbe.position, .8); jebbe._start("schop")
 func _e_toets() -> void:
 	if jebbe.state == Fighter.S.VAST: jebbe.worstel += .22
-	elif plank_vrij and jebbe.kan_iets() and jebbe.position.distance_to(Vector3(plank_n.position.x, 0, plank_n.position.z)) < 1.1: jebbe._start("oprapen")
+	elif jebbe.kan_iets() and jebbe.plank == 0 and mes.afstand(jebbe) < 1.2: jebbe.draai(mes.n.position - jebbe.position, .6); jebbe._start("oprapen")
+	elif plank_vrij and not jebbe.mes and jebbe.kan_iets() and jebbe.position.distance_to(Vector3(plank_n.position.x, 0, plank_n.position.z)) < 1.1: jebbe._start("oprapen")
 	else: jebbe.wil.grijp = true
 
 # ------------------------------------------------------------------ hoofdlus
@@ -245,7 +271,11 @@ func _process(d: float) -> void:
 	var dt := minf(d, .04); klok += dt; ft += dt
 	if bot: bot.tick(self, dt)
 	elif fase >= F.STEEG and fase != F.PROLOOG and kwal > 0: _tempo(d / maxf(.01, Engine.time_scale))
-	if fase >= F.STEEG and fase != F.PROLOOG:
+	if fase == F.DAG:
+		if not bot: _besturing()
+		dag.tick(dt)
+	elif fase == F.KRANT: dag.krant_tick(dt)
+	elif fase >= F.STEEG and fase != F.PROLOOG:
 		if fase < F.EINDE and not bot: _besturing()
 		elif fase >= F.EINDE: jebbe.wil.move = Vector3.ZERO
 		_verloop(dt)
@@ -254,7 +284,7 @@ func _process(d: float) -> void:
 		var fdt := dt * _rontgen(echt)
 		for v in iedereen:
 			if v == jebbe or v.hier: v.tick(fdt)
-		_uit_elkaar(); _plank(fdt); _vies(fdt); _bloedplas(dt); _luier(fdt); _tanden(dt)
+		_uit_elkaar(); _plank(fdt); mes.tick(fdt); _vies(fdt); _bloedplas(dt); _luier(fdt); _tanden(dt)
 	else:
 		for v in hier(): v.tick(dt)
 		jebbe.tick(dt)
@@ -408,9 +438,9 @@ func _na(_dt: float) -> void:
 	var v := dichtbij()
 	if v and v.st > 1.2:
 		if v.uitgeschakeld:
-			var a := "1  overeind helpen       2  portemonnee pakken       loop weg: laat hem liggen"; var b := "3  blijf slaan       4  plassen       5  kotsen       6  poepen" + ("       7  sorry laten zeggen" if drollen.any(func(d): return d[1] == v) and not v.dood else ""); var c := []
+			var a := ("1  112 bellen en je jas op de wond drukken " if v.get_meta("mesbloed", 0.0) >= 1.0 else "1  overeind helpen ") + "      2  portemonnee pakken       loop weg: laat hem liggen"; var b := "3  blijf slaan       4  plassen       5  kotsen       6  poepen" + ("       7  sorry laten zeggen" if drollen.any(func(d): return d[1] == v) and not v.dood else ""); var c := []
 			for q in [["armbreuk", "8  arm breken"], ["vingers", "9  vingers breken"], ["keel", "0  keel dichtdrukken"]]: if daad[q[0]].kan(v): c.append(q[1])
-			hud.keuze.text = "%s\n\n%s\n%s\n%s" % [v.naam, a, b, "       ".join(c)]
+			hud.keuze.text = "%s\n\n%s\n%s\n%s" % [v.naam + ("  bloedt leeg" if mes.bloedt(v) else ""), a, b, "       ".join(c)]
 		else: hud.keuze.text = "%s\n\n1  laten gaan       2  portemonnee pakken       of sla hem" % v.naam
 	elif ft > 4 and not gehad.has("naar"): gehad.naar = 1; hud.tip("Het is stil. Loop naar hem toe, of loop naar huis.", 7)
 	if jebbe.position.z > 14.2: _epiloog()
@@ -418,10 +448,13 @@ func _na(_dt: float) -> void:
 func doe(wat: String) -> void:
 	## geweld is altijd een keuze: niets hiervan levert iets op, en stoppen kan tot het laatst
 	var v := dichtbij()
-	if fase == F.NA and not slaat and not arm.bezig() and jebbe.kan_iets() and v and v.st >= 1.2 and daad[wat].kan(v): arm = daad[wat]; arm.begin(v)
+	if fase == F.NA and not slaat and not arm.bezig() and jebbe.kan_iets() and v and v.st >= 1.2 and daad[wat].kan(v): arm = daad[wat]; mes.val(jebbe); arm.begin(v)
 func kies(n: int) -> void:
 	var v := dichtbij()
 	if fase != F.NA or slaat or v == null or v.st < 1.2 or not jebbe.kan_iets(): return
+	if jebbe.mes: mes.val(jebbe)
+	if v.uitgeschakeld and n == 1 and v.get_meta("mesbloed", 0.0) >= 1.0:
+		v.lot = "hulp"; kop.plus(-.10); mes.help(v); jebbe._start("oprapen"); jebbe.draai(v.position - jebbe.position, 1); hud.zeg("", "\"112, wie wilt u spreken?\"\nJe noemt de straat. Je drukt je jas op zijn buik.\nNiets terugduwen. Alleen drukken. Je blijft tot je de sirene hoort.", 7); return
 	if v.uitgeschakeld:
 		match n:
 			1:
@@ -435,7 +468,7 @@ func kies(n: int) -> void:
 				var zij := Vector3(-a.z, 0, a.x).normalized()
 				if zij.dot(jebbe.position - k) < 0: zij = -zij
 				var plek: Vector3 = wereld.duw_uit(Vector3(k.x, 0, k.z) + zij * .58, .3)
-				jebbe.position = plek; jebbe.draai(k - plek, 1.0); jebbe.zet(Fighter.S.KNIEL); jebbe.basis_houding = M.KNEEL; jebbe.clip = {}
+				var kd: Vector3 = k - plek; jebbe.tegen = v; v.tegen = jebbe; jebbe.verplaats(plek, atan2(-kd.x, -kd.z)); jebbe.zet(Fighter.S.KNIEL); jebbe.basis_houding = M.KNEEL; jebbe.clip = {}
 				hud.zeg(v.naam, "Nee... nee, wacht, wacht-", 3)
 	elif n == 1: v.lot = "gegaan"; v.zet(Fighter.S.VRIJ); v.basis_houding = M.RELAX; v.weg = true; hud.zeg(v.naam, "Dankje. Dankje. Ik zeg niks, echt niet.", 3)
 	elif n == 2: v.lot = "geld"; stats.geld += v.geld; v.zet(Fighter.S.VRIJ); v.basis_houding = M.RELAX; v.weg = true; hud.zeg("", "Hij geeft alles. Ook zijn schoenen, als je het vraagt.", 4)
@@ -575,8 +608,7 @@ func verneder(wat: String) -> void:
 	if zij.dot(jebbe.position - k) < 0: zij = -zij
 	var af: float = {"plas": .72, "kots": .62, "poep": .30}[wat]
 	var plek: Vector3 = wereld.duw_uit(Vector3(k.x, 0, k.z) + zij * af, .3)
-	jebbe.position = plek; var kijk := k - plek
-	jebbe.last_dt = 1.0; jebbe.draai(-kijk if wat == "poep" else kijk, .99); jebbe.clip = {}; jebbe.zet(Fighter.S.DOET); jebbe.speel(wat); jebbe.last_dt = .016
+	var kijk := (k - plek) * (-1.0 if wat == "poep" else 1.0); jebbe.tegen = v; v.tegen = jebbe; jebbe.verplaats(plek, atan2(-kijk.x, -kijk.z)); jebbe.clip = {}; jebbe.zet(Fighter.S.DOET); jebbe.speel(wat); jebbe.last_dt = .016
 	if wat == "plas": sfx.speel("plas", k, -2)
 	match wat:      # alles eruit: even is er ruimte in zijn lijf en zijn hoofd
 		"plas": kop.blaas = 0.0; kop.plus(-.08)
@@ -596,8 +628,8 @@ func sorry() -> void:
 	gedaan[v.naam + "sorry"] = 1; v.set_meta("sorry", true); eet_drol = mijn[0][0]; drollen.erase(mijn[0]); doel_v = v; doet = "sorry"; kots_n = 0; plasje = null
 	stats["verneder"] = stats.get("verneder", 0) + 1
 	var k := Vector3(v.P[0].x, 0, v.P[0].z); var r := jebbe.position - k; r.y = 0; var midden := Vector3(-signf(k.x) if absf(k.x) > wereld.B - 2.0 else 0.0, 0, 0); r = (r.normalized() + midden).normalized()
-	k = wereld.duw_uit(k, .42); jebbe.position = wereld.duw_uit(k + r * .95, .3); v.op_knieen(jebbe.position, k)
-	jebbe.last_dt = 1.0; jebbe.draai(k - jebbe.position, .99); jebbe.clip = {}; jebbe.zet(Fighter.S.DOET); jebbe.speel("geeft"); jebbe.last_dt = .016
+	k = wereld.duw_uit(k, .42); var np: Vector3 = wereld.duw_uit(k + r * .95, .3); var kd: Vector3 = k - np; jebbe.tegen = v; v.tegen = jebbe; jebbe.verplaats(np, atan2(-kd.x, -kd.z)); v.op_knieen(jebbe.position, k)
+	jebbe.clip = {}; jebbe.zet(Fighter.S.DOET); jebbe.speel("geeft"); jebbe.last_dt = .016
 	hud.zeg("Jebbe", "Zeg maar sorry. Met volle mond.", 1.9)
 	straks_zeg = [[2.0, v.naam, "Sorry... sorry, Jebbe. Ik doe het. Ik doe het al.", 2.2], [4.4, "Jebbe", "Eet.", 1.2], [6.6, v.naam, "...sorry... sorry...", 2.0]]
 
@@ -652,7 +684,9 @@ func _groei(p: Vector3, k: Color, d: float) -> void:
 
 func contact_speciaal(f: Fighter, n: String) -> void:
 	if n == "werp": _luier_los(); return
+	if n == "schop": mes.schop(f); return
 	if n == "oprapen":
+		if fase != F.NA and f.plank == 0 and mes.afstand(f) < f.position.distance_to(Vector3(plank_n.position.x, 0, plank_n.position.z)) and mes.pak(f): return
 		if plank_vrij and f.position.distance_to(Vector3(plank_n.position.x, 0, plank_n.position.z)) < 1.4 and fase != F.NA: plank_vrij = false; f.plank = 4; sfx.speel("hout", f.jp[10], -14, .8)
 		return
 	if not slaat: return
@@ -679,13 +713,23 @@ func sterft(v: Fighter) -> void:
 func _weggelopen() -> void:
 	fase = F.EINDE; ft = 0; gehad.weg = 1; Thuis.D.weg += 1; Thuis.D.hp = minf(Thuis.hp_max(), jebbe.hp + 40); _nacht_om(0)
 func _nacht_om(pot: int) -> void:
-	var D: Dictionary = Thuis.D; D.geld += int(stats.geld) + pot + (45 if D.snackbar else 0); D.tanden += stats.get("tanden", 0); D.luiers = jebbe.luiers; D.verneder += stats.get("verneder", 0); D.klappen += stats.uitgedeeld; D.prikkel = clampf(kop.p * .55 + .10 + .03 * vijanden.filter(func(v): return v.dood).size() - (.12 if gehad.has("weg") else 0.0), .12, .62); D.nacht += 1; Thuis.verlies = 0; Thuis.bewaar()
+	var D: Dictionary = Thuis.D; var weg_: bool = gehad.has("weg"); D.gisteren = {"nacht": int(D.nacht), "plek": nacht.plek, "weg": weg_, "klappen": stats.uitgedeeld, "tanden": stats.get("tanden", 0), "verneder": stats.get("verneder", 0), "gered": stats.get("gered", 0), "mesneer": stats.get("mesneer", 0), "messchop": stats.get("messchop", 0), "mensen": []}
+	if not weg_:
+		for v in vijanden:
+			var st: Dictionary = {}
+			for k in v.def.get("stijl", {}): var w = v.def.stijl[k]; st[k] = [w.x, w.y, w.z] if w is Vector3 else w
+			var p: Vector3 = v.P[0] if v.ligt() else v.position
+			D.gisteren.mensen.append({"naam": v.naam, "vol": v.def.vol, "lot": D.lots.get(v.id, v.lot), "open": v.has_meta("open"), "x": p.x, "z": p.z, "bloed": v.bloedverlies if v.ligt() else minf(.05, v.bloedverlies), "mesh": v.def.mesh, "stijl": st})
+	D.geld += int(stats.geld) + pot + (45 if D.snackbar else 0); D.tanden += stats.get("tanden", 0); D.luiers = jebbe.luiers; D.verneder += stats.get("verneder", 0); D.klappen += stats.uitgedeeld; D.prikkel = clampf(kop.p * .55 + .10 + .03 * vijanden.filter(func(v): return v.dood).size() - (.12 if gehad.has("weg") else 0.0), .12, .62); D.nacht += 1; Thuis.verlies = 0; Thuis.bewaar()
 
 func _epiloog() -> void:
 	fase = F.EINDE; ft = 0; hud.keuze.text = ""; var D: Dictionary = Thuis.D
 	for v in vijanden:
+		mes.uitslag(v)
 		D.lots[v.id] = "sorry" if v.has_meta("sorry") and v.lot != "dood" else v.lot
 		if v.lot != "dood": D.lots[v.id] = "arm" if v.gebroken.has("arm") else ("vingers" if v.gebroken.has("vingers") else ("keel" if v.has_meta("keel") and v.get_meta("keel") > .3 and v.lot != "sorry" else D.lots[v.id]))
+		if v.lot != "dood" and v.has_meta("open"): D.lots[v.id] = "buik"
+		elif v.lot != "dood" and v.get_meta("mesbloed", 0.0) > 0: D.lots[v.id] = "mes"
 		if v.dood: D.doden += 1
 		if v.has_meta("sorry"): D.sorry += 1
 		D.breuken += v.gebroken.size()
@@ -717,13 +761,24 @@ func _geraakt(v: Fighter, dader: Fighter, i: Dictionary) -> void:
 	var mij: bool = v == jebbe; var ik: bool = dader == jebbe
 	match i.soort:
 		"parry":
+			if dader.mes: mes.val(dader); hud.zeg("", "Zijn pols slaat dubbel. Het mes klettert op de grond." if mij else "Hij slaat je pols weg. Het mes is los.", 2.5)
 			sfx.speel("blok", p, 5, 1.35); sfx.speel("metaal", p, -10, 1.7); schud = .35; fov_stoot = 5; slowmo = .22 if mij else 0.0
 			if mij and not gehad.has("parry"): gehad.parry = 1; hud.tip("Gepareerd! Nu is hij open.", 3)
 			return
+		"blok" when i.get("mes", "") != "": mes.raak(v, dader, i); schud = maxf(schud, .2); return
 		"blok": sfx.speel("blok", p, 1); schud = maxf(schud, .18 + k * .08); wereld.spetter(p, i.dir); return
 	if ik: stats.uitgedeeld += 1
 	if mij: stats.geincasseerd += 1; kop.plus(.018 + k * .014); kop.buik = minf(1.0, kop.buik + (.07 if i.get("doel", "") == "buik" else 0.0))
 	elif ik: kop.plus(.006 * k)
+	if i.get("mes", "") != "":
+		mes.raak(v, dader, i)
+		if mij: hud.klap = clampf(k * .6, .3, 1.0)
+		if i.soort == "ko":
+			slowmo = maxf(slowmo, .22)
+			if not mij: _ko(v)
+		elif not mij and v.hp < v.hp_max * .45 and v.state != Fighter.S.NEER: _twijfel(v)
+		return
+	if dader.mes == false and v.mes and k > 1.2: mes.val(v)
 	_letsel(v, dader, i)
 	wereld.spetter(p, i.dir)
 	if k > 1.6: wereld.spetter(p + Vector3(0, .1, 0), i.dir)
@@ -805,10 +860,12 @@ func plank_sloeg(f: Fighter, stuk: bool) -> void:
 	if stuk: sfx.speel("breek", f.jp[10], 4); plank_n.visible = false; f.plank = 0; hud.tip("De plank is gebroken.", 2)
 func plank_valt(f: Fighter) -> void: f.plank = 0; plank_vrij = plank_n.visible; plank_los = true; plank_v = Vector3(randf() - .5, 1.5, randf() - .5)
 func _plank(dt: float) -> void:
-	if jebbe.plank > 0:
-		var h: Transform3D = jebbe.skel.global_transform; var b := h.basis * jebbe.B[10]
+	var dr: Fighter = null
+	for q in iedereen: if q.plank > 0: dr = q
+	if dr:
+		var h: Transform3D = dr.skel.global_transform; var b := h.basis * dr.B[10]
 		var as_ := (b * Vector3(.42, -.42, -.8)).normalized(); var z := as_.cross(b.x).normalized()
-		plank_n.global_transform = Transform3D(Basis(as_.cross(z).normalized() * -1.0, as_, z), jebbe.jp[10] + b * Vector3(.045, -.045, 0) + as_ * .36)
+		plank_n.global_transform = Transform3D(Basis(as_.cross(z).normalized() * -1.0, as_, z), dr.jp[10] + b * Vector3(.045, -.045, 0) + as_ * .36)
 	elif plank_los:
 		plank_v.y -= 9.8 * dt; plank_n.position += plank_v * dt
 		plank_n.quaternion = plank_n.quaternion.slerp(Quaternion.from_euler(Vector3(PI / 2, plank_n.rotation.y, 0)), minf(1, dt * 6)).normalized()
@@ -873,7 +930,9 @@ func _zoek_hoek(v: Vijand) -> void:
 			if sc > best: best = sc; film_pos = p
 	film_p = film_pos; film_kijk = film_doel
 func _geluid(dt: float) -> void:
-	arm.geluid(dt)
+	if fase in [F.DAG, F.KRANT]:
+		sfx.zet("dag", (.55 if wereld.buiten else .15) * (1.0 if fase == F.DAG else .3), dt); sfx.zet("stad", .15, dt); sfx.zet("regen", 0, dt, 9); sfx.zet("gevecht", 0, dt, 9); return
+	arm.geluid(dt); mes.geluid(dt)
 	if arm.stilte > 0: stil_t = maxf(stil_t, .15); AudioServer.set_bus_volume_db(sfx.bus, -40.0)
 	if wereld.donder > 0:
 		wereld.donder -= dt
@@ -888,6 +947,8 @@ func _scherm(dt: float) -> void:
 	hud.balken.modulate.a = move_toward(hud.balken.modulate.a, .9 if fase == F.GEVECHT else 0.0, dt * 2)
 	var z := .55
 	match fase:
+		F.DAG: z = 0.0
+		F.KRANT: z = .82
 		F.INTRO, F.PROLOOG: z = 1.0
 		F.THUIS: z = .93
 		F.STEEG, F.GEVECHT: z = 0.0

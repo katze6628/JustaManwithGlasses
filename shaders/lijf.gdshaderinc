@@ -14,6 +14,19 @@ float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
 float h3(vec3 p){ return h1(p.xy+p.z*7.31); }
 float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
 	return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+// snijwonden: lijnstukken op het lichaam. sna.w = halve breedte van de opening, snb.w = diepte (0..1)
+uniform vec4 sna[8]; uniform vec4 snb[8];
+void snede(vec3 p, out float k, out float uit, out float diep, out float nd){
+	k=9.; uit=9.; diep=0.; nd=0.; if(aan<.5) return; float n=(vn(p*260.)-.5)*.0022+(vn(p*90.)-.5)*.0026;
+	for(int i=0;i<8;i++){ if(sna[i].w<=.0002) continue; vec3 a=sna[i].xyz, ba=snb[i].xyz-a; float L=length(ba); if(distance(p,a+ba*.5)>L*.5+.16) continue;
+		float t=clamp(dot(p-a,ba)/dot(ba,ba),0.,1.); vec3 q=p-a-ba*t; if(p.z<-.05&&abs(p.x)<.17) q.z=0.; float w=sna[i].w*pow(max(0.,1.-pow(abs(2.*t-1.),2.6)),.6); float d=length(q)+n*min(1.,sna[i].w*120.);
+		if(d/max(w,.0005)<k){ k=max(0.,d)/max(w,.0005); diep=snb[i].w; nd=w; } uit=min(uit,d-w); }
+}
+vec3 wondlaag(float k, float diep, vec3 p, vec3 c){      // van buiten naar binnen: huidrand, geel vet, spier, diepte
+	float vet=vn(p*620.)*.6+vn(p*1250.)*.4; vec3 kv=mix(vec3(.46,.23,.05),vec3(.68,.43,.13),smoothstep(.3,.7,vet)); float str=vn(p*vec3(140.,900.,140.)); vec3 ks=mix(vec3(.17,.012,.012),vec3(.44,.06,.05),str);
+	vec3 w=mix(vec3(.42,.17,.14),kv,1.-smoothstep(.86,.95,k+(vet-.5)*.10)); w=mix(w,vec3(.30,.018,.015),smoothstep(.45,.8,vn(p*150.))*.75);
+	float sp=mix(.18,.66,step(.45,diep)); w=mix(w,ks,1.-smoothstep(sp-.08,sp+.06,k+(str-.5)*.12)); w=mix(w,vec3(.040,.003,.003),(1.-smoothstep(.12,.50,k))*step(.8,diep)); return w*.72;
+}
 void letsel(float huid, inout vec3 c, inout float R, inout float S, out float bl, out float vlees){
 	bl=0.; vlees=0.; float n1=vn(rp*70.), n2=vn(rp*190.), n3=vn(rp*28.);
 	for(int i=0;i<16;i++){

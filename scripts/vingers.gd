@@ -6,13 +6,16 @@ const WIE := ["wijsvinger", "middelvinger", "ringvinger", "pink"]
 const LETSEL := ["WIJSVINGER\nzijband gescheurd, gewricht uit de kom", "MIDDELVINGER\neerste kootje, open breuk", "RINGVINGER\neerste kootje, dwarse breuk", "PINK\nvolaire plaat gescheurd, gewricht uit de kom"]
 const EIND := [Vector4(1.35, 1.0, -1.10, 0), Vector4(1.85, .47, .15, 0), Vector4(1.70, .52, -.14, 0), Vector4(2.05, 1.0, -.12, 0)]; const SCHUIF := [.004, .003, .002, .0075]
 const TUSSEN := ["Eén. Dat was er één. Oké? Klaar. KLAAR-", "Ik heb handen nodig- ik werk met mijn handen-", "Hou op... hou op... hou op..."]
-var f := 3; var aantal := 0; var los_eerst := true; var bot_z: MeshInstance3D; var kt := 9.0
+var gw := 0.0; var f := 3; var aantal := 0; var los_eerst := true; var bot_z: MeshInstance3D; var kt := 9.0
 func kan(x) -> bool: return x != null and x.uitgeschakeld and x.ligt() and not x.dood and not x.gebroken.has("vingers") and not x.has_meta("vingers_gespaard")
 func begin(x: Fighter) -> void:
 	smeek = ["Mijn hand- wat doe je met mijn hand?", "Nee. Niet mijn vingers. Niet mijn vingers!", "Wacht- wacht- wacht-"]
-	super.begin(x); f = 3; aantal = 0; var j: Fighter = main.jebbe; var d := o * .11 - fr * .01; j.position = main.wereld.duw_uit(j.position + d, .22)
+	super.begin(x); f = 3; aantal = 0; var j: Fighter = main.jebbe; var d := o * .11 - fr * .01; var np: Vector3 = main.wereld.duw_uit(j.position + d, .22); j.snap_pos -= Basis(Vector3.UP, -j.yaw) * (np - j.position) / j.maat; j.position = np
 	for i in 2: j.foot[i] = j.to_w(Fighter.M.CLIPS.breekarm.keys[0][1][Fighter.M.LF + i]); j.foot_a[i] = j.foot[i]
-func _grip(w: float) -> void:
+func _grip(w_: float) -> void:
+	if fase == "pak": gw = w_
+	else: gw = move_toward(gw, w_, get_process_delta_time() * 3.2)
+	var w := gw * gw * (3.0 - 2.0 * gw)
 	## ene hand drukt de pols plat, de andere sluit om de vinger
 	var j: Fighter = main.jebbe; var hp_: Vector3 = v.jp[7 + k * 3]; var pols := hp_ - o * .035 + Vector3(0, .030, 0) + fr * .045; var top := v.v_wereld(f, 2.45) if v.v_kant >= 0 else hp_ + o * .13
 	var b := (pols - fr * .22 + Vector3(0, .15, 0) + o * .05).lerp(top, w if fase != "pak" else 1.0)

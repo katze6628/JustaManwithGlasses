@@ -7,13 +7,13 @@ func kan(x) -> bool: return x != null and x.uitgeschakeld and x.ligt() and not x
 func begin(x: Fighter) -> void:
 	var j: Fighter = main.jebbe; v = x; fase = "pak"; t = 0.0; p = 0.0; ooit = false; gezegd = {}; hap = 0.0; weg_t = 0.0; k = 0
 	var voor := (v.P[6] - v.P[3]).cross(v.P[1] - v.P[0]); P0 = v.P.duplicate(); as_p = v.P[0]; h = v.P[1] - v.P[0]; h.y = 0; h = h.normalized(); rol = voor.slide(h).normalized().signed_angle_to(Vector3.DOWN, h)
-	zij = Vector3(-h.z, 0, h.x); N = v.P[1].lerp(v.P[2], .12); var a := N + zij * .4; var b := N - zij * .4
+	zij = Vector3(-h.z, 0, h.x); N = _hals(); var a := N + zij * .4; var b := N - zij * .4
 	var da: float = main.wereld.duw_uit(a, .25).distance_to(a) * 5 + j.position.distance_to(a); var db: float = main.wereld.duw_uit(b, .25).distance_to(b) * 5 + j.position.distance_to(b)
 	if db < da: zij = -zij
-	j.position = main.wereld.duw_uit(Vector3(N.x, 0, N.z) + zij * .40 - h * .06, .22); j.last_dt = 1.0; j.draai(-zij, 1.0); j.last_dt = .016; j.clip = {}; j.zet(Fighter.S.DOET); j.speel("wurg"); j.look_point = Vector3.ZERO
+	j.tegen = v; v.tegen = j; j.verplaats(main.wereld.duw_uit(Vector3(N.x, 0, N.z) + zij * .40 - h * .06, .22), atan2(zij.x, zij.z)); j.clip = {}; j.zet(Fighter.S.DOET); j.speel("wurg"); j.look_point = Vector3.ZERO
 	for i in 2: j.foot[i] = j.to_w(Fighter.M.CLIPS.wurg.keys[0][1][Fighter.M.LF + i]); j.foot_a[i] = j.foot[i]; j.foot_t[i] = 1.0; j.foot_yaw[i] = j.yaw
 	v.bij = true; v.wakker = 2.0; v.stijf = 0.0; v.rag_t = maxf(v.rag_t, 3.0); kc = main.cam.position; kk = v.hoofd(); main.hud.keuze.text = ""; main.hud.zeg(v.naam, ["Wat ga je- nee. NEE.", "Wacht- praat met me- praat gewoon met me-", "Ik zeg niks. Ik zeg tegen niemand iets-"][randi() % 3], 3)
-func _hals() -> Vector3: return v.P[1].lerp(v.P[2], .12)
+func _hals() -> Vector3: return v.jp[3] + v.global_basis * v.B[3] * Vector3(0, .022, -.030) * v.maat      # het strottenhoofd, onder de kin
 func tick(dt: float) -> void:
 	if fase == "": return
 	t += dt; var j: Fighter = main.jebbe; var sfx = main.sfx
@@ -21,7 +21,7 @@ func tick(dt: float) -> void:
 	N = _hals(); var up := Vector3.UP; v.wakker = .6; var druk := trekt()
 	var bi := [j.jp[5], j.jp[8]]; var hd := []
 	for i in 2:
-		var kop_: bool = (Basis(up, j.yaw).x.dot(h) > 0) == (i == 1); var d: Vector3 = N + h * (.030 if kop_ else -.012) + zij * (.034 if kop_ else -.030) + up * (.062 - .010 * minf(1.0, p * 6)); hd.append(_vuist(i, d - up * .02))
+		var kop_: bool = (Basis(up, j.yaw).x.dot(h) > 0) == (i == 1); var d: Vector3 = N + h * (.012 if kop_ else -.010) + zij * (.036 if kop_ else -.034) + up * (.040 - .010 * minf(1.0, p * 6)); hd.append(_vuist(i, d - up * .02))
 	match fase:
 		"pak":
 			if absf(rol) > .001:      # eerst op zijn rug

@@ -19,7 +19,11 @@ func klik(n: String) -> void:
 func _frame() -> void:
 	if foto > 0:
 		foto += 1
-		if hoek != "" :
+		if hoek.begins_with("v"):      # recht voor het slachtoffer
+			var sl = g.vijanden[0]; var c: Camera3D = g.cam; var m: Vector3 = sl.rust_w(Vector3(0, 1.05, 0)); var vo: Vector3 = (sl.global_basis * sl.B[1] * Vector3(0, 0, -1)); vo.y = 0
+			if sl.ligt(): vo = Vector3(.25, .9, .25) if hoek != "vz" else Vector3(.8, .35, .3)
+			vo = vo.normalized(); c.position = m + (vo if hoek == "v" else vo.rotated(Vector3.UP, .7)) * (1.05 if hoek == "v" else .8) + Vector3(0, .12, 0); c.look_at(m - Vector3(0, .04, 0), Vector3.UP if absf(vo.y) < .85 else Vector3.FORWARD); c.fov = 50
+		elif hoek != "" :
 			var c: Camera3D = g.cam; var m: Vector3 = g.jebbe.position
 			if g.jebbe.target: m = (m + g.jebbe.target.position) * .5
 			var z := Basis(Vector3.UP, g.jebbe.yaw) * Vector3(-1 if hoek == "l" else 1, 0, .25)
@@ -51,6 +55,49 @@ func tick(main, dt: float) -> void:
 		if main.kop.golf_t > 1.5: golven += dt; klik("golf")
 		if main.kop.p > .85: klik("vol")
 		if fmod(t, 5.0) < dt: pieken.append(int(main.kop.p * 100))
+	if modus == "toon" and main.fase in [3, 4]:
+		var sl = main.vijanden[0]
+		if main.fase == 3:
+			main.begin_gevecht(); r.plaats(sl.position + Vector3(0, 0, 1.0), 0); sl.plaats(sl.position, PI); main.mes.n.position = r.position; main.mes.pak(r); for e in main.vijanden: e.agressie = 0.0; e.snelheid = .5; e.lef = 1.0; e.weg = false; e.lot = ""
+			main.set_meta("t0", t); var ol := OmniLight3D.new(); ol.light_energy = 1.0; ol.omni_range = 4; ol.position = sl.position + Vector3(.5, 1.9, 1.3); main.add_child(ol); return
+		var dt0: float = t - main.get_meta("t0"); main.vijanden[1].position.x = 2.6
+		if dt0 > 1.2 and not gedaan.has("_a"): gedaan["_a"] = 1; r.target = sl; main.mes.raak(sl, r, {"mes": "snij", "soort": "licht", "punt": sl.borst(), "dir": Vector3(0, 0, -1), "kracht": .6}); sl.arm_snede(0, .5, .0045, .5); main.mes._snij_romp(sl, Vector2(-.09, 1.24), Vector2(.07, 1.30), .0048, .4)
+		if dt0 > 2.2: klik("a_sneden")
+		if dt0 > 2.6 and not gedaan.has("_b"): gedaan["_b"] = 1; main.mes.raak(sl, r, {"mes": "haal", "soort": "zwaar", "punt": sl.buik(), "dir": Vector3(0, 0, -1), "kracht": 1.0})
+		if dt0 > 3.6: klik("b_haal1")
+		if dt0 > 4.0 and not gedaan.has("_c"): gedaan["_c"] = 1; main.mes.raak(sl, r, {"mes": "haal", "soort": "zwaar", "punt": sl.buik(), "dir": Vector3(0, 0, -1), "kracht": 1.0})
+		for q in [.25, .7, 1.6, 4.0]: if dt0 > 4.0 + q: klik("c_open_%d" % int(q * 100))
+		if fmod(dt0, 1.0) < dt and main.mes.wonden.has(sl): var w = main.mes.wonden[sl]; print("DARM uit=%.1f vet=%.2f vetr=%s mid=%s n=%s P12=%s P17=%s P22=%s hart=%s zd=%.3f st=%s" % [w.uit_, w.vet_s, w.vet_r, w.midden(), w.normaal(), w.P[12], w.P[17], w.P[22], sl.rust_w(Vector3(0, w.a.y, 0)), sl.huid_z(0, w.a.y), r_s(sl)])
+		if dt0 > 8.5 and sl.hp > 0: sl.hp = .001
+		if dt0 > 8.5: r.position.z = sl.position.z + 1.6
+		if sl.ligt():
+			for q in [.6, 2.5]: if sl.rag_t > q: klik("d_ligt_%d" % int(q * 100))
+			if sl.rag_t > 2.7 and not gedaan.has("_e"): gedaan["_e"] = 1; main.mes.help(sl)
+			if sl.rag_t > 3.6: klik("e_jas"); if sl.rag_t > 3.8: main.get_tree().quit()
+		return
+	if modus in ["mes", "steek", "meshulp", "schop"] and main.fase in [3, 4] and r.state == 0 and not r.mes and main.mes.ligt and not main.mes.weg and not (modus == "schop" and main.has_meta("mesklaar")) and main.ft > 1.0:
+		var w: Vector3 = main.mes.n.position - r.position; w.y = 0
+		if w.length() < .95:
+			if modus == "schop": main._f_toets()
+			else: main._e_toets()
+			main.set_meta("mesklaar", 1); print("MES gepakt/geschopt")
+		else: r.wil.move = w.normalized(); return
+	for f in main.mes.wonden: 
+		var w = main.mes.wonden[f]
+		for q in [.12, .4, .9, 2.0, 4.0, 8.0, 14.0]: if w.t > q: klik("wond_%s_%s_%d" % [f.naam, "l" if w.lang else "k", int(q * 100)])
+	if main.fase == 5 and (main.arm.bezig() or main.slaat or r.state == 10) and dt > 0:
+		var an = main.arm.v if main.arm.bezig() else (main.slaat if main.slaat else main.doel_v); var kn: String = main.arm.fase if main.arm.bezig() else r.clip_name; if kn == "": kn = "kniel"
+		if r.hand_w > .95:
+			for i in 2: var kk2 := "hand %s %s" % ["LR"[i], kn]; var af: float = r.jp[7 + i * 3].distance_to(r.hand_doel[i]); var g: Array = grip.get(kk2, [0.0, 0.0, 0]); grip[kk2] = [maxf(g[0], af), g[1] + af, g[2] + 1]
+		for i in 2:
+			for wie in 2:
+				var q: Array = (r if wie == 0 else an).arm_diepte(i, an if wie == 0 else r); var kk := "%s %s %s" % ["Jebbe" if wie == 0 else "ander", "LR"[i], kn]
+				if not meet.has(kk): meet[kk] = [0.0, 0.0, 0.0, 0.0, 0, 0.0]
+				var m: Array = meet[kk]; m[0] = maxf(m[0], q[0]); m[1] = maxf(m[1], q[1]); m[2] += q[0]; m[3] += q[1]; m[4] += 1
+				var hv: Vector3 = (r if wie == 0 else an).jp[6 + i * 3]
+				if Fighter.diepst.size() > 0: m.append(Fighter.diepst); Fighter.diepst = {}
+				if vorig_e.has(kk): m[5] = maxf(m[5], hv.distance_to(vorig_e[kk]) / dt)
+				vorig_e[kk] = hv
 	match main.fase:
 		8:
 			if main.ft > .7: klik("pro%d%s" % [main.pro_i, "k" if main.pro_k >= 0 else ""])
@@ -118,7 +165,9 @@ func tick(main, dt: float) -> void:
 			if L > 1.15: r.wil.move = d.normalized(); _om(main, r); return
 			if kd <= 0 and r.adem > 22:
 				var q := randf()
-				if r.combo == 2 and r.combo_t < .5: r.wil.zwaar = true
+				if r.mes and modus in ["mes", "meshulp"]: r.wil.zwaar = q < .6; r.wil.licht = q >= .6
+				elif r.mes: r.wil.zwaar = q < .7; r.wil.licht = q >= .7; r.wil.move = d.normalized()
+				elif r.combo == 2 and r.combo_t < .5: r.wil.zwaar = true
 				elif q < .62: r.wil.licht = true
 				elif q < .85: r.wil.zwaar = true
 				else: r.wil.grijp = true
@@ -165,12 +214,29 @@ func tick(main, dt: float) -> void:
 				for w in ["plas", "kots", "poep"] if modus == "vies" else []:
 					if not main.gedaan.has(v.naam + w): main.verneder(w); return
 				if not main.gedaan.has(v.naam + "sorry"): main.sorry(); return
-			var k: int = {"dood": 3, "hulp": 1, "geld": 2}.get(modus, [3, 1, 2][main.vijanden.find(v) % 3]); main.kies(k)
+			var k: int = {"dood": 3, "hulp": 1, "meshulp": 1, "mes": 2, "steek": 2, "geld": 2}.get(modus, [3, 1, 2][main.vijanden.find(v) % 3]); main.kies(k)
 			if v.state == 8 and v.lot == "": main.kies(1)
 		6:
 			if main.klaar and main.ft > 3.5: klik("einde%d" % main.Thuis.D.nacht)
 			if main.klaar and main.ft > 3.8:
+				_meet_uit()
 				print("golf-seconden %.0f van %.0f  " % [golven, t], pieken); golven = 0.0; pieken = []; print("KLAAR nacht=%d uitgedeeld=%d gekregen=%d D=%s lots=%s breuk=%s t=%.0f" % [main.Thuis.D.nacht - 1, main.stats.uitgedeeld, main.stats.geincasseerd, [main.Thuis.D.geld, main.Thuis.D.tanden, main.Thuis.D.luiers, main.Thuis.D.doden], main.vijanden.map(func(q): return q.lot), main.vijanden.map(func(q): return q.gebroken.keys()), t])
+				if campagne or OS.has_environment("DAG"): main.Thuis.begin = "dag"; main._herlaad()
+				else: main.get_tree().quit()
+		9:
+			for q in [1.5, 4.0, 7.0, 10.0]: if main.ft > q: klik("dag%d" % int(q * 10))
+			var w: Vector3 = Vector3(0, 0, -9)
+			for q in main.dag.punten: if not q.has("af"): w = q.p; break
+			var d: Vector3 = w - r.position; d.y = 0; main.cy = lerp_angle(main.cy, atan2(-d.x, -d.z), .04)
+			if d.length() > .75: r.wil.move = d.normalized(); _om(main, r)
+			for q in main.dag.punten:
+				if q.p == w and (d.length() < .95 or main.ft > 14): q.af = 1 if q.has("gezien") or main.ft > 14 else 0; klik("punt%d" % main.dag.punten.find(q)); main.dag.e()
+				if q.has("af") and q.af == 0: q.erase("af")
+			if main.ft > 34 or OS.has_environment("KRANTNU") and main.ft > 1.4: main.dag.naar_krant()
+		10:
+			if main.ft > 1.4: klik("krant")
+			if main.ft > 1.6:
+				print("KRANT ", main.dag.Krant.artikel(main.dag.g).kop)
 				if campagne: main.Thuis.begin = "thuis"; main._herlaad()
 				else: main.get_tree().quit()
 		7:
@@ -187,5 +253,8 @@ func _om(main, r) -> void:
 	if vast_t > 25: uitwijk = 45; vast_t = 0
 	if uitwijk > 0: uitwijk -= 1; r.wil.move = (r.wil.move * .4 + Vector3(-signf(r.position.x + .01), 0, .3)).normalized()
 
-var vorig := 0
+var grip := {}; var meet := {}; var vorig_e := {}; var vorig := 0
+func _meet_uit() -> void:
+	for k in grip: print("GRIP %s max %.3f gem %.3f" % [k, grip[k][0], grip[k][1] / grip[k][2]])
+	for k in meet: var m: Array = meet[k]; print("MEET %-24s eigen max %.3f gem %.3f | ander max %.3f gem %.3f | snelste elleboog %.1f m/s %s" % [k, m[0], m[2] / m[4], m[1], m[3] / m[4], m[5], str(m.slice(6, 9))])
 func r_s(r) -> String: return "%d/%s" % [r.state, r.position]

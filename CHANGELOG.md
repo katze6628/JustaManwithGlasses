@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7
+- A knife lies there. Pick it up, kick it away or leave it. Everyone fights differently once someone holds it
+- Cuts land where they were made: sleeves and shirts open, forearms get cut when blocking, belly wounds open in layers. Afterwards you can call 112 and press your coat on the wound
+- The next day you walk back through the same place: a stain, flowers, a wanted poster with a terrible drawing of you
+- An evening paper that writes about what you did
+- Finishing scenes cleaned up: hands really hold on, arms no longer pass through bodies, no more jumping into position
+- Fixed: punches and grips ended up to 7 cm short
+
 ## 0.6
 - Walking now uses real motion capture; people who are hurt or tired shuffle. The trembling after a fight is gone
 - New choices after a fight: break his fingers one by one, or close his throat. You can stop at any moment

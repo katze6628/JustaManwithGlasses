@@ -5,7 +5,7 @@ static var D: Dictionary = {}
 static var begin := "titel"      # waar de scene na herladen begint: titel, thuis of nacht
 static var opslaan := true
 static var verlies := 0          # vaker verloren in dezelfde nacht = iets meer incasseren
-const LEEG := {"nacht": 1, "geld": 0, "tanden": 0, "luiers": 1, "hp": 100.0, "kapsalon": 0, "lood": false, "bitje": false, "snackbar": false, "lots": {}, "doden": 0, "sorry": 0, "verneder": 0, "breuken": 0, "weg": 0, "klappen": 0, "prikkel": .35, "slot": false, "zacht": false, "rust": "", "rust_nacht": 0}
+const LEEG := {"nacht": 1, "geld": 0, "tanden": 0, "luiers": 1, "hp": 100.0, "kapsalon": 0, "lood": false, "bitje": false, "snackbar": false, "lots": {}, "doden": 0, "sorry": 0, "verneder": 0, "breuken": 0, "weg": 0, "klappen": 0, "prikkel": .35, "slot": false, "zacht": false, "rust": "", "rust_nacht": 0, "gisteren": {}}
 static func nieuw() -> void: D = LEEG.duplicate(true)
 static func laad() -> void:
 	nieuw()

@@ -25,6 +25,8 @@ If something in it is close to home, talking helps. In the Netherlands: [113.nl]
 - X-ray view when bones break
 - Belly, bladder and overload that work against you
 - Five story nights, then endless nights with new people, each with a name and a life
+- A knife you can take, kick away or leave, and people who react to it
+- The day after: the same street, a wanted poster and a local paper about what you did
 - A home between the nights: rest, listen to music, play games, or shop
 
 ## Play (Linux)
@@ -46,6 +48,8 @@ On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` a
 | Shift | block; press just before the hit to parry |
 | Space | dodge |
 | E | grab, pick up the plank, struggle free |
+| E / F near the knife | pick it up / kick it away |
+| With the knife | left: quick cuts, right: long slash, forward + right: stab, **F: put it down, always** |
 | Q | throw a full diaper |
 | C (hold) | breathe: clears your head |
 | H | headphones on or off |
@@ -66,6 +70,8 @@ A controller works too.
 | `scripts/vijand.gd` | enemy behaviour |
 | `scripts/nachten.gd` | nights, people and story text |
 | `scripts/armbreuk.gd`, `vingers.gd`, `keel.gd` | the hands-on scenes, each with a way to stop |
+| `scripts/mes.gd`, `buikwond.gd` | the knife and what it does |
+| `scripts/dag.gd`, `tekening.gd`, `krant.gd` | the day after, the drawing, the newspaper |
 | `scripts/kop.gd` | overload, belly and bladder |
 | `scripts/thuis.gd` | home, shop and saving |
 | `scripts/main.gd` | game flow, choices, camera |
@@ -78,9 +84,8 @@ Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 
 ## Roadmap
 
 1. Better graphics
-2. More injuries per type of attack
-3. Two-player co-op, later more players
-4. An open district and businesses to run
+2. Two-player co-op, later more players
+3. An open district and businesses to run
 
 ## Credits
 

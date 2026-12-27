@@ -23,7 +23,7 @@ func begin(x: Fighter) -> void:
 	if c.length() > .01:
 		for i in 15: v.P[i] += c; v.Q[i] += c
 		E += c
-	var plek: Vector3 = E + o * .175 - fr * .09; j.position = main.wereld.duw_uit(plek, .22); j.last_dt = 1.0; j.draai(fr, 1.0); j.last_dt = .016
+	var plek: Vector3 = E + o * .175 - fr * .09; j.tegen = v; v.tegen = j; j.verplaats(main.wereld.duw_uit(plek, .22), atan2(-fr.x, -fr.z))
 	spiegel = signf((Basis(Vector3.UP, j.yaw).x).dot(o))
 	j.clip = {}; j.zet(Fighter.S.DOET); j.speel("breekarm"); j.look_point = Vector3.ZERO
 	for i in 2: j.foot[i] = j.to_w(Fighter.M.CLIPS.breekarm.keys[0][1][Fighter.M.LF + i]); j.foot_a[i] = j.foot[i]; j.foot_t[i] = 1.0; j.foot_yaw[i] = j.yaw
@@ -97,10 +97,10 @@ func _laat_los() -> void:
 	main.stats["los"] = main.stats.get("los", 0) + 1
 	v.set_meta("arm_gespaard", true); v.gil = 0.0; v.arm_knik(k, 0.0); main.hud.zeg(v.naam, "...dank je. Dank je. Dank je.", 3.2); main.kop.plus(-.12); main.sfx.speel("jank", v.hoofd(), -5, 1.05); stop()
 func stop() -> void:
-	var j: Fighter = main.jebbe; fase = ""; stilte = 0.0; j.hand_w = 0.0; j.hand_doel = [Vector3.ZERO, Vector3.ZERO]; main.hud.keuze.text = ""; main.sfx.zet("spanning", 0, 1, 99)
+	var j: Fighter = main.jebbe; fase = ""; stilte = 0.0; j.verplaats(j.position, j.yaw, .5); j.hand_w = 0.0; j.hand_doel = [Vector3.ZERO, Vector3.ZERO]; main.hud.keuze.text = ""; main.sfx.zet("spanning", 0, 1, 99)
 	if j.state == Fighter.S.DOET: j.clip = {}; j.zet(Fighter.S.VRIJ); j.basis_houding = Fighter.M.RELAX
 	if is_instance_valid(v):
-		v.pin = {}; v.gil = 0.0
+		v.pin = {}; v.gil = 0.0; v.tegen = null
 		if not v.gebroken.has("arm"): v.arm_vast[k] = 0.0
 		var w := v; get_tree().create_timer(5.0).timeout.connect(func(): if is_instance_valid(w) and w.uitgeschakeld: w.bij = false)      # daarna valt hij weg
 func geluid(dt: float) -> void: main.sfx.zet("spanning", (s * .95 if fase == "span" else 0.0), dt, 8.0)

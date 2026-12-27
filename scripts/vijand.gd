@@ -43,12 +43,23 @@ func denk(dt: float, sp: Node3D, beurt: bool) -> void:
 			else: wil.zwaar = true
 		return
 	if state != S.VRIJ: return
+	# iets van de grond pakken: het mes, of een plank als jij het mes hebt
+	var gr: Vector3 = Vector3.INF
+	if game.mes.wil == self and game.mes.ligt and not game.mes.weg: gr = game.mes.n.position
+	elif sp.mes and plank == 0 and not mes and game.plank_vrij and lef > .5 and position.distance_to(game.plank_n.position) < 5.0 and garde != M.BUIKVAST: gr = game.plank_n.position
+	if gr != Vector3.INF and L > 1.0:
+		var w := gr - position; w.y = 0
+		if w.length() < .85: draai(w, .9); _start("oprapen")
+		else: wil.move = w.normalized()
+		return
+	var bang: bool = sp.mes and not mes
 	# reageren op wat de speler doet
 	var komt: bool = sp.state == S.AANVAL and sp.clip_t < sp.clip.get("raak", 0) and L < 1.9
 	if komt and reactie != sp.clip_from:
 		reactie = sp.clip_from
 		var zwaar: bool = sp.clip.get("zwaar", false)
 		var q := randf()
+		if bang and sp.clip.has("mes") and q < .20 + blokkans * .9 * (1 - .5 * moe()) and garde != M.BUIKVAST: wil.ontwijk = true; wil.move = -d; return
 		if q < blokkans * (1.5 if zwaar else .8) * (1 - .5 * moe()): blok_duur = .55
 		elif zwaar and q < blokkans * 2.1: wil.ontwijk = true; wil.move = -d; return
 	blok_duur -= dt
@@ -59,6 +70,10 @@ func denk(dt: float, sp: Node3D, beurt: bool) -> void:
 		denk_t = randf_range(.5, 1.3); kant = -kant if randf() < .35 else kant
 		plan = "aanval" if beurt and randf() < agressie * (1.0 - .6 * moe()) else "cirkel"
 	var zij := Vector3(-d.z, 0, d.x) * kant
+	if bang:      # tegen een mes: afstand, cirkelen, wachten tot je mist of je rug laat zien
+		var open: bool = sp.state in [S.GERAAKT, S.VAST] or sp.state == S.AANVAL and sp.clip_hit or (-Basis(Vector3.UP, sp.yaw).z).angle_to(-d) > 1.7 or sp.moe() > .7
+		if open and L < 2.6 and garde != M.BUIKVAST: plan = "aanval"; geduld = minf(geduld, .05)
+		elif plan == "aanval" and randf() > lef * .5: plan = "cirkel"
 	# vastgelopen achter een tafel, auto of pilaar? loop eromheen
 	vast_t = vast_t + dt if L > 1.3 and wilde > .4 and last_v.length() < .35 else maxf(0, vast_t - dt)
 	if vast_t > .35: om_t = 1.1; vast_t = 0.0; om_kant = -om_kant if randf() < .35 else om_kant
@@ -69,6 +84,10 @@ func denk(dt: float, sp: Node3D, beurt: bool) -> void:
 		elif geduld <= 0:
 			var q := randf()
 			if combo_t < .5 and combo > 0 and combo < 3 and q < .72: wil.licht = true
+			elif mes: 
+				if q < .55: wil.licht = true
+				else: wil.zwaar = true; wil.move = d if q < .8 else Vector3.ZERO
+			elif bang and q < .45: wil.grijp = true
 			elif sp.wil.blok and q < .40: wil.grijp = true
 			elif q < .56: wil.licht = true
 			elif q < .90: wil.zwaar = true
@@ -76,7 +95,7 @@ func denk(dt: float, sp: Node3D, beurt: bool) -> void:
 			geduld = randf_range(.05, .25) if wil.licht else randf_range(.8, 1.7)
 			if wil.zwaar: plan = "cirkel"
 	else:
-		var afstand := 2.0 if beurt else 2.9
+		var afstand := (2.0 if beurt else 2.9) + (.55 if bang else 0.0)
 		wil.move = zij * .45 + d * clampf((L - afstand) * .9, -.8, .8)
 	wilde = wil.move.length() if (L > 2.6 or plan == "aanval") else 0.0
 var reactie: Array = []
