@@ -138,6 +138,10 @@ func uit_punten() -> Vector3:
 		else: B[i + 1] = _frame(f, h2) * F0[i + 1]; B[i + 2] = B[i + 1] * (Basis(Vector3.RIGHT, -.5) if i > 10 else Basis())
 	klaar(); return o
 static func _vlak(r: Vector3, up: Vector3) -> Basis: var x := (r - up * r.dot(up)).normalized(); return Basis(x, up, x.cross(up))
+func _buiten(i: int, r: float) -> void:
+	## knieen, voeten en handen kunnen niet door de romp
+	var a := P[0]; var b := P[1]; var ab := b - a; var u := clampf((P[i] - a).dot(ab) / maxf(ab.length_squared(), .001), .12, 1.0); var d := P[i] - a - ab * u; var l := d.length(); r *= maat
+	if l < r and l > .001: d *= (r - l) / l; P[i] += d * .7; P[0] -= d * .3 * (1 - u); P[1] -= d * .3 * u
 func stap(raak: Callable, demp: float) -> void:
 	## een honderdtwintigste seconde. raak(i, punt, straal, snelheid) -> nieuw punt
 	for i in 15:
@@ -147,7 +151,7 @@ func stap(raak: Callable, demp: float) -> void:
 			var d := P[l[1]] - P[l[0]]; var L := d.length()
 			if L > .0001:
 				d *= (L - l[2]) / L * .5; P[l[0]] += d; P[l[1]] -= d
-		_min(2, 3, .24); _min(2, 6, .24); _min(2, 0, .60); _min(3, 5, .22); _min(6, 8, .22); _min(9, 11, .36); _min(12, 14, .36); _min(10, 13, .14); _min(11, 14, .12); _min(1, 10, .34); _min(1, 13, .34); _min(4, 0, .22); _min(7, 0, .22); _min(5, 1, .17); _min(8, 1, .17)
+		_min(2, 3, .24); _min(2, 6, .24); _min(2, 0, .60); _min(3, 5, .22); _min(6, 8, .22); _min(9, 11, .36); _min(12, 14, .36); _min(10, 13, .14); _min(11, 14, .12); _min(1, 10, .34); _min(1, 13, .34); _min(4, 0, .22); _min(7, 0, .22); _min(5, 1, .17); _min(8, 1, .17); _buiten(10, .20); _buiten(13, .20); _buiten(11, .19); _buiten(14, .19); _buiten(5, .17); _buiten(8, .17); _min(2, 11, .22); _min(2, 14, .22); _min(2, 10, .22); _min(2, 13, .22)
 		if it == 1:
 			var hp := (P[12] - P[9]).normalized(); var sc := (P[6] - P[3]).normalized(); _scharnier(9, hp, -1.0); _scharnier(12, hp, -1.0); _scharnier(3, sc, 1.0); _scharnier(6, sc, 1.0)
 		if it == 3 or it == 5:

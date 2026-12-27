@@ -119,7 +119,7 @@ func voor(dt: float) -> void:
 	if auto.afslag: auto.afslag = false; schud = maxf(schud, .22); zeg("Afgeslagen.   T  starten", 4.0)
 	if bakstand == 2:      # voet op de koppeling: snel in, langzaam los rond het aangrijppunt
 		var in_: bool = (Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)) if not invoer.is_valid() else (invoer.call().size() > 3 and invoer.call()[3])
-		kopp = move_toward(kopp, 0.0 if in_ else 1.0, dt * (9.0 if in_ else (1.1 if kopp > .15 and kopp < .62 and auto.vel.length() < 6.0 else 4.5)))
+		kopp = move_toward(kopp, 0.0 if in_ else 1.0, dt * (9.0 if in_ else ((1.3 * clampf((auto.toeren - 850.0) / 700.0, .16, 1.0)) if kopp > .14 and kopp < .75 and auto.bak != 0 and absf(auto.toeren - Aandr.toer_bij(auto.v, auto.bak)) > 250.0 else 4.5)))
 	else: kopp = 1.0
 	auto.koppel = kopp
 	var v: float = auto.vel.dot(auto.fwd); var mx := .60 / (1.0 + pow(absf(v) / 9.5, 1.7)) + .025; var dl := x * mx
