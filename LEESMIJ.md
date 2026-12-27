@@ -19,6 +19,24 @@ Zelf aanpassen: start Godot, kies **Importeren**, wijs `project.godot` aan en dr
 
 Er rijdt verkeer dat voorrang geeft en voor je stopt, maar niet als je er vlak voor springt. Los van het spel. Start met `./openwereld.sh`. Er zijn fietsers en buurtbewoners. Sta je op het fietspad, dan bellen ze. `WASD` + muis lopen, `Shift` rennen, `T` middag / schemer / avond, `R` motregen aan of uit, `F1` kwaliteit, `F3` snelheid tonen, `Esc` muis los / stoppen.
 
+**Rijden.** Loop naar een geparkeerde auto en druk op `E`.
+
+| Toets in de auto | Actie |
+|---|---|
+| W A S D | gas, rem, sturen (stilstaan en dan S = achteruit bij de automaat) |
+| Spatie | handrem |
+| B | versnellingsbak: automaat (standaard), schakelen zonder koppeling, schakelen met koppeling |
+| Shift / Ctrl | op / terug, bij schakelen zonder koppeling |
+| Shift ingedrukt | koppeling, bij schakelen met koppeling |
+| 1 t/m 5, N, R | versnelling, vrij, achteruit |
+| T | motor starten als hij is afgeslagen |
+| H / C / Z | toeter / camera / vertraagd beeld |
+| E | uitstappen (eerst stoppen) |
+
+Na een aanrijding kies je zelf: `E` bij het slachtoffer belt 112, of je loopt weg.
+
+**Samen spelen.** `F2`. Uitleg over hosten en port forwarding staat in ONLINE.md.
+
 ## Besturing
 
 | Toets | Actie |

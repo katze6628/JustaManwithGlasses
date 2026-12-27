@@ -108,8 +108,9 @@ func uitstappen() -> void:
 func voor(dt: float) -> void:
 	start_t -= dt
 	if not auto: return
-	var x := 0.0; var y := 0.0; var hr := false
-	if invoer.is_valid(): var q: Array = invoer.call(); x = q[0]; y = q[1]; hr = q[2]
+	var x := 0.0; var y := 0.0; var hr := false; var menu: bool = g.net != null and g.net.paneel.visible
+	if menu: y = -.5 if auto.v > 1.0 else 0.0
+	elif invoer.is_valid(): var q: Array = invoer.call(); x = q[0]; y = q[1]; hr = q[2]
 	else:
 		x = float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)); y = float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)) - float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)); hr = Input.is_physical_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A); var jx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
 		if absf(jx) > .12: x = signf(jx) * pow(absf(jx), 1.6)

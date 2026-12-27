@@ -50,6 +50,23 @@ Cars drive around, give way and stop for you, but not if you jump out right in f
 
 Cyclists and locals are out and about too. Cyclists ring their bell if you stand on the cycle path.
 
+![A wrecked hatchback beside a ditch](docs/dutch-street-wreck.jpg)
+
+Walk up to a parked car and press `E` to drive it. Cars bend, tear and lose parts where they are hit. People can be hit too, and the injuries are medically plausible. Nothing in the game asks for that: you can always brake, and afterwards you can call 112 and stay.
+
+| Key in the car | Action |
+|---|---|
+| `WASD` | accelerate, brake, steer |
+| `Space` | handbrake |
+| `B` | gearbox: automatic (default), manual without clutch, manual with clutch |
+| `Shift` / `Ctrl` | shift up / down (manual without clutch) |
+| `Shift` held, `1`-`5`, `N`, `R` | clutch, gears, neutral, reverse (manual with clutch) |
+| `T` | start the engine after stalling |
+| `H` / `C` / `Z` | horn / camera / slow motion |
+| `E` | get out |
+
+`F2` opens the first version of online play for two players. Setup and port forwarding are explained in [ONLINE.md](ONLINE.md) (Dutch).
+
 `WASD` + mouse walk, `Shift` run, `T` afternoon / dusk / evening, `R` drizzle on or off, `F1` graphics level, `F3` speed info, `Esc` release mouse / quit.
 
 ## Controls
@@ -102,6 +119,8 @@ Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 
 3. An open district and businesses to run
 
 ## Credits
+
+Crash and injury model based on: K. Campbell (1974), crush energy as speed at impact = b0 + b1 x crush; [Otte & Haasper](https://pmc.ncbi.nlm.nih.gov/articles/PMC3217507/) on lower leg fractures from bumpers; AAA Foundation for Traffic Safety (2011) and Rosén & Sander (2009) on injury risk by impact speed; Injury Severity Score (Baker, 1974). Simplified for a game, not a forensic tool.
 
 - Scanned brick, concrete, metal and night sky: [ambientCG](https://ambientcg.com) (CC0), reworked into Dutch materials
 - Characters, clothes, hair and skin: [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0), textures via ara3d-data (CC0), edited

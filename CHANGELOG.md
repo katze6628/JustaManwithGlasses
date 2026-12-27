@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.3-test
+- Test location: Jebbe can drive. Get into any parked car with `E`
+- Cars crumple. The body is a grid of 135 points joined by over 600 beams that yield and stay bent: noses fold, cars wrap around lamp posts, doors cave in. Bonnets, bumpers, doors and wheels can come off, windows burst, windscreens star, radiators steam, a bent axle pulls to one side, and the engine can die
+- Automatic by default. `B` switches to manual, with or without a real clutch. With the clutch you can stall it. There is a rev counter, engine braking, wheelspin and grinding gears
+- Cyclists and pedestrians can be hit, with injuries that follow from speed and from what each body part strikes. Whether you call 112 and stay, or walk away, is up to you
+- First groundwork for playing together: one player hosts, the other joins by IP address (`F2`). See ONLINE.md
+- `Z` slow motion
+
 ## 0.8.2-test
 - Test location: people. Eight new locals (five women, three men) with their own faces, winter coats and hats
 - Cyclists that really ride: feet on the pedals, hands on the bars, leaning into bends, counter-steering, wobbling at low speed, coasting, a foot down when they stop. Some signal, some are on their phone
