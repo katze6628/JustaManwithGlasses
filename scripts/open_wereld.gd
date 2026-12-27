@@ -3,10 +3,12 @@ extends Node3D
 const Fighter := preload("res://scripts/fighter.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd"); const Verkeer := preload("res://scripts/nl_verkeer.gd")
 var verkeer: Node3D; var lig_t := 0.0; var wereld: Node3D; var jebbe: Fighter; var cam: Camera3D; var houder: Node3D; var env: Environment; var zon: DirectionalLight3D; var lucht: ShaderMaterial; var sfx: Node; var mes = null; var gepauzeerd := false
 var cy := 0.0; var cp := -.12; var cpos := Vector3.ZERO; var cafst := 1.0; var h := 0.0; var klok := 0.0; var tijd := 0; var tw := Vector3(1, 0, 0); var nat := 1.0; var kwal := 2; var regen: GPUParticles3D; var tekst: Label; var tekst_t := 9.0; var tour := ""; var info := false
+static var gemeld := false
 func _enter_tree() -> void:
+	if gemeld: return
+	gemeld = true      # een keer per spelstart; aan Godot vragen wat er al is mag alleen in de editor
 	for q in [["nl_nat", 1.0], ["nl_avond", 0.0]]:
-		if RenderingServer.global_shader_parameter_get_list().find(StringName(q[0])) < 0:
-			RenderingServer.global_shader_parameter_add(q[0], RenderingServer.GLOBAL_VAR_TYPE_FLOAT, q[1])
+		RenderingServer.global_shader_parameter_add(q[0], RenderingServer.GLOBAL_VAR_TYPE_FLOAT, q[1])
 func _ready() -> void:
 	randomize()
 	for a in OS.get_cmdline_user_args():

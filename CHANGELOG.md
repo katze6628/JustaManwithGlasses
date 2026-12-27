@@ -6,6 +6,7 @@
 - New road parts: rounded corners at side streets, speed bumps, wider roundabout entries, and a main road that runs on through the polder
 - Better wheels and ground shadows for parked cars
 - Fixed: "Too many instances using shader instance variables"
+- Fixed: startup message "This function should never be used outside the editor"
 
 ## 0.8-test
 - New separate test location: an open Dutch neighbourhood that keeps going. Start it with `./openwereld.sh`. The game itself is unchanged
