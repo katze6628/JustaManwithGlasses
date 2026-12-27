@@ -11,10 +11,14 @@ class Wagen:
 	var id := 0; var t := 0; var M: Dictionary; var pad: Dictionary; var plan: Array = []; var s := 0.0; var v := 0.0; var a := 0.0; var a_doel := 0.0
 	var f := Vector2.ZERO; var r := Vector2.ZERO; var fwd := Vector2(0, -1); var tan_ := Vector2(0, -1); var stuur := 0.0; var gier := 0.0; var basis := 2.7; var neus := .8
 	var factor := 1.0; var trek := 1.7; var toegang := false; var wacht := 0.0; var stil := 0.0; var nood := 0.0; var toeter := 0.0; var voor_jebbe := false; var knip := 0; var knip_t := 0.0; var denk := 0; var door := 0; var straf := 0.0
-	var n: Node3D; var lijf: Node3D; var romp: MeshInstance3D; var rem: MeshInstance3D; var kl := []; var wiel := []; var hoek := [0.0, 0.0, 0.0, 0.0]; var wy := [0.0, 0.0, 0.0, 0.0]; var wp := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+	var n: Node3D; var lijf: Node3D; var romp: MeshInstance3D; var remn: MeshInstance3D; var rem := 0.0; var kl := []; var wiel := []; var hoek := [0.0, 0.0, 0.0, 0.0]; var wy := [0.0, 0.0, 0.0, 0.0]; var wp := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var y := 0.0; var yv := 0.0; var duik := 0.0; var duik_v := 0.0; var rol := 0.0; var rol_v := 0.0; var lamp: SpotLight3D; var nevel: GPUParticles3D; var band_g: AudioStreamPlayer3D; var motor_g: AudioStreamPlayer3D; var hi := true; var af := 0.0
-	func midden() -> Vector2: return f + fwd * M.voor
-var wagens: Array = []; var wereld; var buurt = null; var jebbe; var sfx; var aantal := 20; var nat := 1.0; var klok := 0.0; var teller := 0; var paden := {}; var botst := {}; var dichtbij: Array = []; var r := RandomNumberGenerator.new(); var volg_id := 0; var kijk: Camera3D
+	# vrij rijden en schade
+	var los := false; var speler := false; var bestuurd := true; var geschrokken := false; var vel := Vector2.ZERO; var pos := Vector2.ZERO; var gw := 0.0; var massa := 1100.0; var traag := 1600.0; var gas := 0.0; var rem_ := 0.0; var hand := false; var slip := 0.0; var scheef := 0.0; var motor := 1.0; var klap := 0.0; var stoom := false; var klep := 0.0; var geduwd := false; var kapot_t := 0.0; var toeren := 0.0
+	var zacht = null; var a_v := 0.0; var weg := 0; var wieluit := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var wiel_weg := [false, false, false, false]; var sleep := 0.0; var bak := 0; var toer_as := 0.0; var stand := 1; var koppel := 1.0; var wisselt := 0.0; var naar := 1; var draait := true; var spin := 0.0; var om_e := 0.0; var om_w := 0.0; var vastk := false; var sinds := 1.0; var afslag := false; var start_na := 0.0
+	var dp: Array = []; var dk: Array = []; var sterren: Array = []; var ruit := [0.0, 0.0, 0.0]; var kort := [0.0, 0.0, 0.0, 0.0]; var mats: Array = []; var rood; var licht_kapot := [false, false]; var kleur := Color.WHITE; var kent := 0; var op_afstand := false; var net_id := 0
+	func midden() -> Vector2: return pos if los else f + fwd * M.voor
+var botsen; var rijdt = null; var wagens: Array = []; var wereld; var buurt = null; var jebbe; var sfx; var aantal := 20; var nat := 1.0; var klok := 0.0; var teller := 0; var paden := {}; var botst := {}; var dichtbij: Array = []; var r := RandomNumberGenerator.new(); var volg_id := 0; var kijk: Camera3D
 var opgeruimd := 0; var geraakt := Callable(); var g_band; var g_motor; var g_toeter; var nevel_mesh: QuadMesh; var nevel_mat: ParticleProcessMaterial; var knip_mesh: SphereMesh
 func start(w, j, c: Camera3D) -> void:
 	wereld = w; jebbe = j; kijk = c; w.verkeer = self; r.randomize(); g_band = load("res://assets/geluid/band.res"); g_motor = load("res://assets/geluid/motor.res"); g_toeter = load("res://assets/geluid/toeter.res")
@@ -23,10 +27,10 @@ func start(w, j, c: Camera3D) -> void:
 	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = gt; m.albedo_color = Color(.80, .83, .86, .085); m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.vertex_color_use_as_albedo = true; m.roughness = 1.0; m.proximity_fade_enabled = true; m.proximity_fade_distance = .3; nevel_mesh = QuadMesh.new(); nevel_mesh.size = Vector2(.55, .55); nevel_mesh.material = m
 	nevel_mat = ParticleProcessMaterial.new(); nevel_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; nevel_mat.emission_box_extents = Vector3(.75, .05, .15); nevel_mat.direction = Vector3(0, .5, 1); nevel_mat.spread = 25; nevel_mat.initial_velocity_min = .6; nevel_mat.initial_velocity_max = 1.8; nevel_mat.gravity = Vector3(0, -1.2, 0); nevel_mat.scale_min = .6; nevel_mat.scale_max = 1.7; var cu := Curve.new(); cu.add_point(Vector2(0, .4)); cu.add_point(Vector2(1, 1.6)); var ct := CurveTexture.new(); ct.curve = cu; nevel_mat.scale_curve = ct
 	var g2 := Gradient.new(); g2.set_color(0, Color(1, 1, 1, .9)); g2.set_color(1, Color(1, 1, 1, 0)); var g3 := GradientTexture1D.new(); g3.gradient = g2; nevel_mat.color_ramp = g3
-	vul()
+	botsen = load("res://scripts/nl_botsen.gd").new(); botsen.start(self); vul()
 func vul() -> void:
 	for i in 400:
-		if wagens.size() < aantal: _nieuw(true)
+		if _tel() < aantal: _nieuw(true)
 # ------------------------------------------------------------------ wegennet
 static func rechts(d: int) -> Vector2: return D[(d + 1) % 4]
 static func plek(k: Vector2i) -> Vector2: return Vector2(k.x * 60.0, (k.y + .5) * 120.0)
@@ -149,10 +153,16 @@ func _zicht(q: Vector2) -> bool:
 		for b in wereld.vakken[k].d:
 			if b.size.y > 4.0 and b.intersects_segment(a, c) != null: return false
 	return true
-func _bouw(w: Wagen) -> void:
+func _tel() -> int:
+	var n := 0
+	for w in wagens: n += 0 if w.los else 1
+	return n
+func _bouw(w: Wagen, kleur = null, kent := -1) -> void:
 	w.n = Node3D.new(); add_child(w.n); w.lijf = Node3D.new(); w.n.add_child(w.lijf); var c: Color = KLEUR[r.randi() % KLEUR.size()] if w.t < 2 else [Color(.66, .66, .64), Color(.62, .62, .60), Color(.20, .22, .24)][r.randi() % 3]
-	w.romp = MeshInstance3D.new(); w.romp.mesh = Auto.romp(w.t, 0); w.lijf.add_child(w.romp); w.romp.set_instance_shader_parameter("lak", Vector4(c.r, c.g, c.b, w.t)); w.rem = MeshInstance3D.new(); w.rem.mesh = Auto.achter(w.t); w.rem.material_override = Auto.mat("achterlicht_aan"); w.lijf.add_child(w.rem)
-	var L: float = w.M.L; var kn := r.randi() % 8; wereld._bordje({"n": w.lijf}, Borden.vak("kent", kn), Vector3(0, .47 if w.t < 2 else .42, -L - .035), PI, Vector2(.52, .11), false, 40.0); wereld._bordje({"n": w.lijf}, Borden.vak("kent", kn), Vector3(0, .58 if w.t < 2 else .62, L + .028), 0, Vector2(.52, .11), false, 40.0)
+	if kleur != null: c = kleur
+	w.kleur = c; w.romp = MeshInstance3D.new(); w.romp.mesh = Auto.romp(w.t, 0); w.lijf.add_child(w.romp); w.romp.set_instance_shader_parameter("lak", Vector4(c.r, c.g, c.b, w.t)); w.remn = MeshInstance3D.new(); w.remn.mesh = Auto.achter(w.t); w.remn.material_override = Auto.mat("achterlicht_aan"); w.lijf.add_child(w.remn)
+	var L: float = w.M.L; var kn := kent if kent >= 0 else r.randi() % 8; w.kent = kn; wereld._bordje({"n": w.lijf}, Borden.vak("kent", kn), Vector3(0, .47 if w.t < 2 else .42, -L - .035), PI, Vector2(.52, .11), false, 40.0); wereld._bordje({"n": w.lijf}, Borden.vak("kent", kn), Vector3(0, .58 if w.t < 2 else .62, L + .028), 0, Vector2(.52, .11), false, 40.0)
+	for q in w.lijf.get_children(): if q.position != Vector3.ZERO: q.set_meta("plek", q.position)
 	for z in [-1, 1]:
 		var g := Node3D.new(); w.lijf.add_child(g); g.visible = false; w.kl.append(g)
 		for q in [Vector3(z * (w.M.W - .075), .70 if w.t < 2 else .80, -L + .26), Vector3(z * (w.M.W - .055), .74 if w.t < 2 else .86, L - .10)]:
@@ -166,21 +176,43 @@ func _bouw(w: Wagen) -> void:
 		var g := AudioStreamPlayer3D.new(); g.stream = [g_band, g_motor][i]; g.unit_size = 4.0; g.max_distance = 75; g.max_db = 0; g.volume_db = -60; g.bus = "Buiten"; g.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP; w.n.add_child(g); g.position.y = .5; g.play(r.randf() * 2.0)
 		if i == 0: w.band_g = g
 		else: w.motor_g = g
-func _weg(w: Wagen) -> void: w.n.queue_free(); wagens.erase(w); dichtbij.erase(w)
+func _weg(w: Wagen) -> void: botsen.vergeet(w); w.n.queue_free(); wagens.erase(w); dichtbij.erase(w)
 # ------------------------------------------------------------------ rijden
 func tik(dt: float) -> void:
 	if dt <= 0: return
 	klok += dt; teller += 1; var jp := Vector2(jebbe.position.x, jebbe.position.z); dichtbij.clear()
 	for w in wagens.duplicate():
 		w.af = w.f.distance_to(jp)
-		if not wereld.vakken.has(Vector2i(roundi(w.f.x / 60.0), roundi(w.f.y / 120.0))) or w.af > 215.0 or (w.stil > 30.0 and w.af > 40.0 and not _in_beeld(w)):
+		if w.op_afstand or w.speler: pass
+		elif not wereld.vakken.has(Vector2i(roundi(w.f.x / 60.0), roundi(w.f.y / 120.0))) or w.af > 215.0 or (not w.speler and not w.los and w.stil > 30.0 and w.af > 40.0 and not _in_beeld(w)):
 			if w.stil > 30.0: opgeruimd += 1
 			_weg(w); continue
+		if w.los:
+			_vrij_rijden(w, dt); _zet(w, dt)
+			if w.af < 12.0: dichtbij.append(w)
+			if w.af < 9.0 and not w.speler: _raak(w)
+			continue
 		if (teller + w.denk) % 5 == 0 or w.nood > 0: _denk(w)
 		_rij(w, dt); _zet(w, dt)
 		if w.af < 9.0: dichtbij.append(w); _raak(w)
-	if wagens.size() < aantal: _nieuw()
-	elif wagens.size() > aantal: _weg(wagens[-1])
+	botsen.zacht_tik(dt); var tl := _tel()
+	if tl < aantal: _nieuw()
+	elif tl > aantal + 1 and not wagens[-1].los: _weg(wagens[-1])
+func _vrij_rijden(w: Wagen, dt: float) -> void:
+	if w.zacht and w.zacht.actief: return
+	w.a_v = w.v
+	if w.op_afstand: return      # komt over het netwerk binnen
+	if not w.speler:
+		w.gas = 0.0; w.kapot_t += dt; w.rem = 1.0 if w.kapot_t > .35 or not w.bestuurd else .2; w.hand = not w.bestuurd; w.stuur = lerpf(w.stuur, 0.0, 1 - exp(-dt * 3))
+	else: w.rem = w.rem_
+	botsen.nat = nat; botsen.stap(w, dt)
+	if w.vel.length() > .05 or w.speler: botsen.botsingen(w); w.r = w.pos - w.fwd * w.M.achter; w.f = w.pos - w.fwd * w.M.voor
+func uit_parkeervak(rec: Dictionary) -> Wagen:
+	## een geparkeerde auto wordt een echte auto
+	wereld.haal_weg(rec); var w := Wagen.new(); volg_id += 1; w.id = volg_id; w.t = rec.t; w.M = Auto.MAAT[w.t]; w.basis = w.M.achter - w.M.voor; w.neus = w.M.L + w.M.voor; w.fwd = Vector2(-sin(rec.yaw), -cos(rec.yaw)); w.tan_ = w.fwd; var m := Vector2(rec.p.x, rec.p.z); w.f = m - w.fwd * w.M.voor; w.r = m - w.fwd * w.M.achter; w.bestuurd = false; w.pad = {}; _bouw(w, rec.c, rec.k); wagens.append(w); botsen.maak_los(w); w.pos = m
+	for i in 4:
+		w.wp[i] = _wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 0, w.wp[i].y))
+	w.y = (w.wy[0] + w.wy[1] + w.wy[2] + w.wy[3]) * .25; _zet(w, .016); return w
 func _in_beeld(w: Wagen) -> bool: return kijk.is_position_in_frustum(Vector3(w.f.x, .8, w.f.y))
 func _denk(w: Wagen) -> void:
 	## kijk vooruit langs de eigen rijlijn: bochten, voorgangers, voorrang en mensen
@@ -189,7 +221,7 @@ func _denk(w: Wagen) -> void:
 		if q != w:
 			var u: Vector2 = q.midden() - w.f
 			if u.length() < D_ + 5.0 and u.dot(w.fwd) > -9.0: bij.append(q)
-	var pad: Dictionary = w.pad; var i := -1; var x0 := -w.s; var v0: float = pad.vm[clampi(int(w.s / pad.st), 0, pad.vm.size() - 1)] * w.factor; var a := w.trek * (1.0 - pow(w.v / maxf(v0, .5), 4.0)); a = maxf(a, -2.2); var x := .6; var klaar := false; var jh := w.af < D_ + 8.0; w.voor_jebbe = false; w.door = 0; var remv := 8.5 - 1.8 * nat
+	var pad: Dictionary = w.pad; var i := -1; var x0 := -w.s; var v0: float = pad.vm[clampi(int(w.s / pad.st), 0, pad.vm.size() - 1)] * w.factor; var a := w.trek * (1.0 - pow(w.v / maxf(v0, .5), 4.0)); a = maxf(a, -2.2); var x := .6; var klaar := false; var jh: bool = w.af < D_ + 8.0 and not rijdt; w.voor_jebbe = false; w.door = 0; var remv := 8.5 - 1.8 * nat
 	# voorrang op het eerstvolgende knooppunt
 	var kn: Dictionary = pad if pad.knoop else w.plan[0]; var tot: float = (kn.stop - w.s if pad.knoop else pad.L - w.s + kn.stop) - w.neus
 	var terug := 3.6 if kn.d % 2 == 0 and not kn.ring else .3      # zolang de neus nog in de zijstraat staat, kan de beurt terug naar de anderen
@@ -201,6 +233,8 @@ func _denk(w: Wagen) -> void:
 	var zwak := []      # fietsers en overstekers: waar zijn ze als ik daar ben?
 	if buurt:
 		for q in buurt.fietsers: if q.c.distance_to(w.f) < D_ + 9.0 and q.u.size() > 9: zwak.append([q.c, q.u, q.fwd, 1.2 if q.voorgaan else q.v, .95])
+		for q in buurt.slacht: if q.p.distance_to(w.f) < D_ + 3.0: zwak.append([q.p, [], Vector2.ZERO, 0.0, 1.1])
+		for q in buurt.wrakken: if q.P.size() and Vector2(q.P[0].x, q.P[0].z).distance_to(w.f) < D_ + 3.0: zwak.append([Vector2(q.P[0].x + q.P[1].x, q.P[0].z + q.P[1].z) * .5, [], Vector2.ZERO, 0.0, .9])
 		for q in buurt.lopers: if not q.vast and q.p.distance_to(w.f) < D_ + 5.0 and q.u.size() > 9: zwak.append([q.p, q.u, q.dir, 1.2 if q.voorgaan else q.v, .55])
 	while x < D_ and not klaar:
 		while x - x0 > pad.L:
@@ -246,6 +280,9 @@ func _volg(w: Wagen, gat: float, vq: float) -> float:
 func _mag(w: Wagen, kn: Dictionary, tot: float) -> bool:
 	for q in wagens:
 		if q == w: continue
+		if q.los:      # die houdt zich nergens aan: alleen afwachten als hij eraan komt
+			if q.vel.length() > 1.5 and (q.pos + q.vel * 1.5).distance_to(plek(kn.van)) < 9.0: return false
+			continue
 		var qk: Dictionary = q.pad if q.pad.knoop else q.plan[0]; var in_: bool = q.toegang and qk.van == kn.van
 		if not in_ and q.pad.knoop == false and q.pad.van == kn.van and q.s < q.M.L * 2.0 + .5:      # nog net niet weg van het knooppunt
 			if q.pad.d == kn.e and not kn.ring and q.s - q.basis - .9 < 0 and kn.d != (q.pad.d): return false
@@ -297,7 +334,8 @@ func _zet(w: Wagen, dt: float) -> void:
 	var m := w.midden(); var yaw := atan2(-w.fwd.x, -w.fwd.y); w.n.position = Vector3(m.x, 0, m.y); w.n.rotation.y = yaw
 	var dicht := w.af < 34.0
 	if dicht != w.hi:
-		w.hi = dicht; w.romp.mesh = Auto.romp(w.t, 0 if dicht else 1)
+		w.hi = dicht
+		if w.mats.is_empty(): w.romp.mesh = Auto.romp(w.t, 0 if dicht else 1)
 		for q in w.wiel: q.mesh = Auto.wiel(0 if dicht else 1)
 	if w.af > 70.0:      # ver weg: alleen het hoognodige
 		var hv := Wereld.hoogte(Vector3(m.x, 0, m.y)); w.y = lerpf(w.y, hv, 1 - exp(-dt * 6)); w.duik = 0; w.rol = 0; w.lijf.position.y = w.y; w.lijf.rotation = Vector3.ZERO
@@ -308,31 +346,46 @@ func _zet(w: Wagen, dt: float) -> void:
 	for i in 4:
 		var p := _wielpunt(w, i); var st := 0.0; var x: float = (-1.0 if i % 2 == 0 else 1.0) * (w.M.W - .115)
 		if i < 2 and absf(tn) > .0005: st = atan(tn / (1.0 - x * tn / kn))      # binnenste wiel stuurt verder in (Ackermann)
-		var ri := w.fwd.rotated(st); var af: float = (p - w.wp[i]).dot(ri); w.wp[i] = p; w.hoek[i] = fposmod(w.hoek[i] + af / Auto.R, TAU)
+		var ri := w.fwd.rotated(st); var af: float = w.om_w * Auto.R * dt if i < 2 and w.speler and w.spin > .3 else (p - w.wp[i]).dot(ri); w.wp[i] = p; w.hoek[i] = fposmod(w.hoek[i] + (af if not (w.los and w.hand and i > 1) else 0.0) / Auto.R, TAU)
 		var h: float = Wereld.hoogte(Vector3(p.x, 0, p.y))
 		if w.af < 40.0: h = maxf(h, .5 * (Wereld.hoogte(Vector3(p.x + ri.x * .10, 0, p.y + ri.y * .10)) + Wereld.hoogte(Vector3(p.x - ri.x * .10, 0, p.y - ri.y * .10))))
 		w.wy[i] = lerpf(w.wy[i], h, 1.0 - exp(-absf(af) * 22.0)); tot += w.wy[i]
 		w.wiel[i].transform = Transform3D(Basis(Vector3.UP, -st) * Basis(Vector3.RIGHT, -w.hoek[i]) * Basis(Vector3.UP, PI if x < 0 else 0.0), Vector3(x, w.wy[i] + Auto.R, w.M.voor if i < 2 else w.M.achter))
+		if w.zacht: var uw: Vector3 = w.wieluit[i]; w.wiel[i].transform = Transform3D(Basis(Vector3.FORWARD, clampf(-uw.x * 1.1, -.45, .45)) * Basis(Vector3.UP, clampf(uw.z * .5 * signf(x), -.4, .4)) * w.wiel[i].basis, w.wiel[i].position + Vector3(uw.x, 0, uw.z))
 	var g: float = tot * .25; var hel: float = atan(((w.wy[0] + w.wy[1]) - (w.wy[2] + w.wy[3])) * .5 / w.basis); var schuin: float = atan(((w.wy[1] + w.wy[3]) - (w.wy[0] + w.wy[2])) * .5 / 1.5)
 	(w.n.get_meta("schaduw") as Node3D).transform = Transform3D(Basis.from_euler(Vector3(hel, 0, schuin)), Vector3(0, g, 0))
+	if w.zacht:      # wiel kwijt: die hoek zakt op de grond
+		var zk := [0.0, 0.0, 0.0, 0.0]
+		for i in 4: zk[i] = .19 if w.wiel_weg[i] else 0.0
+		g -= (zk[0] + zk[1] + zk[2] + zk[3]) * .25; hel -= ((zk[0] + zk[1]) - (zk[2] + zk[3])) * .5 / w.basis; schuin -= ((zk[1] + zk[3]) - (zk[0] + zk[2])) * .5 / 1.5
 	var dd := minf(dt, .034); var zij := w.v * w.gier      # + = naar rechts draaien (x, z)
 	for k in 2:
-		var h := dd * .5; w.yv += ((g - w.y) * 130.0 - w.yv * 8.0) * h; w.y += w.yv * h; w.duik_v += ((hel + w.a * .0062 - w.duik) * 95.0 - w.duik_v * 6.5) * h; w.duik += w.duik_v * h; w.rol_v += ((schuin + zij * .0105 - w.rol) * 95.0 - w.rol_v * 7.0) * h; w.rol += w.rol_v * h
+		var h := dd * .5; w.yv += ((g - w.y) * 130.0 - w.yv * 8.0) * h; w.y += w.yv * h; w.duik_v += ((hel + clampf(w.a, -22, 12) * .0062 - w.duik) * 95.0 - w.duik_v * 6.5) * h; w.duik += w.duik_v * h; w.rol_v += ((schuin + zij * .0105 - w.rol) * 95.0 - w.rol_v * 7.0) * h; w.rol += w.rol_v * h
 	w.y = clampf(w.y, g - .06, g + .06); w.lijf.transform = Transform3D(Basis.from_euler(Vector3(w.duik, 0, w.rol)), Vector3(0, w.y, 0))
 	_licht(w)
+	if w.los:
+		w.band_g.volume_db = linear_to_db(maxf(.0005, pow(clampf(w.vel.length() / 16.0, 0, 1.3), 1.5) * (.4 + .4 * nat))); w.motor_g.volume_db = -60.0 if not w.speler else w.motor_g.volume_db; return
 	var sn := clampf(w.v / 13.0, 0, 1.2); w.band_g.volume_db = linear_to_db(maxf(.0005, pow(sn, 1.5) * (.55 + .45 * nat))); w.band_g.pitch_scale = .72 + .45 * sn; var toer := 1.0 + fmod(w.v, 4.6) / 4.6 * .75 if w.v > 1.0 else .8 + .2 * w.v; w.motor_g.pitch_scale = lerpf(w.motor_g.pitch_scale, .75 * toer, 1 - exp(-dt * 5)); w.motor_g.volume_db = linear_to_db(.10 + .16 * clampf(w.a, 0, 2.0) * .5 + .05 * sn)
 func _licht(w: Wagen) -> void:
 	## remlicht, knipperlicht, koplampen en opspattend water
-	w.rem.material_override = Auto.mat("remlicht" if w.a_doel < -.9 or w.v < .05 else "achterlicht_aan"); var aan := fmod(w.knip_t, .72) < .40; w.kl[0].visible = w.knip == -1 and aan; w.kl[1].visible = w.knip == 1 and aan; var av: float = wereld.avond; w.lamp.visible = av > .05 and w.af < 95.0; w.lamp.light_energy = av * 9.0; w.nevel.emitting = nat > .3 and w.v > 5.5 and w.af < 55.0; w.nevel.amount_ratio = clampf((w.v - 4.5) / 8.0, .1, 1.0)
+	if w.los: _licht_los(w); return
+	w.remn.material_override = Auto.mat("remlicht" if w.a_doel < -.9 or w.v < .05 else "achterlicht_aan"); var aan := fmod(w.knip_t, .72) < .40; w.kl[0].visible = w.knip == -1 and aan; w.kl[1].visible = w.knip == 1 and aan; var av: float = wereld.avond; w.lamp.visible = av > .05 and w.af < 95.0; w.lamp.light_energy = av * 9.0; w.nevel.emitting = nat > .3 and w.v > 5.5 and w.af < 55.0; w.nevel.amount_ratio = clampf((w.v - 4.5) / 8.0, .1, 1.0)
+func _licht_los(w: Wagen) -> void:
+	var av: float = wereld.avond; var aan := w.bestuurd or w.speler
+	if w.rood: w.remn.material_override = w.rood; w.rood.set_shader_parameter("gloed_e", (2.6 if w.rem > .1 else .3) if aan else 0.0)
+	else: w.remn.material_override = Auto.mat(("remlicht" if w.rem > .1 else "achterlicht_aan") if aan else "achterlicht")
+	if w.geschrokken: w.knip_t += .016
+	var kn := w.geschrokken and fmod(w.knip_t, .8) < .42; w.kl[0].visible = kn; w.kl[1].visible = kn; w.lamp.visible = av > .05 and aan and not (w.licht_kapot[0] and w.licht_kapot[1]) and w.af < 95; w.lamp.light_energy = av * (9.0 if not (w.licht_kapot[0] or w.licht_kapot[1]) else 4.0); w.nevel.emitting = nat > .3 and absf(w.v) > 5.5; w.nevel.amount_ratio = clampf((absf(w.v) - 4.5) / 14.0, .1, 1.0)
+	if w.mats.size() and not aan: w.mats[3].set_shader_parameter("gloed_e", 0.0)
 # ------------------------------------------------------------------ Jebbe en de auto's
 func _lokaal(w: Wagen, p: Vector2) -> Vector2: var u := p - w.midden(); return Vector2(u.dot(Vector2(-w.fwd.y, w.fwd.x)), -u.dot(w.fwd))
 func _raak(w: Wagen) -> void:
-	if w.v < 1.6 or jebbe.ligt() or not geraakt.is_valid(): return
+	if w.v < 1.6 or rijdt or jebbe.ligt() or not geraakt.is_valid(): return
 	var q := _lokaal(w, Vector2(jebbe.position.x, jebbe.position.z))
 	if absf(q.x) < w.M.W + .26 and q.y > -w.M.L - .34 and q.y < -w.M.L + 1.1: w.nood = 6.0; w.a = minf(w.a, -5.0); geraakt.call(w, Vector3(w.fwd.x, 0, w.fwd.y) * w.v, q.x)
 func duw(p: Vector3, r_: float) -> Vector3:
 	for w in dichtbij:
-		if p.y > w.M.h: continue
+		if p.y > w.M.h or w == rijdt: continue
 		var q := _lokaal(w, Vector2(p.x, p.z)); var X: float = w.M.W + r_; var Z: float = w.M.L + r_
 		if absf(q.x) >= X or absf(q.y) >= Z: continue
 		if X - absf(q.x) < Z - absf(q.y): q.x = X * (1.0 if q.x >= 0 else -1.0)
@@ -342,6 +395,7 @@ func duw(p: Vector3, r_: float) -> Vector3:
 func straal(a: Vector3, b: Vector3) -> float:
 	var f := 1.0
 	for w in dichtbij:
+		if w == rijdt: continue
 		var A := _lokaal(w, Vector2(a.x, a.z)); var B := _lokaal(w, Vector2(b.x, b.z)); var h = AABB(Vector3(-w.M.W - .15, -.2, -w.M.L - .15), Vector3(w.M.W * 2 + .3, w.M.h + .35, w.M.L * 2 + .3)).intersects_segment(Vector3(A.x, a.y, A.y), Vector3(B.x, b.y, B.y))
 		if h != null: f = minf(f, Vector3(A.x, a.y, A.y).distance_to(h) / maxf(.01, a.distance_to(b)))
 	return f

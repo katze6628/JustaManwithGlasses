@@ -27,6 +27,7 @@ func tik(p: Vector3, alles := false) -> void:
 			nodig[c + Vector2i(dx, dz)] = Vector2(dx * .5, dz).length()
 	for k in vakken.keys():
 		if absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2:
+			for b in vakken[k].d: autos.erase(b)
 			vakken[k].n.queue_free(); vakken.erase(k)
 			if rij.size() > 0: rij = rij.filter(func(q): return q[0] != k)
 	var ks = nodig.keys(); ks.sort_custom(func(a, b): return nodig[a] < nodig[b])
@@ -144,8 +145,19 @@ func _auto(v: Dictionary, p: Vector3, yaw: float, q: RandomNumberGenerator, soor
 		var i = _i(v.n, m, p, yaw, {"lak": Vector4(c.r, c.g, c.b, t)}, 26.0 if l == 0 else 210.0, 0.0 if l == 0 else 26.0)
 		if l == 0:
 			i.visibility_range_end_margin = 0
-	var L: float = [2.04, 2.26, 2.45][t]; var k = q.randi() % 8; var b = Basis(Vector3.UP, yaw); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, .47 if t < 2 else .42, -L - .035), yaw + PI, Vector2(.52, .11), false, 40.0); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, .58 if t < 2 else .62, L + .028), yaw, Vector2(.52, .11), false, 40.0)
-	var h = Vector3(.95, 0, L + .05) if absf(sin(yaw)) < .5 else Vector3(L + .05, 0, .95); _dicht(v, p - h, p + h + Vector3(0, 1.45 if t < 2 else 1.95, 0))
+	var L: float = [2.04, 2.26, 2.45][t]; var k = q.randi() % 8; var wp: Vector3 = v.n.position + p
+	if genomen.has(Vector2i(roundi(wp.x * 2), roundi(wp.z * 2))):      # deze is al weggereden
+		for i in 2: v.n.get_child(v.n.get_child_count() - 1).free()
+		return
+	var n0: int = v.n.get_child_count() - 2; var b = Basis(Vector3.UP, yaw); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, .47 if t < 2 else .42, -L - .035), yaw + PI, Vector2(.52, .11), false, 40.0); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, .58 if t < 2 else .62, L + .028), yaw, Vector2(.52, .11), false, 40.0)
+	var h = Vector3(.95, 0, L + .05) if absf(sin(yaw)) < .5 else Vector3(L + .05, 0, .95); _dicht(v, p - h, p + h + Vector3(0, 1.45 if t < 2 else 1.95, 0)); var nd = []
+	for i in range(n0, v.n.get_child_count()): nd.append(v.n.get_child(i))
+	autos[v.d[-1]] = {"p": wp, "yaw": yaw, "t": t, "c": c, "k": k, "nodes": nd, "v": v, "box": v.d[-1]}
+var genomen = {}; var autos = {}
+func geparkeerd(doos: AABB): return autos.get(doos)
+func haal_weg(rec: Dictionary) -> void:
+	genomen[Vector2i(roundi(rec.p.x * 2), roundi(rec.p.z * 2))] = 1; autos.erase(rec.box); rec.v.d.erase(rec.box)
+	for n in rec.nodes: if is_instance_valid(n): n.queue_free()
 static func _automesh(n: String, l: int) -> ArrayMesh: return Auto.heel(n, l)
 func _boompje(v: Dictionary, p: Vector3, q: RandomNumberGenerator, s := 1.0) -> void: var n = _z(v, "boom:%d" % (q.randi() % 3), p, q.randf() * TAU, {}, 0.0); n.scale = Vector3.ONE * s * q.randf_range(.88, 1.15); n.visibility_range_end = 260; _dicht(v, p - Vector3(.13, 0, .13), p + Vector3(.13, 3, .13))
 func _gras(v: Dictionary, q: RandomNumberGenerator, x0: float, x1: float, z0: float, z1: float, dicht := 9.0, y := .02, s := 1.0) -> void:

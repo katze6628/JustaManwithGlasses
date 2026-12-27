@@ -3,7 +3,8 @@ render_mode cull_disabled, diffuse_burley;
 #include "res://shaders/nl_tex.gdshaderinc"
 // Winterjas en muts. jas.rgb = kleur, jas.a: 0 regenjas, 1 gewatteerd, 2 wol
 instance uniform vec4 uitdr : instance_index(0) = vec4(0.); instance uniform vec4 jas : instance_index(1) = vec4(.1,.12,.15,0.);
-uniform float muts = 0.;
+uniform float muts = 0.; uniform vec4 vlek[8];
+#include "res://shaders/nl_vlek.gdshaderinc"
 varying vec3 rp; varying flat vec4 jk;
 void vertex(){ rp=CUSTOM0.xyz; jk=jas; }
 vec3 bobbel(vec3 P, vec3 n, float h){ vec3 dx=dFdx(P), dy=dFdy(P); vec3 r1=cross(dy,n), r2=cross(n,dx); float d=dot(dx,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-g); }
@@ -21,5 +22,5 @@ void fragment(){
 	}
 	vec3 up=(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz; float nat=nl_nat*smoothstep(-.1,.7,dot(NORMAL,up)); float wax=1.-step(.5,muts)-step(1.5,jk.a)*(1.-step(.5,muts));
 	k*=mix(1.,mix(.62,.85,wax),nat); r=mix(r,mix(.7,.22,wax),nat); vec2 g=rp.xy*150.+rp.z*120.; vec2 id=floor(g); float dr=nat*wax*dichtbij*step(.6,h1(id))*smoothstep(.35,.1,length(fract(g)-.5)); h+=dr*.0009; r=mix(r,.08,dr);
-	vec3 n=NORMAL; if(!FRONT_FACING) n=n; NORMAL=bobbel(VERTEX,n,h); ALBEDO=k; ROUGHNESS=r; SPECULAR=.4;
+	vec3 n=NORMAL; if(!FRONT_FACING) n=n; NORMAL=bobbel(VERTEX,n,h); ALBEDO=k; ROUGHNESS=r; SPECULAR=.4; letsel_stof(rp,ALBEDO,ROUGHNESS);
 }

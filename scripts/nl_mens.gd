@@ -30,6 +30,7 @@ func maak(n: String, jas: Color, soort: float, broek: Color) -> void:
 		if F.PARENT[i] >= 0: skel.set_bone_parent(i, F.PARENT[i])
 		var o: Vector3 = J[i] - (J[F.PARENT[i]] if F.PARENT[i] >= 0 else Vector3.ZERO); skel.set_bone_rest(i, Transform3D(Basis(), o)); skel.set_bone_pose_position(i, o); B.append(Basis())
 	for i in 12: skel.add_bone(F.BONES[17 + i]); skel.set_bone_rest(17 + i, Transform3D(Basis(), J[F.HULP[i]])); skel.set_bone_pose_position(17 + i, J[F.HULP[i]]); HB.append(Basis())
+	for i in 2: skel.add_bone(["breukL", "breukR"][i]); skel.set_bone_rest(29 + i, Transform3D(Basis(), J[12 + i * 3])); skel.set_bone_pose_position(29 + i, J[12 + i * 3])
 	for q in [[5, 6, -1], [6, 7, -1], [8, 9, -1], [9, 10, -1], [11, 12, 1], [12, 13, 1], [14, 15, 1], [15, 16, 1]]:
 		var d: Vector3 = (J[q[1]] - J[q[0]]).normalized(); F0[q[0]] = _frame(d, d.cross(Vector3(0, 0, q[2])).normalized()).transposed()
 	mi = _deel(mesh, mesh.get_meta("delen"), mesh); ver_ = _deel(mesh.get_meta("ver"), mesh.get_meta("delen_ver"), mesh); ver_.visible = false
@@ -75,6 +76,8 @@ func klaar() -> void:
 	## alles naar het skelet schrijven
 	for i in 17:
 		if i in [0, 1, 2, 5, 8, 11, 14]: pass
+		elif i in [13, 16] and breuk[(i - 13) / 3] != Vector3.ZERO:      # gebroken scheenbeen: eerst tot de breuk, dan verder in een andere richting
+			var bk := (i - 13) / 3; var d_: Vector3 = J[i] - J[i - 1]; loc[i] = loc[i - 1] + B[i - 1] * d_ * BREUKPLEK + Bb[bk] * d_ * (1.0 - BREUKPLEK)
 		else: loc[i] = loc[F.PARENT[i]] + B[F.PARENT[i]] * (J[i] - J[F.PARENT[i]])
 		var pb: Basis = B[F.PARENT[i]] if F.PARENT[i] >= 0 else Basis(); skel.set_bone_pose_rotation(i, (pb.transposed() * B[i]).get_rotation_quaternion())
 	skel.set_bone_pose_position(0, heup)
@@ -82,6 +85,80 @@ func klaar() -> void:
 		var a := 5 + s * 3; var o := s * 4; var d0 := (J[a + 1] - J[a]).normalized(); var d := (B[2].transposed() * (B[a] * d0)).normalized(); var arc := Quaternion(d0, d) if d0.dot(d) > -.999 else Quaternion.IDENTITY; var qa := B[a].get_rotation_quaternion(); var qf := B[a + 1].get_rotation_quaternion(); var qs := (B[2].get_rotation_quaternion() * arc).normalized()
 		HB[o] = Basis(qs); HB[o + 1] = Basis(qs.slerp(qa, .5)); HB[o + 2] = Basis(qa.slerp(qf, .5)); HB[o + 3] = Basis(qf.slerp(B[a + 2].get_rotation_quaternion(), .75)); var t := 11 + s * 3; HB[8 + s] = Basis(B[t].get_rotation_quaternion().slerp(B[t + 1].get_rotation_quaternion(), .5)); HB[10 + s] = Basis(B[0].get_rotation_quaternion().slerp(B[t].get_rotation_quaternion(), .5))
 	for i in 12: skel.set_bone_pose_position(17 + i, loc[F.HULP[i]]); skel.set_bone_pose_rotation(17 + i, HB[i].get_rotation_quaternion())
+	_breuken()
+const BREUKPLEK := .43
+var breuk := [Vector3.ZERO, Vector3.ZERO]; var Bb: Array[Basis] = [Basis(), Basis()]; var eigen := {}
+func _breuken() -> void:
+	for k in 2:
+		var i := 12 + k * 3; var d: Vector3 = J[i + 1] - J[i]; var r: Basis = B[i]
+		if breuk[k] != Vector3.ZERO: r = Bb[k]
+		skel.set_bone_pose_position(29 + k, loc[i] + B[i] * d * BREUKPLEK - r * d * BREUKPLEK); skel.set_bone_pose_rotation(29 + k, r.get_rotation_quaternion())
+func breukpunt(k: int) -> Vector3: var i := 12 + k * 3; return (loc[i] + B[i] * (J[i + 1] - J[i]) * BREUKPLEK) * maat
+func eigen_huid() -> void:
+	## eigen kopie van huid en kleding, zodat letsel alleen op dit lijf zit
+	if eigen.size(): return
+	eigen = {"huid": [], "stof": []}
+	for m in [mi, ver_]:
+		for i in m.mesh.get_surface_count():
+			var q = m.get_surface_override_material(i)
+			if not q is ShaderMaterial: continue
+			var pad: String = q.shader.resource_path.get_file()
+			if pad in ["huid.gdshader", "nl_jas.gdshader", "nl_broek.gdshader"]:
+				q = q.duplicate(); m.set_surface_override_material(i, q); eigen["huid" if pad == "huid.gdshader" else "stof"].append(q)
+				if pad == "huid.gdshader": q.set_shader_parameter("aan", 1.0)
+func huidletsel(wond: Array, mate: Array) -> void:
+	var a := PackedVector4Array(wond); var b := PackedVector4Array(mate); a.resize(16); b.resize(16)
+	for m in eigen.huid: m.set_shader_parameter("wond", a); m.set_shader_parameter("mate", b)
+func vlekken(v: Array) -> void:
+	var a := PackedVector4Array(v); a.resize(8)
+	for m in eigen.stof: m.set_shader_parameter("vlek", a)
+# ------------------------------------------------------------------ slap lichaam: vijftien punten met vaste afstanden
+# 0 heup, 1 hals, 2 hoofd, 3-5 en 6-8 armen, 9-11 en 12-14 benen
+const SRC := [0, 3, -1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]; const DIK := [.115, .10, .10, .06, .05, .045, .06, .05, .045, .10, .065, .055, .10, .065, .055]
+var P: Array[Vector3] = []; var Q: Array[Vector3] = []; var links := []
+func _rest(i: int) -> Vector3: return Vector3(0, 1.70, -.01) if i == 2 else J[SRC[i]]
+func slap(t: Transform3D, snelheid: Callable) -> void:
+	## van houding naar slap lichaam, met behoud van vorm en snelheid per punt. t = plek van deze node in de wereld
+	P.resize(15); Q.resize(15); links.clear()
+	for i in 15: P[i] = t * ((loc[4] + B[4] * Vector3(0, .165, -.01) if i == 2 else loc[SRC[i]]) * maat); Q[i] = P[i] - snelheid.call(P[i]) / 120.0
+	for a in [[0, 1], [0, 3], [0, 6], [1, 3], [1, 6], [3, 6], [0, 9], [0, 12], [9, 12], [1, 9], [1, 12], [3, 9], [6, 12], [3, 12], [6, 9], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [9, 10], [10, 11], [12, 13], [13, 14]]: links.append([a[0], a[1], _rest(a[0]).distance_to(_rest(a[1])) * maat])
+func breek_been(k: int, hoek: float) -> void:
+	breuk[k] = Vector3(hoek, 0, 0); var l := (J[13 + k * 3] - J[12 + k * 3]).length() * maat; var a := l * BREUKPLEK; var b := l - a
+	for q in links: if q[0] == 10 + k * 3 and q[1] == 11 + k * 3: q[2] = sqrt(a * a + b * b + 2 * a * b * cos(hoek))
+func uit_punten() -> Vector3:
+	## botten uit de punten; geeft terug waar deze node hoort te staan
+	var o := Vector3(P[0].x, 0, P[0].z); var p: Array[Vector3] = []; p.resize(15)
+	for i in 15: p[i] = (P[i] - o) / maat
+	heup = p[0]; var up := (p[1] - p[0]).normalized(); var hb := _vlak(p[12] - p[9], up); var cb := _vlak(p[6] - p[3], up); B[0] = hb; B[2] = cb; B[1] = Basis(hb.get_rotation_quaternion().slerp(cb.get_rotation_quaternion(), .5)); var hu := (p[2] - p[1]).normalized(); var hx := (cb.x - hu * cb.x.dot(hu)).normalized(); B[4] = Basis(hx, hu, hx.cross(hu)); B[3] = Basis(cb.get_rotation_quaternion().slerp(B[4].get_rotation_quaternion(), .5))
+	loc[0] = heup; loc[1] = heup + B[0] * (J[1] - J[0]); loc[2] = loc[1] + B[1] * (J[2] - J[1]); loc[5] = p[3]; loc[8] = p[6]; loc[11] = p[9]; loc[14] = p[12]
+	for q in [[5, 3, 1.0, cb], [8, 6, 1.0, cb], [11, 9, -1.0, hb], [14, 12, -1.0, hb]]:
+		var i: int = q[0]; var a: Vector3 = p[q[1]]; var m: Vector3 = p[q[1] + 1]; var e: Vector3 = p[q[1] + 2]; var u := (m - a).normalized(); var f := (e - m).normalized(); var h: Vector3 = u.cross(f) + q[3].x * q[2] * .12; var h1 := (h - u * h.dot(u)).normalized(); var h2 := (h - f * h.dot(f)).normalized(); B[i] = _frame(u, h1) * F0[i]
+		if i > 10 and breuk[(i - 11) / 3] != Vector3.ZERO:      # been met een extra knik
+			var k: int = (i - 11) / 3; var l := (J[i + 2] - J[i + 1]).length(); var A := l * BREUKPLEK; var C := l - A; var L := clampf((e - m).length(), .05, l * .999); var ca := clampf((A * A + L * L - C * C) / (2 * A * L), -1, 1); var zij: Vector3 = (q[3].x * (1.0 if k == 1 else -1.0) + h2 * .3).normalized(); zij = (zij - f * zij.dot(f)).normalized(); var bp: Vector3 = m + f * A * ca + zij * A * sqrt(1 - ca * ca); var f1: Vector3 = (bp - m).normalized(); var f2: Vector3 = (e - bp).normalized(); B[i + 1] = _frame(f1, (h2 - f1 * h2.dot(f1)).normalized()) * F0[i + 1]; Bb[k] = _frame(f2, (h2 - f2 * h2.dot(f2)).normalized()) * F0[i + 1]; B[i + 2] = Bb[k] * Basis(Vector3.RIGHT, -.5)
+		else: B[i + 1] = _frame(f, h2) * F0[i + 1]; B[i + 2] = B[i + 1] * (Basis(Vector3.RIGHT, -.5) if i > 10 else Basis())
+	klaar(); return o
+static func _vlak(r: Vector3, up: Vector3) -> Basis: var x := (r - up * r.dot(up)).normalized(); return Basis(x, up, x.cross(up))
+func stap(raak: Callable, demp: float) -> void:
+	## een honderdtwintigste seconde. raak(i, punt, straal, snelheid) -> nieuw punt
+	for i in 15:
+		var v := ((P[i] - Q[i]) * demp).limit_length(.27); Q[i] = P[i]; P[i] += v + Vector3(0, -9.81 / 14400.0, 0)
+	for it in 6:
+		for l in links:
+			var d := P[l[1]] - P[l[0]]; var L := d.length()
+			if L > .0001:
+				d *= (L - l[2]) / L * .5; P[l[0]] += d; P[l[1]] -= d
+		_min(2, 3, .24); _min(2, 6, .24); _min(2, 0, .60); _min(3, 5, .22); _min(6, 8, .22); _min(9, 11, .36); _min(12, 14, .36); _min(10, 13, .14); _min(11, 14, .12); _min(1, 10, .34); _min(1, 13, .34); _min(4, 0, .22); _min(7, 0, .22); _min(5, 1, .17); _min(8, 1, .17)
+		if it == 1:
+			var hp := (P[12] - P[9]).normalized(); var sc := (P[6] - P[3]).normalized(); _scharnier(9, hp, -1.0); _scharnier(12, hp, -1.0); _scharnier(3, sc, 1.0); _scharnier(6, sc, 1.0)
+		if it == 3 or it == 5:
+			for i in 15: P[i] = raak.call(i, P[i], DIK[i] * maat, it)
+func _min(a: int, b: int, L: float) -> void:
+	var d := P[b] - P[a]; var l := d.length()
+	if l < L * maat and l > .0001: d *= (L * maat - l) / l * .5; P[a] -= d; P[b] += d; Q[a] -= d * .85; Q[b] += d * .85
+func _scharnier(s: int, rechts: Vector3, zin: float) -> void:
+	var a := P[s + 1] - P[s]; var b := P[s + 2] - P[s + 1]; var h := a.cross(b).dot(rechts) * zin
+	if h >= 0: return
+	var naar := rechts.cross(a).normalized() * -zin * minf(-h * 1.2, .015); P[s + 1] += naar; Q[s + 1] += naar; P[s + 2] -= naar * .6; Q[s + 2] -= naar * .6
 func ogen(dt: float) -> void:
 	knip -= dt
 	if knip < .15 and dichtbij: mi.set_instance_shader_parameter("uitdr", Vector4(1, 1, 0, 0) * clampf(1.0 - absf(knip) / .08, 0, 1))

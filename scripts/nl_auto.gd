@@ -4,6 +4,9 @@ const Bw := preload("res://scripts/nl_bouw.gd")
 const NAAM := ["hatch", "station", "bus"]
 ## L = halve lengte, W = halve breedte, voor/achter = plek van de assen (voorkant is -Z), h = hoogte
 const MAAT := [{"L": 2.04, "W": .86, "voor": -1.28, "achter": 1.27, "h": 1.47}, {"L": 2.26, "W": .88, "voor": -1.36, "achter": 1.36, "h": 1.47}, {"L": 2.45, "W": .94, "voor": -1.50, "achter": 1.48, "h": 1.95}]
+const PROF := [[Vector2(-2.02, .24),Vector2(-2.07, .42),Vector2(-2.03, .62),Vector2(-1.90, .76),Vector2(-1.45, .89),Vector2(-.98, .97),Vector2(-.62, 1.18),Vector2(-.22, 1.41),Vector2(.10, 1.475),Vector2(.60, 1.485),Vector2(1.15, 1.43),Vector2(1.45, 1.36),Vector2(1.70, 1.12),Vector2(1.93, .93),Vector2(2.02, .80),Vector2(2.05, .50),Vector2(1.98, .26)],
+	[Vector2(-2.18, .24),Vector2(-2.23, .42),Vector2(-2.19, .60),Vector2(-2.05, .73),Vector2(-1.55, .86),Vector2(-1.02, .95),Vector2(-.62, 1.17),Vector2(-.20, 1.40),Vector2(.12, 1.465),Vector2(.90, 1.475),Vector2(1.65, 1.43),Vector2(1.92, 1.37),Vector2(2.12, 1.08),Vector2(2.22, .92),Vector2(2.25, .50),Vector2(2.18, .27)],
+	[Vector2(-2.38, .26),Vector2(-2.45, .45),Vector2(-2.42, .72),Vector2(-2.30, .92),Vector2(-1.95, 1.08),Vector2(-1.72, 1.16),Vector2(-1.25, 1.62),Vector2(-1.0, 1.84),Vector2(-.70, 1.93),Vector2(0, 1.95),Vector2(2.20, 1.93),Vector2(2.38, 1.88),Vector2(2.44, 1.60),Vector2(2.46, .50),Vector2(2.40, .28)]]      # zijaanzicht (z, y), van de voorbumper over het dak naar achter
 const R := .315      # wielstraal
 static var _c = {}
 static func mat(n: String) -> Material:

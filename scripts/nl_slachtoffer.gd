@@ -1,0 +1,184 @@
+extends Node3D
+## Iemand die is aangereden. Het lichaam is slap en wordt door de vorm van de auto geraakt: bumper tegen het been, heup op de motorkap,
+## hoofd tegen de voorruit, daarna de straat. Het letsel volgt uit de snelheid waarmee elk lichaamsdeel iets raakt.
+## Kansen naar o.a. Otte & Haasper 2007 (scheenbeen/kuitbeen door bumpers) en AAA Foundation 2011 (ernstig letsel per snelheid).
+const Botsen := preload("res://scripts/nl_botsen.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd")
+const NAAM := {"anja": "Anja", "sanne": "Sanne", "truus": "Truus", "naomi": "Naomi", "mei": "Mei", "henk": "Henk", "mehmet": "Mehmet", "daan": "Daan"}
+const LEEFTIJD := {"anja": 52, "sanne": 26, "truus": 78, "naomi": 31, "mei": 38, "henk": 74, "mehmet": 49, "daan": 21}
+var mens; var V; var sfx; var t := 0.0; var rest := 0.0; var acc := 0.0; var broos := 1.0; var letsel := {}; var iss := 0; var bewust := 1.0; var dood := false; var adem := true; var man := false; var auto_v := 0.0; var piek := {}; var wond := []; var mate := []; var vlek := []; var hulp := false; var gebeld := 0.0; var laatst := 0.0; var plas: MeshInstance3D; var plas_r := 0.0; var plas_doel := 0.0; var bot: Array = []; var kreun := 1.0; var klaar_ := false; var kracht := randf(); var naam := ""; var af := 99.0; var p := Vector2.ZERO; var nr := 0; var stem := 1.0; var meegenomen := false; var op_afstand := false
+func maak(m, van: Transform3D, snelheid: Callable, verkeer, geluid) -> void:
+	mens = m; V = verkeer; sfx = geluid; naam = m.naam; broos = {"truus": .70, "henk": .74, "mehmet": .92, "anja": .92}.get(naam, 1.0); man = naam in ["henk", "mehmet", "daan"]; stem = 1.0 if man else 1.45
+	if m.get_parent(): m.get_parent().remove_child(m)
+	add_child(m); m.position = Vector3.ZERO; m.rotation = Vector3.ZERO; m.afstand(1.0); m.greep(false); m.eigen_huid(); m.slap(van, snelheid); p = Vector2(m.P[0].x, m.P[0].z); position = m.uit_punten()
+func tik(dt: float, jp: Vector3) -> void:
+	t += dt; af = Vector2(jp.x, jp.z).distance_to(p); laatst += dt
+	if op_afstand: return
+	if rest < 1.2:
+		acc += minf(dt, .05); var n := 0
+		while acc > 1.0 / 120.0 and n < 6: acc -= 1.0 / 120.0; n += 1; mens.stap(_raak, .9985 if laatst < .8 else .992)
+		var snel := 0.0
+		for i in 15: snel = maxf(snel, mens.P[i].distance_to(mens.Q[i]) * 120.0)
+		rest = rest + dt if snel < .32 and t > 1.0 else 0.0; position = mens.uit_punten(); p = Vector2(mens.P[0].x, mens.P[0].z)
+	else:      # stil: alleen nog ademen, en wie bij is beweegt
+		if not klaar_: _eindoordeel()
+		if not dood and af < 60.0:
+			var a := sin(t * (2.6 if bewust > .5 else 1.7)); mens.P[1].y += (a - sin((t - dt) * (2.6 if bewust > .5 else 1.7))) * .010
+			if bewust > .5:
+				var w := sin(t * .9) * .5 + .5; for i in [5, 8]: mens.P[i] = mens.P[i].lerp(_pijnplek() + Vector3(0, .07, 0), dt * .9 * w)
+				mens.P[2] += Vector3(sin(t * 1.3), 0, cos(t * .8)) * dt * .03; for l in mens.links: _houd(l)
+				kreun -= dt
+				if kreun < 0: kreun = randf_range(2.2, 6.5); if af < 35.0: sfx.speel("pers%d" % (randi() % 3) if randf() < .7 else "gil%d" % (randi() % 2), mens.P[2], -12 if randf() < .8 else -6, stem)
+			position = mens.uit_punten()
+		if bewust > .5: mens.ogen(dt)
+		else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, 0) if dood else Vector4(1, 1, 0, 0))
+	if plas_doel > 0 and rest > .2:
+		plas_r = move_toward(plas_r, plas_doel, dt * .012)
+		if not plas: _maak_plas()
+		plas.position = Vector3(mens.P[2].x, _grond(mens.P[2]) + .008, mens.P[2].z) - position; (plas.material_override as ShaderMaterial).set_shader_parameter("R", plas_r)
+	for b in bot: if is_instance_valid(b[0]): b[0].transform = Transform3D(mens.B[12 + b[1] * 3], mens.breukpunt(b[1]) + mens.B[12 + b[1] * 3] * Vector3(0, -.03, -.035))
+func _houd(l: Array) -> void:
+	var d: Vector3 = mens.P[l[1]] - mens.P[l[0]]; var L := d.length(); if L > .0001: d *= (L - l[2]) / L * .5; mens.P[l[0]] += d; mens.P[l[1]] -= d
+func _grond(q: Vector3) -> float: return Wereld.hoogte(Vector3(q.x, 0, q.z))
+func _raak(i: int, q: Vector3, r: float, _it: int) -> Vector3:
+	var vq: Vector3 = (q - mens.Q[i]) * 120.0
+	for w in V.wagens:
+		if absf(w.f.x - q.x) > 6.0 or absf(w.f.y - q.z) > 6.0: continue
+		var c := Botsen.punt(w, q, r)
+		if c.is_empty(): continue
+		var m2: Vector2 = Botsen._snel(w, Vector2(q.x, q.z)) if w.los else w.fwd * w.v; var va := Vector3(m2.x, 0, m2.y); var rel := vq - va; var vn: float = -rel.dot(c.n); var diep: float = minf(c.d, .16); q += c.n * diep; var tv: Vector3 = rel - c.n * rel.dot(c.n)
+		mens.Q[i] = q - (va + tv * .90 + c.n * maxf(0.0, vn * .06)) / 120.0
+		if vn > 2.0: _klap(i, vn, c.vlak, w, c.l)
+	var g := _grond(q)
+	if q.y < g + r:
+		var vn := -vq.y; q.y = g + r; var gl := Vector3(vq.x, 0, vq.z); var wr := minf(1.0, 9.81 * .66 / 120.0 / maxf(gl.length(), .001) * 2.2); mens.Q[i] = Vector3(q.x, q.y, q.z) - (gl * (1.0 - wr) + Vector3(0, maxf(0, vn * .12), 0)) / 120.0
+		if vn > 1.8: _klap(i, vn, "straat", null, Vector3.ZERO)
+		if gl.length() > 3.0: _schaaf(i, gl.length())
+	var s: Vector3 = V.wereld.duw_stil(q, r * .8)
+	if s != q:
+		var n := (s - q).normalized(); var vn := -vq.dot(n); q = s; mens.Q[i] = q - (vq - n * vq.dot(n)) * .7 / 120.0
+		if vn > 2.5: _klap(i, vn, "muur", null, Vector3.ZERO)
+	return q
+# ------------------------------------------------------------------ van klap naar letsel
+static func _kans(v: float, a: float, b: float) -> float: return smoothstep(a, b, v)
+func _klap(i: int, v: float, vlak: String, w, l: Vector3) -> void:
+	var k := "%d%s" % [i, vlak]
+	if v <= piek.get(k, 0.0) + .6: return
+	var eerst: bool = not piek.has(k); piek[k] = v; laatst = 0.0; var u := v / broos; var kant := 0 if (i in [3, 4, 5, 9, 10, 11]) else 1; var zijde := ["links", "rechts"][kant] as String
+	if eerst and v > 3.0 and sfx: sfx.speel("dreun%d" % (randi() % 3), mens.P[i], clampf(-14 + v * 1.3, -12, 1), .9); if w and v > 4.0: sfx.speel("blik", mens.P[i], clampf(-16 + v * 1.4, -14, 2))
+	match i:
+		10, 11, 13, 14:
+			if vlak in ["bumper", "kaprand"] and randf() < _kans(u, 5.5, 12.5): _breek(kant, u > 10.5 and randf() < _kans(u, 9.5, 17.0), v)
+			elif u > 6.5 and vlak != "straat": _zet("knie" + str(kant), 2, "Knie " + zijde, "banden gescheurd, instabiel", vlak, v)
+			elif vlak == "straat" and u > 6.5: _zet("enkel" + str(kant), 2, "Enkel " + zijde, "gebroken bij het neerkomen", vlak, v)
+		0, 9, 12:
+			if randf() < _kans(u, 7.0, 14.0): _zet("bekken", 3 if u < 11 else 4, "Bekken", "ringbreuk%s" % (", inwendige bloeding" if u > 11 else ""), vlak, v)
+			elif u > 9.0 and i != 0: _zet("dij" + str(kant), 3, "Dijbeen " + zijde, "gebroken schacht", vlak, v)
+			elif u > 3.5: _zet("heup", 1, "Heup", "diepe bloeduitstorting", vlak, v)
+		1, 3, 6:
+			if u > 8.5 and i == 1: _zet("borst", 4 if u > 12 else 3, "Borstkas", "ribben gebroken, %s" % ("klaplong en gekneusde long" if u > 11 else "gekneusde long"), vlak, v); _zet("nek", 3 if u > 13 else 1, "Nek", "wervel gebroken" if u > 13 else "verrekt", vlak, v)
+			elif u > 5.5 and i == 1: _zet("borst", 2, "Borstkas", "twee tot drie ribben gebroken", vlak, v)
+			elif u > 4.2 and i != 1: _zet("sleutel" + str(kant), 2, "Sleutelbeen " + zijde, "gebroken", vlak, v)
+		5, 8, 4, 7:
+			if u > 5.0: _zet("pols" + str(kant), 2, "Pols " + zijde, "gebroken, opgevangen met de hand" if vlak == "straat" else "gebroken", vlak, v)
+		2:
+			if vlak in ["voorruit", "kaprand", "motorkap", "dak"] and v > 3.5 and w:
+				if vlak == "voorruit": V.botsen.ster(w, l, clampf(.16 + v * .035, .2, .65)); if sfx: sfx.speel("ruit", mens.P[2], clampf(-10 + v, -8, 2))
+				else: V.botsen.deuk(w, l, Vector3(0, -.03 - v * .004, .02), .24)
+				V.botsen.verf(w)
+			_hoofd(u, vlak, v)
+	if w and i in [0, 9, 12, 1, 3, 6] and v > 4.0 and vlak in ["motorkap", "kaprand", "voorruit"]:
+		V.botsen.deuk(w, l, Vector3(0, -.02 - v * .005, .012), .34); if vlak == "voorruit": V.botsen.ster(w, l, .45)
+		V.botsen.verf(w)
+	if w and i in [10, 11, 13, 14] and v > 6.0 and vlak == "bumper": V.botsen.deuk(w, l, Vector3(0, 0, .012 + v * .0025), .22); if absf(l.x) > w.M.W * .55 and v > 7: w.licht_kapot[0 if l.x < 0 else 1] = true
+func _hoofd(u: float, vlak: String, v: float) -> void:
+	var b: Vector3 = mens.J[4]; var zij := signf(randf() - .5); var pl := Vector3(zij * .052, 1.665, -.062)
+	if u > 3.2:
+		_wond(pl, .020 + minf(v, 14) * .0012, 1.0, clampf((u - 3.0) * .22, .2, 1.3), clampf(u * .12, .3, 1.5)); plas_doel = maxf(plas_doel, clampf((u - 3.5) * .045, 0, .34))
+	if u > 12.5 and randf() < _kans(u, 11.5, 17.0): _zet("hoofd", 5, "Hoofd", "schedelbasisbreuk, zware hersenbloeding", vlak, v)
+	elif u > 8.0: _zet("hoofd", 4, "Hoofd", "schedelbreuk met bloeding onder het schedeldak", vlak, v)
+	elif u > 5.5: _zet("hoofd", 3, "Hoofd", "hersenkneuzing, bewusteloos geraakt", vlak, v)
+	elif u > 3.4: _zet("hoofd", 2, "Hoofd", "zware hersenschudding, gapende hoofdwond", vlak, v)
+	if b == Vector3.ZERO: return
+func _breek(k: int, open: bool, v: float) -> void:
+	var n := "been%d" % k
+	if letsel.has(n): return
+	_zet(n, 3 if open else 2, "Onderbeen " + (["links", "rechts"][k] as String), ("open breuk van scheenbeen en kuitbeen, bot door de huid" if open else "scheenbeen en kuitbeen gebroken, met wigvormig stuk"), "bumper", v); mens.breek_been(k, randf_range(.75, 1.25) if open else randf_range(.35, .65)); var j: PackedVector3Array = mens.J; var pl: Vector3 = j[12 + k * 3].lerp(j[13 + k * 3], .43)
+	_vlek(Vector4(pl.x, pl.y, pl.z - .02, .115 if open else .045)); if sfx: sfx.speel("knap%d" % (randi() % 2), mens.P[10 + k * 3], 0)
+	if open:
+		var x := MeshInstance3D.new(); x.mesh = _botmesh(); mens.skel.add_child(x) if false else add_child(x); bot.append([x, k])
+static var _bm: ArrayMesh
+static func _botmesh() -> ArrayMesh:
+	if not _bm:
+		var b = Bw.Bouw.new(); b.rond("creme", Vector3(0, .07, .012), Vector3(0, -.006, -.030), .0125, .0115, 9, false); b.rond("rood", Vector3(0, .01, -.021), Vector3(0, -.004, -.029), .0085, .0085, 8)
+		for q in [[-.006, -.030, .004], [.007, -.022, .003], [.001, -.036, .004]]: b.rond("creme", Vector3(q[0], .004, -.026), Vector3(q[0] * 1.2, q[1] * .7, -.040), q[2], .0008, 5)
+		_bm = b.klaar()
+	return _bm
+func _zet(n: String, ais: int, deel: String, wat: String, vlak: String, v: float) -> void:
+	if letsel.has(n) and letsel[n].ais >= ais: return
+	var door: String = {"bumper": "bumper", "kaprand": "rand van de motorkap", "motorkap": "motorkap", "voorruit": "voorruit", "dak": "dak", "straat": "klap op de straat", "muur": "muur of paal", "zij": "zijkant van de auto", "achterkant": "achterkant van de auto"}.get(vlak, vlak); letsel[n] = {"ais": ais, "deel": deel, "wat": wat, "door": door, "v": v}; _iss()
+	if ais >= 3 and n.begins_with("hoofd"): bewust = 0.0
+func _iss() -> void:
+	## Injury Severity Score: de drie zwaarst getroffen gebieden, gekwadrateerd en opgeteld
+	var g := {}; for k in letsel: var r := "hoofd" if k in ["hoofd", "nek"] else ("borst" if k == "borst" else ("been" if k.begins_with("been") or k.begins_with("dij") or k.begins_with("knie") or k.begins_with("enkel") or k in ["bekken", "heup"] else "arm")); g[r] = maxi(g.get(r, 0), letsel[k].ais)
+	var l: Array = g.values(); l.sort(); l.reverse(); iss = 0
+	for i in mini(3, l.size()): iss += l[i] * l[i]
+func _schaaf(i: int, v: float) -> void:
+	if vlek.size() >= 8 or randf() > .02 * v: return
+	var j: PackedVector3Array = mens.J; var q: Vector3 = [j[0] + Vector3(.13, .02, 0), j[2] + Vector3(0, .1, .11), Vector3.ZERO, j[5], j[6], j[7], j[8], j[9], j[10], j[11] + Vector3(-.06, -.05, 0), j[12] + Vector3(0, 0, -.05), j[13], j[14] + Vector3(.06, -.05, 0), j[15] + Vector3(0, 0, -.05), j[16]][i]
+	if i == 2: _wond(Vector3(.045 if randf() < .5 else -.045, 1.60, -.070), .024, .7, .25, .35); return
+	_vlek(Vector4(q.x, q.y, q.z, -.075)); if not letsel.has("schaaf"): _zet("schaaf", 1, "Huid", "schaafwonden, straatvuil in de huid", "straat", v)
+func _vlek(q: Vector4) -> void:
+	for o in vlek: if Vector3(o.x, o.y, o.z).distance_to(Vector3(q.x, q.y, q.z)) < .05: return
+	if vlek.size() < 8: vlek.append(q); mens.vlekken(vlek)
+func _wond(pl: Vector3, r: float, bl: float, sn: float, bd: float) -> void:
+	for i in wond.size(): if Vector3(wond[i].x, wond[i].y, wond[i].z).distance_to(pl) < .03: mate[i] = Vector4(maxf(mate[i].x, bl), maxf(mate[i].y, sn), maxf(mate[i].z, bd), .10); mens.huidletsel(wond, mate); return
+	if wond.size() < 8: wond.append(Vector4(pl.x, pl.y, pl.z, r)); mate.append(Vector4(bl, sn, bd, .10)); mens.huidletsel(wond, mate)
+func _pijnplek() -> Vector3:
+	for k in 2: if letsel.has("been%d" % k): return mens.P[10 + k * 3].lerp(mens.P[9 + k * 3], .35)
+	return mens.P[0].lerp(mens.P[1], .3) if letsel.has("borst") or letsel.has("bekken") else mens.P[1]
+func _eindoordeel() -> void:
+	klaar_ = true; if letsel.is_empty(): _zet("blauw", 1, "Lichaam", "blauwe plekken en schrik", "straat", 2.0)
+	var h: int = letsel.get("hoofd", {"ais": 0}).ais; var kd := clampf(1.0 / (1.0 + exp(-(iss - 38.0 + (8.0 if broos < .8 else 0.0)) / 7.0)), 0, .97); dood = kracht < kd and iss >= 16; adem = not dood
+	if dood: bewust = 0.0
+	elif h >= 3: bewust = 0.0
+	if h == 2: bewust = 1.0
+func rapport() -> String:
+	var u := "%s, %d jaar\n" % [NAAM.get(naam, naam), LEEFTIJD.get(naam, 40)]; u += ("Geen ademhaling, geen pols" if dood else ("Bewusteloos, ademt" if bewust < .5 else "Bij bewustzijn, veel pijn" if iss > 4 else "Bij bewustzijn")) + "\n\n"; var l: Array = letsel.values(); l.sort_custom(func(a, b): return a.ais > b.ais)
+	for q in l: u += "%s: %s\n     %s, %d km/u\n" % [q.deel, q.wat, q.door, roundi(q.v * 3.6)]
+	return u + "\nBotssnelheid %d km/u     Letselscore (ISS) %d van 75" % [roundi(auto_v * 3.6), iss]
+func _maak_plas() -> void:
+	plas = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.2, 1.2); plas.mesh = q; plas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type spatial; render_mode blend_mix, depth_draw_never;\n#include \"res://shaders/nl_tex.gdshaderinc\"\nuniform float R=.05; void fragment(){ vec2 p=(UV-.5)*1.2; float d=length(p*vec2(1.,1.25))+(fbm(p*7.+3.)-.5)*R*.9; float a=1.-smoothstep(R*.86,R,d); float s=nl_nat*(1.-smoothstep(R,R*2.1,d))*.35; ALBEDO=mix(vec3(.075,.004,.004),vec3(.11,.02,.016),s*(1.-a)); ROUGHNESS=.10; SPECULAR=.6; ALPHA=max(a*.96,s); }"; m.render_priority = 1; plas.material_override = m; add_child(plas)
+# ------------------------------------------------------------------ de fiets zelf
+class Wrak extends Node3D:
+	var P: Array[Vector3] = []; var Q: Array[Vector3] = []; var L := []; var V; var rest := 0.0; var acc := 0.0; var rust: Array[Vector3] = [Vector3(0, .348, -.57), Vector3(0, .348, .55), Vector3(-.28, 1.02, -.12), Vector3(.28, 1.02, -.12), Vector3(0, .90, .36)]; const RR := [.34, .34, .05, .05, .06]; var fiets; var sfx; var t := 0.0; var krom := 0.0
+	func maak(x, van: Transform3D, v: Vector3, verkeer, geluid) -> void:
+		fiets = x; V = verkeer; sfx = geluid
+		for i in 5: P.append(van * rust[i]); Q.append(P[i] - v / 120.0)
+		for i in 5: for j in range(i + 1, 5): L.append([i, j, rust[i].distance_to(rust[j])])
+	func tik(dt: float) -> void:
+		t += dt; if rest > 1.0: return
+		acc += minf(dt, .05)
+		while acc > 1.0 / 120.0: acc -= 1.0 / 120.0; _stap()
+		var s := 0.0; for i in 5: s = maxf(s, P[i].distance_to(Q[i]) * 120.0)
+		rest = rest + dt if s < .25 else 0.0; _toon()
+	func _stap() -> void:
+		for i in 5: var v := ((P[i] - Q[i]) * .996).limit_length(.27); Q[i] = P[i]; P[i] += v + Vector3(0, -9.81 / 14400.0, 0)
+		for it in 6:
+			for l in L: var d := P[l[1]] - P[l[0]]; var n := d.length(); d *= (n - l[2]) / maxf(n, .001) * .5; P[l[0]] += d; P[l[1]] -= d
+			if it % 3 == 2: for i in 5: _raak(i)
+	func _raak(i: int) -> void:
+		var q := P[i]; var vq := (q - Q[i]) * 120.0; var n_ := (P[3] - P[2]).normalized(); var r: float = RR[i] if i > 1 else maxf(.03, .34 * sqrt(maxf(0.0, 1.0 - n_.y * n_.y)))      # wiel dat plat ligt is dun
+		for w in V.wagens:
+			if absf(w.f.x - q.x) > 6.0 or absf(w.f.y - q.z) > 6.0: continue
+			var c := Botsen.punt(w, q, minf(r, .16))
+			if c.is_empty(): continue
+			var m2: Vector2 = Botsen._snel(w, Vector2(q.x, q.z)) if w.los else w.fwd * w.v; var va := Vector3(m2.x, 0, m2.y); var rel := vq - va; q += c.n * minf(c.d, .14); Q[i] = q - (va + (rel - c.n * rel.dot(c.n)) * .8) / 120.0
+			if -rel.dot(c.n) > 4.0 and i < 2: krom = maxf(krom, minf(.6, -rel.dot(c.n) * .03)); if t < .3 or randf() < .02: sfx.speel("blik", q, -4)
+		var g := Wereld.hoogte(Vector3(q.x, 0, q.z))
+		if q.y < g + r:
+			q.y = g + r; var gl := Vector3(vq.x, 0, vq.z); Q[i] = q - (gl * (1.0 - minf(1.0, .11 / maxf(gl.length(), .02))) + Vector3(0, maxf(0, -vq.y * .2), 0)) / 120.0
+			if vq.y < -2.0 and sfx and randf() < .4: sfx.speel("metaal", q, clampf(-18 - vq.y * 2, -16, -4), 1.3)
+		P[i] = q
+	func _toon() -> void:
+		var z := (P[1] - P[0]).normalized(); var x := (P[3] - P[2]); x = (x - z * x.dot(z)).normalized(); var y := z.cross(x); var b := Basis(x, y, z); var o := (P[0] + P[1] + P[2] + P[3] + P[4]) / 5.0 - b * ((rust[0] + rust[1] + rust[2] + rust[3] + rust[4]) / 5.0); fiets.transform = Transform3D(b, o)
+		if krom > 0: fiets._w[1].rotation.z = krom * .7; fiets._w[0].rotation.z = krom * .4; fiets._w[1].scale = Vector3(1, 1.0 - krom * .35, 1); fiets._voor.basis = Basis(Vector3(0, .927, .375), krom * 1.2)
