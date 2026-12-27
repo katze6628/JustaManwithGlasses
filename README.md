@@ -14,6 +14,8 @@ A dark, melee-only, third-person fighting game made with **Godot 4.8**. No guns,
 
 Jebbe's violence is **not** caused by his autism. It comes from years of overload, lack of sleep, chronic pain, depression, help that never arrives and a group that pushes him one time too many. Nothing the game shows is meant as a solution.
 
+Violence is always the player's choice, never the goal. You can walk away, help someone up or let go until the very last moment.
+
 If something in it is close to home, talking helps. In the Netherlands: [113.nl](https://www.113.nl) or call 0800-0113. Elsewhere: [findahelpline.com](https://findahelpline.com).
 
 ## Features
@@ -49,7 +51,7 @@ On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` a
 | H | headphones on or off |
 | 1 2 3 | after the fight: help, take wallet, keep hitting |
 | 4 5 6 7 | after the fight: pee, vomit, poop, make him say sorry |
-| 8 | after the fight: break his arm. Hold left mouse to pull, let go to stop |
+| 8 / 9 / 0 | after the fight: break his arm / fingers / close his throat. Hold left mouse to do it, **let go to stop, always** |
 | F1 / F2 / F3 | graphics quality / blood on or off / calmer picture and sound |
 | Esc / F11 / F10 | pause / full screen / quit |
 
@@ -63,7 +65,7 @@ A controller works too.
 | `scripts/fighter.gd` | the body: steps, impact, IK, ragdoll, wounds |
 | `scripts/vijand.gd` | enemy behaviour |
 | `scripts/nachten.gd` | nights, people and story text |
-| `scripts/armbreuk.gd` | the arm-breaking scene |
+| `scripts/armbreuk.gd`, `vingers.gd`, `keel.gd` | the hands-on scenes, each with a way to stop |
 | `scripts/kop.gd` | overload, belly and bladder |
 | `scripts/thuis.gd` | home, shop and saving |
 | `scripts/main.gd` | game flow, choices, camera |
@@ -87,5 +89,6 @@ Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 
 - Injury locations: Fliotsos et al. 2021 (PMC8240847) and Ngai et al. 2008
 - Fracture patterns: Cirignaco et al. 2025 (Medicina 61, 1443)
 - Forearm fracture: Pintar et al. 1998, Begeman et al. 1999, and Duma et al. (bending strength and order in which the bones break)
+- Finger injuries: J Hand Surg Am 1981 (volar plate), StatPearls NBK545182 and PMC6081790 (phalanx fractures)
 - Screams: Arnal et al. 2015 (roughness of the human scream)
 - Sound, locations and props are generated for this game

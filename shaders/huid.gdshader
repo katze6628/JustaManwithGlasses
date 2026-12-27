@@ -1,10 +1,19 @@
 shader_type spatial;
 render_mode diffuse_burley;
 #include "res://shaders/lijf.gdshaderinc"
-uniform float stub = 0.0; uniform float wallen = 0.0; uniform float bleek = 0.0; uniform float lichter = 1.0; uniform vec3 stubkl = vec3(.06,.045,.035); uniform vec3 oog = vec3(.03,1.638,-.07);
+uniform float stub = 0.0; uniform float wallen = 0.0; uniform float bleek = 0.0; uniform float stuw = 0.0; uniform float lichter = 1.0; uniform vec3 stubkl = vec3(.06,.045,.035); uniform vec3 oog = vec3(.03,1.638,-.07);
+uniform float vkant = 0.0; uniform vec3 vas; uniform vec3 vdor; uniform vec3 vm[4]; uniform vec3 vj[4]; uniform vec4 vb[4]; uniform vec3 vx[4];      // vb: knik, plek, zijwaarts, hele vinger omhoog. vx: verschuiving, open wond, blauw
+vec3 om(vec3 p, vec3 as_, float a){ return p*cos(a)+cross(as_,p)*sin(a)+as_*dot(as_,p)*(1.-cos(a)); }
+vec3 vinger(vec3 p, int i, float u, float scherp, bool richting){
+	vec4 b=vb[i]; float w=smoothstep(b.y-scherp,b.y+scherp,u); vec3 q=richting?p:p-vj[i]; q=om(q,vas,-b.x*w); q=om(q,vdor,b.z*w); if(!richting) q+=vdor*vx[i].x*w+vj[i];
+	float m=smoothstep(-.12,.16,u); if(!richting) q-=vm[i]; q=om(q,vas,-b.w*m); if(!richting) q+=vm[i]; return q; }
+uniform float hand = 0.0; uniform mat3 hb; varying vec3 vi;      // vinger, plek, -
 void vertex(){
-	rp=CUSTOM0.xyz; onder=CUSTOM0.w; float d=rp.x<0.?uitdr.x:uitdr.y; vec3 e=CUSTOM1.xyz*d+CUSTOM2.xyz*uitdr.z*(1.-.75*d);
+	rp=CUSTOM0.xyz; onder=CUSTOM0.w; float d=rp.x<0.?uitdr.x:uitdr.y; vi=vec3(-1.,0.,0.); vec3 e=hand>.5?vec3(0.):CUSTOM1.xyz*d+CUSTOM2.xyz*uitdr.z*(1.-.75*d);
 	float z=0.; for(int i=0;i<16;i++){ if(mate[i].x>.01){ float a=distance(rp,wond[i].xyz)/(wond[i].w*1.15); z+=min(mate[i].x,1.3)*exp(-a*a); } }
+	if(hand>.5&&vkant!=0.&&sign(rp.x)==sign(vkant)&&CUSTOM1.x>-.5){
+		int f=int(CUSTOM1.x+.5); vi=vec3(float(f),CUSTOM1.y,1.); vec4 b=vb[f]; float br=vx[f].z; VERTEX+=NORMAL*(.0030*exp(-(vi.y-b.y)*(vi.y-b.y)*5.)*br);
+		vec3 q=vinger(rp,f,vi.y,b.y>.8?.17:.10,false); VERTEX+=hb*(q-rp); vec3 n=transpose(hb)*NORMAL; NORMAL=normalize(hb*vinger(n,f,vi.y,b.y>.8?.17:.10,true)); }
 	float af; float ax_=armx(rp,af); int k=rp.x<0.?0:1; vec4 b=breuk[k];
 	if(b.w>0.&&af<.09){ vec3 q=rp-b.xyz; vec3 dd=vec3(k==0?-.70711:.70711,-.70711,0.); vec3 pl=vec3(k==0?.70711:-.70711,-.70711,0.); float l=dot(q,dd), a=q.z, h=dot(q,pl); float ov=length(vec2(l/.022,a/.0125)); float voor=smoothstep(-.030,-.012,h);
 		z-=0.; VERTEX+=NORMAL*b.w*aan*voor*(-.0085*(1.-smoothstep(.35,1.0,ov))+.0034*exp(-(ov-1.25)*(ov-1.25)*10.)); VERTEX+=NORMAL*b.w*.0065*exp(-l*l/.003025); }
@@ -20,7 +29,7 @@ void fragment(){
 		vec2 px=1.5/vec2(textureSize(kleur,0)); float lx=dot(texture(kleur,UV+vec2(px.x,0)).rgb,vec3(.33))-l, ly=dot(texture(kleur,UV+vec2(0,px.y)).rgb,vec3(.33))-l; float k=1.-smoothstep(1.8,3.2,dicht);
 		N=normalize(N-(TANGENT*lx+BINORMAL*ly)*2.4*k); float p=porie(rp); N=normalize(N+(TANGENT*(porie(rp+vec3(.00022,0,0))-p)+BINORMAL*(porie(rp+vec3(0,.00022,0))-p))*.28*k); R+=p*.10*k;
 	}
-	float vb=vn(rp*60.)*.5+vn(rp*170.)*.5; c*=mix(vec3(.94,.90,.90),vec3(1.05,1.03,1.02),vb);
+	float vlk=vn(rp*60.)*.5+vn(rp*170.)*.5; c*=mix(vec3(.94,.90,.90),vec3(1.05,1.03,1.02),vlk);
 	if(rp.y>1.45){
 		float lip=smoothstep(.033,.024,ax)*smoothstep(-.090,-.084,y)*(1.-smoothstep(-.064,-.058,y));
 		float baard=(1.-smoothstep(-.060,-.036-.02*(1.-smoothstep(.02,.05,ax)),y))*smoothstep(-.150,-.110,y)*(1.-smoothstep(.055,.095,z))*(1.-lip);
@@ -29,6 +38,8 @@ void fragment(){
 		c=mix(c,c*vec3(.72,.60,.68),(1.-smoothstep(.006,.022,length(vec2((ax-.034)*.75,y+.014))))*wallen);
 	}
 	c=pow(c,vec3(1.18))*vec3(1.,.94,.90)*lichter; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.02,1.03,.96),bleek);
+	if(stuw>.01&&rp.y>1.46){ float h=smoothstep(1.47,1.53,rp.y); float lp=smoothstep(.030,.022,ax)*smoothstep(-.090,-.084,y)*(1.-smoothstep(-.062,-.054,y)); vec3 dr=mix(c*vec3(.98,.60,.58),c*vec3(.62,.42,.56),smoothstep(.35,.95,stuw)); c=mix(c,dr,h*stuw*.85); c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.62,.50,.80),lp*stuw*.8);
+		float pt=step(.86,vn(rp*2100.))*(1.-smoothstep(.016,.034,length(vec2(ax-.032,y+.004)))); c=mix(c,vec3(.30,.02,.03),pt*smoothstep(.5,1.,stuw)*.7); }      // stuwing, blauwe lippen, puntbloedingen rond de ogen
 	float bl,vlees; letsel(1.,c,R,S,bl,vlees); int k=rp.x<0.?0:1; vec4 b=breuk[k]; float sss=1.; float af; float x=armx(rp,af);
 	if(b.w>0.&&af<.09){      // open breuk: opperhuid, lederhuid, geel onderhuids vet, spier in strengen, diep donker
 		vec3 dd=vec3(k==0?-.70711:.70711,-.70711,0.), pl=vec3(k==0?.70711:-.70711,-.70711,0.); vec3 q=rp-b.xyz; float l=dot(q,dd), a=q.z, h=dot(q,pl); float voor=smoothstep(-.030,-.014,h);
@@ -40,6 +51,10 @@ void fragment(){
 		vec3 w=mix(vec3(.52,.24,.19),kvet,zvet); w=mix(w,vec3(.30,.02,.015),smoothstep(.45,.75,vn(rp*140.))*.7); w=mix(w,kspier,zsp); w=mix(w,vec3(.045,.004,.004),diep*.9); float m=derm*aan; c=mix(c,w,m); R=mix(R,mix(.34,.22,zsp),m); S=mix(S,.6,m); bl*=1.-m*.7; sss-=m*.7; c*=mix(1.,.55,m*(1.-smoothstep(.0,.10,1.-ov)));
 		N=normalize(N+(TANGENT*(vet-.5)+BINORMAL*(str-.5))*.9*m);
 	}
+	if(vi.z>.5){ int f=int(vi.x+.5); vec4 vbb=vb[f]; vec3 xx=vx[f]; float du=vi.y-vbb.y; float n5=vn(rp*160.); 
+		float bk=(1.-smoothstep(.15,1.05,abs(du)+(n5-.5)*.5))*xx.z; c=mix(c,c*mix(vec3(1.05,.62,.58),vec3(.46,.24,.40),vn(rp*75.)*.8+.2*step(.5,xx.z)),bk*.85); c=mix(c,c*1.10+vec3(.03,.022,.02),(1.-smoothstep(.0,.10,abs(du)))*xx.z*.5*(1.-xx.y));
+		vec3 pr=rp-vj[f]; float pal=-dot(pr,vdor); float wn=smoothstep(.0015,.0045,pal); float e2=abs(du+(vn(rp*420.)-.5)*.16)/.17; float a2=(1.-smoothstep(.85,1.05,e2))*wn*xx.y*aan;      // huid aan de palmzijde opengescheurd: vet, peesschede, bot
+		vec3 ww=mix(vec3(.50,.27,.08),vec3(.30,.03,.025),1.-smoothstep(.45,.75,e2)); ww=mix(ww,vec3(.72,.66,.55),(1.-smoothstep(.0,.0022,abs(rp.z-vj[f].z)))*(1.-smoothstep(.3,.6,e2))); c=mix(c,ww,a2); R=mix(R,.25,a2); S=mix(S,.6,a2); sss-=a2*.6; }
 	float gi=(k==0?gips.x:gips.y)*step(af,.09)*smoothstep(.07,.09,x)*(1.-smoothstep(1.10,1.12,x)); c=mix(c,vec3(.74,.72,.67)*(.86+.18*vn(rp*vec3(60.,240.,60.))),gi); R=mix(R,.85,gi); sss*=1.-gi;
 	EMISSION=vec3(.008,.0001,.0001)*bl*(1.-dicht*0.); ALBEDO=c; ROUGHNESS=clamp(R,.05,1.); SPECULAR=S; SSS_STRENGTH=.30*max(0.,sss)*(1.-bl); NORMAL=N;
 }

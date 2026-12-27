@@ -8,7 +8,7 @@ const Thuis := preload("res://scripts/thuis.gd")
 const Nachten := preload("res://scripts/nachten.gd")
 
 var wereld: Node3D; var sfx: Node; var hud: CanvasLayer; var cam: Camera3D
-var kop: Node; var arm: Node; var jebbe: Fighter; var vijanden: Array = []; var iedereen: Array = []
+var kop: Node; var arm: Node; var daad := {}; var jebbe: Fighter; var vijanden: Array = []; var iedereen: Array = []
 var nacht: Dictionary; var golf := 0; var golf_t := -1.0; var melding := ""
 var fase: int = F.TITEL; var ft := 0.0
 var cy := 0.0; var cp := -.10; var cpos := Vector3.ZERO; var ckijk := Vector3.ZERO; var cafst := 2.5
@@ -33,7 +33,8 @@ func _ready() -> void:
 	sfx = preload("res://scripts/sfx.gd").new(); add_child(sfx)
 	hud = preload("res://scripts/hud.gd").new(); add_child(hud)
 	kop = preload("res://scripts/kop.gd").new(); kop.main = self; kop.p = Thuis.D.prikkel; add_child(kop)
-	arm = preload("res://scripts/armbreuk.gd").new(); arm.main = self; add_child(arm)
+	for q in ["armbreuk", "vingers", "keel"]: daad[q] = load("res://scripts/%s.gd" % q).new(); daad[q].main = self; add_child(daad[q])
+	arm = daad.armbreuk
 	cam = Camera3D.new(); cam.fov = 58; cam.near = .06; cam.far = 80; add_child(cam); cam.current = true
 	var ca := CameraAttributesPractical.new(); ca.dof_blur_far_enabled = true; ca.dof_blur_far_distance = 11; ca.dof_blur_far_transition = 9; ca.dof_blur_amount = .045; cam.attributes = ca
 	jebbe = Fighter.new(); add_child(jebbe); if Thuis.rust() == "muziek": kop.kop_max = 24.0
@@ -191,7 +192,9 @@ func _input(e: InputEvent) -> void:
 			KEY_5, KEY_KP_5: verneder("kots")
 			KEY_6, KEY_KP_6: verneder("poep")
 			KEY_7, KEY_KP_7: sorry()
-			KEY_8, KEY_KP_8: breek_arm()
+			KEY_8, KEY_KP_8: doe("armbreuk")
+			KEY_9, KEY_KP_9: doe("vingers")
+			KEY_0, KEY_KP_0: doe("keel")
 	elif e is InputEventJoypadButton:
 		match e.button_index:
 			JOY_BUTTON_X: jebbe.wil.licht = true
@@ -199,7 +202,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_A: jebbe.wil.ontwijk = true
 			JOY_BUTTON_B: _e_toets()
 			JOY_BUTTON_BACK: kop.koptelefoon()
-			JOY_BUTTON_RIGHT_STICK: breek_arm()
+			JOY_BUTTON_RIGHT_STICK: doe("vingers" if Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > .4 else ("keel" if Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > .4 else "armbreuk"))
 			JOY_BUTTON_DPAD_LEFT: kies(1)
 			JOY_BUTTON_DPAD_UP: kies(2)
 			JOY_BUTTON_DPAD_RIGHT: kies(3)
@@ -404,20 +407,25 @@ func _na(_dt: float) -> void:
 		gehad.gsm = 1; hud.zeg("", "Je telefoon steekt uit zijn jaszak. Het filmpje staat op 391.", 5)
 	var v := dichtbij()
 	if v and v.st > 1.2:
-		hud.keuze.text = "%s\n\n1  overeind helpen       2  portemonnee pakken       3  blijf slaan\n4  plassen       5  kotsen       6  poepen%s%s" % [v.naam, "       8  arm breken" if arm.kan(v) else "", "\n7  laat hem sorry zeggen" if drollen.any(func(d): return d[1] == v) and not v.dood else ""] if v.uitgeschakeld else "%s\n\n1  laten gaan       2  portemonnee pakken       of sla hem" % v.naam
+		if v.uitgeschakeld:
+			var a := "1  overeind helpen       2  portemonnee pakken       loop weg: laat hem liggen"; var b := "3  blijf slaan       4  plassen       5  kotsen       6  poepen" + ("       7  sorry laten zeggen" if drollen.any(func(d): return d[1] == v) and not v.dood else ""); var c := []
+			for q in [["armbreuk", "8  arm breken"], ["vingers", "9  vingers breken"], ["keel", "0  keel dichtdrukken"]]: if daad[q[0]].kan(v): c.append(q[1])
+			hud.keuze.text = "%s\n\n%s\n%s\n%s" % [v.naam, a, b, "       ".join(c)]
+		else: hud.keuze.text = "%s\n\n1  laten gaan       2  portemonnee pakken       of sla hem" % v.naam
 	elif ft > 4 and not gehad.has("naar"): gehad.naar = 1; hud.tip("Het is stil. Loop naar hem toe, of loop naar huis.", 7)
 	if jebbe.position.z > 14.2: _epiloog()
 
-func breek_arm() -> void:
+func doe(wat: String) -> void:
+	## geweld is altijd een keuze: niets hiervan levert iets op, en stoppen kan tot het laatst
 	var v := dichtbij()
-	if fase == F.NA and not slaat and not arm.bezig() and jebbe.kan_iets() and v and v.st >= 1.2 and arm.kan(v): arm.begin(v)
+	if fase == F.NA and not slaat and not arm.bezig() and jebbe.kan_iets() and v and v.st >= 1.2 and daad[wat].kan(v): arm = daad[wat]; arm.begin(v)
 func kies(n: int) -> void:
 	var v := dichtbij()
 	if fase != F.NA or slaat or v == null or v.st < 1.2 or not jebbe.kan_iets(): return
 	if v.uitgeschakeld:
 		match n:
 			1:
-				v.lot = "hulp"; jebbe._start("oprapen"); jebbe.draai(v.position - jebbe.position, 1); v.uitgeschakeld = false; v.hp = 12; v.in_gevecht = false; v.sta_op(); v.basis_houding = M.RELAX
+				v.lot = "hulp"; kop.plus(-.15); jebbe._start("oprapen"); jebbe.draai(v.position - jebbe.position, 1); v.uitgeschakeld = false; v.hp = 12; v.in_gevecht = false; v.sta_op(); v.basis_houding = M.RELAX
 				hud.zeg(v.naam, Nachten.zin(v.def, "hulp"), 4); get_tree().create_timer(3.4).timeout.connect(func(): if is_instance_valid(v): v.weg = true)
 			2:
 				v.lot = "geld"; jebbe._start("oprapen"); jebbe.draai(v.position - jebbe.position, 1); stats.geld += v.geld
@@ -437,7 +445,7 @@ func _bloedplas(dt: float) -> void:
 	for v in iedereen:
 		if not v.ligt() or v.bloedverlies < .03 or v.rag_t < 1.4 or not wereld.bloed_aan: bplas.erase(v); continue
 		if not bplas.has(v): bplas[v] = wereld.plasje(v.P[2], Color(.32, .02, .02, .95))
-		var q: MeshInstance3D = bplas[v]; var doel := clampf(.10 + v.bloedverlies * 1.1 + (.22 if v.dood else 0.0), .1, .62); var s := move_toward(q.scale.x, doel, dt * .035); q.scale = Vector3(s, 1, s * .85)
+		var q: MeshInstance3D = bplas[v]; var doel := clampf(.10 + v.bloedverlies * 1.1 + (.08 if v.dood else 0.0), .08, .34); var s := move_toward(q.scale.x, doel, dt * .035); q.scale = Vector3(s, 1, s * .85)
 
 # ------------------------------------------------------------------ rontgen
 var xr_t := -1.0; var xr_v: Fighter; var xr_d: Fighter; var xr_wat := ""; var xr_kant := 1.0; var xr_cd := 0.0; var xr_r := Vector3.RIGHT; var xr_mist := []
@@ -462,7 +470,7 @@ func _xr_open(groep: float) -> void:
 	var v := xr_v; var dader := xr_d
 	xr_mist = [wereld.env.volumetric_fog_enabled, wereld.env.fog_enabled, wereld.env.background_color, wereld.env.ssr_enabled]
 	wereld.visible = false; wereld.env.volumetric_fog_enabled = false; wereld.env.fog_enabled = false; wereld.env.ssr_enabled = false; wereld.env.background_color = Color(.004, .010, .020)
-	for f in iedereen: f.set_meta("zicht", f.visible); f.visible = f == v or (f == dader and (not v.ligt() or xr_wat == "arm"))
+	for f in iedereen: f.set_meta("zicht", f.visible); f.visible = f == v or (f == dader and (not v.ligt() or xr_wat in ["arm", "vinger"]))
 	plank_n.visible = plank_n.visible and dader.plank > 0
 	for t in tand_l: t[0].visible = false
 	v.rontgen(true, groep); dader.rontgen(true); hud.balken.visible = false; hud.hint.visible = false; hud.keuze.visible = false; sfx.speel("hart", v.hoofd(), 6, .7)
@@ -471,11 +479,11 @@ func _rontgen(dt: float) -> float:
 	if xr_t < 0: return 1.0
 	var voor := xr_t; xr_t += dt; Engine.time_scale = 1.0
 	if voor < XR_KRAK and xr_t >= XR_KRAK:
-		if xr_wat == "arm": arm.krak()
+		if xr_wat in ["arm", "vinger"]: arm.krak()
 		else: xr_v.breek(xr_wat, xr_kant); sfx.speel("krak", xr_v.hoofd(), 9, .92); sfx.speel("dreun2", xr_v.hoofd(), 3, .7)
-		schud = .9; hud.medisch.text = xr_v.BREUKNAAM[xr_wat]
+		schud = .9; hud.medisch.text = arm.xr_naam() if xr_wat in ["arm", "vinger"] else xr_v.BREUKNAAM[xr_wat]
 		var p: Vector3 = xr_v.hoofd() if not xr_wat.begins_with("rib") else xr_v.borst()
-		if xr_wat == "arm": p = xr_v.arm_mid(arm.k)
+		if xr_wat in ["arm", "vinger"]: p = arm.xr_punt()
 		splinters.global_position = p + xr_r * .05; splinters.visible = true; splinters.restart()
 		if xr_wat == "kaak": _sla_tand(xr_v, 2 + randi() % 2, xr_v.position - xr_d.position)
 		elif xr_wat.begins_with("rib"): xr_v.adem *= .4; xr_v.snelheid *= .85
@@ -493,9 +501,9 @@ func _rontgen(dt: float) -> float:
 func _rontgen_cam(dt: float) -> void:
 	schud = maxf(0, schud - dt * 1.6); var c: Vector3 = xr_v.hoofd() + Vector3(0, -.03, 0)
 	if xr_wat.begins_with("rib"): c = xr_v.borst() + Vector3(0, -.06, 0)
-	if xr_wat == "arm": c = xr_v.arm_mid(arm.k) + Vector3(0, .03, 0)
+	if xr_wat in ["arm", "vinger"]: c = arm.xr_punt() + Vector3(0, .03 if xr_wat == "arm" else .012, 0)
 	var in_ := 1.0 - exp(-xr_t * 5.0); var af := lerpf(1.25, .66, in_) + .05 * xr_t; var s := schud * schud; var t := xr_t * 60.0
-	cam.position = c + xr_r * af + Vector3(sin(t * 1.3), sin(t * 1.7 + 1), 0) * .012 * s; cam.look_at(c + Vector3(sin(t) * .01, cos(t * 1.2) * .01, 0) * s); cam.fov = 44 if xr_wat != "arm" else 34
+	cam.position = c + xr_r * af + Vector3(sin(t * 1.3), sin(t * 1.7 + 1), 0) * .012 * s; cam.look_at(c + Vector3(sin(t) * .01, cos(t * 1.2) * .01, 0) * s); cam.fov = {"arm": 34, "vinger": 15}.get(xr_wat, 44)
 	cam.position.y = maxf(cam.position.y, .12)
 
 # ------------------------------------------------------------------ tanden
@@ -663,9 +671,10 @@ func contact_speciaal(f: Fighter, n: String) -> void:
 		2: hud.zeg(v.naam, "...", 1.6)
 		3: hud.zeg("", "Hij zegt niets meer. Je arm gaat vanzelf omhoog.", 2.6)
 		4:
-			v.dood = true; v.lot = "dood"; hud.onder_t = 0; stil_t = 6; sfx.piep(.10)
-			gsm.position = v.borst() + Vector3(.25, .1, .1)
-			get_tree().create_timer(4.0).timeout.connect(func(): if is_instance_valid(self): gsm_t = 0.0; hud.zeg("", "Zijn telefoon trilt.\n" + Nachten.zin(v.def, "bel"), 6))
+			hud.onder_t = 0; sterft(v)
+func sterft(v: Fighter) -> void:
+	v.dood = true; v.lot = "dood"; stil_t = 6; sfx.piep(.10); gsm.position = v.borst() + Vector3(.25, .1, .1)
+	get_tree().create_timer(4.0).timeout.connect(func(): if is_instance_valid(self): gsm_t = 0.0; hud.zeg("", "Zijn telefoon trilt.\n" + Nachten.zin(v.def, "bel"), 6))
 
 func _weggelopen() -> void:
 	fase = F.EINDE; ft = 0; gehad.weg = 1; Thuis.D.weg += 1; Thuis.D.hp = minf(Thuis.hp_max(), jebbe.hp + 40); _nacht_om(0)
@@ -676,7 +685,7 @@ func _epiloog() -> void:
 	fase = F.EINDE; ft = 0; hud.keuze.text = ""; var D: Dictionary = Thuis.D
 	for v in vijanden:
 		D.lots[v.id] = "sorry" if v.has_meta("sorry") and v.lot != "dood" else v.lot
-		if v.gebroken.has("arm") and v.lot != "dood": D.lots[v.id] = "arm"
+		if v.lot != "dood": D.lots[v.id] = "arm" if v.gebroken.has("arm") else ("vingers" if v.gebroken.has("vingers") else ("keel" if v.has_meta("keel") and v.get_meta("keel") > .3 and v.lot != "sorry" else D.lots[v.id]))
 		if v.dood: D.doden += 1
 		if v.has_meta("sorry"): D.sorry += 1
 		D.breuken += v.gebroken.size()
@@ -690,11 +699,12 @@ func _einde() -> void:
 	var r := "%s: kosten en opbrengsten\n\nOpbrengst: %d euro%s%s\nTanden: %d     Klappen uitgedeeld: %d     Klappen gekregen: %d\n\n" % [nacht.titel, stats.geld, "  +  %d euro van de grond" % nacht.pot if nacht.pot > 0 else "", "  +  45 euro snackbar" if Thuis.D.snackbar else "", stats.get("tanden", 0), stats.uitgedeeld, stats.geincasseerd]
 	if stats.get("ongeluk", 0) > 0: r += "Broeken: %d\n\n" % stats.ongeluk
 	for v in vijanden:
-		var bot_: Array = v.gebroken.keys().map(func(k): return {"kaak": "kaak", "jukL": "jukbeen", "jukR": "jukbeen", "neus": "neus", "ribL": "ribben", "ribR": "ribben", "arm": "onderarm, open breuk"}[k])
+		var bot_: Array = v.gebroken.keys().map(func(k): return {"kaak": "kaak", "jukL": "jukbeen", "jukR": "jukbeen", "neus": "neus", "ribL": "ribben", "ribR": "ribben", "arm": "onderarm, open breuk", "vingers": "vingers"}[k])
 		var uniek := []
 		for q in bot_: if not uniek.has(q): uniek.append(q)
 		bot_ = uniek
 		r += "%s.  %s%s\n" % [v.def.vol, Nachten.afloop(v.def, Thuis.D.lots[v.id]), "  (%s)" % ", ".join(bot_) if bot_.size() > 0 else ""]
+	if stats.get("los", 0) > 0: r += "\nJe had door kunnen gaan. Je liet los.\n"
 	if stats.get("verneder", 0) > 0 and Thuis.D.nacht <= 3: r += "\nIemand filmde vanuit het raam. 214.000 weergaven.\nDeze keer ben jij degene die lacht.\n"
 	var doden := vijanden.filter(func(v): return v.dood).size()
 	r += "\nJe slaapt beter dan in jaren.\nDat is het ergste." if doden > 0 else ("\nJe handen trillen nog. Je weet niet of het angst is.\nJe wilt het nog een keer voelen." if vijanden.any(func(v): return v.lot in ["geslagen", ""]) else "\nJe won. Het voelt niet zoals je dacht.")

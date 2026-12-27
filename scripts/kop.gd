@@ -70,11 +70,12 @@ func _lach(t: String) -> void:
 func _golf(dt: float, actief: bool) -> float:
 	## 0..1: hoe hard het nu binnenkomt
 	golf_w -= dt
+	if main.arm.bezig() and golf_t >= 0: golf_t = maxf(golf_t, GOLF - .6)
 	if golf_t >= 0:
 		golf_t += dt * (2.0 if ademt > .5 or kop_op else 1.0)
 		if golf_t >= GOLF: golf_t = -1.0; golf_w = PAUZE * randf_range(.85, 1.3); p = minf(p, .42)      # het zakt vanzelf
 		else: return smoothstep(0.0, .7, golf_t) * (1.0 - smoothstep(GOLF - 1.8, GOLF, golf_t))
-	elif actief and golf_w < 0 and p > .60 and main.xr_t < 0: golf_t = 0.0
+	elif actief and not main.arm.bezig() and golf_w < 0 and p > .60 and main.xr_t < 0: golf_t = 0.0
 	return 0.0
 func _geluid(dt: float) -> void:
 	var s = main.sfx; var stil: float = 1.0 - .8 * ademt; var binnen: bool = main.fase in [main.F.THUIS, main.F.PROLOOG]

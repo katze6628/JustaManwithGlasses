@@ -38,6 +38,17 @@ func _loop() -> void:
 					await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
 					get_viewport().get_texture().get_image().save_jpg("/tmp/studio/x%d_%d.jpg" % [vw, st_], .95)
 			continue
+		if a.begins_with("loop"):
+			if f: f.queue_free()
+			f = nieuw(a.get_slice("@", 1)); f.in_gevecht = false; f.basis_houding = M.RELAX; f.speler = true; f.snelheid = 2.55; f.hp = 30 if a.begins_with("loopmoe") else 100
+			for q in 90: f.wil.move = Vector3(0, 0, -1); f.tick(.0166)
+			for s in 8:
+				for q in 7: f.wil.move = Vector3(0, 0, -1); f.tick(.0166)
+				for vw in 3:
+					var c: Vector3 = f.position + Vector3(0, .9, 0); cam.position = c + [Vector3(1, .12, -.12), Vector3(.25, .12, -1), Vector3(-.75, .25, .75)][vw].normalized() * 3.45; cam.look_at(c)
+					await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_jpg("/tmp/studio/%s_%d_%d.jpg" % [a, vw, s], .92)
+			continue
 		if a.begins_with("wond"):
 			for stap_ in 4:
 				if f: f.queue_free()

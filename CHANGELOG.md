@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6
+- Walking now uses real motion capture; people who are hurt or tired shuffle. The trembling after a fight is gone
+- New choices after a fight: break his fingers one by one, or close his throat. You can stop at any moment
+- Finger bones, joints, swelling and X-ray view
+- Smaller blood pools
+
 ## 0.5
 - New choice after a fight: break his arm. You pull yourself and can let go until the last moment
 - Open forearm fracture in layers: skin, fat, muscle, bone. Little blood

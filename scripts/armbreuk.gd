@@ -4,7 +4,7 @@ extends Node
 ## de ellepijp eerst en daarna pas het spaakbeen (Duma e.a.): daarom twee kraken. Het bot prikt van binnenuit door de huid.
 const Fighter := preload("res://scripts/fighter.gd")
 var main: Node; var fase := ""; var t := 0.0; var v: Fighter; var k := 0; var s := 0.0; var getrokken := false; var E := Vector3.ZERO; var o := Vector3.ZERO; var fr := Vector3.ZERO; var van := {}; var spiegel := 1.0; var kc := Vector3.ZERO; var kk := Vector3.ZERO; var L := .265; var gezegd := {}; var stilte := 0.0
-const SMEEK := ["Nee. Nee nee nee- mijn arm, mijn arm!", "Wacht. WACHT. Ik heb die arm nodig-", "Alsjeblieft. Ik doe alles. Alles!", "Niet doen. Kijk me aan. Kijk me aan!"]
+var smeek := ["Nee. Nee nee nee- mijn arm, mijn arm!", "Wacht. WACHT. Ik heb die arm nodig-", "Alsjeblieft. Ik doe alles. Alles!", "Niet doen. Kijk me aan. Kijk me aan!"]
 const LAAT := ["Je hoeft dit niet te doen- je hoeft dit niet-", "Ik voel hem buigen. IK VOEL HEM BUIGEN-", "Mama-", "Stop stop stop stop-"]
 func bezig() -> bool: return fase != ""
 func kan(x) -> bool: return x != null and x.uitgeschakeld and x.ligt() and not x.dood and not x.gebroken.has("arm") and not x.has_meta("arm_gespaard")
@@ -15,7 +15,7 @@ func begin(x: Fighter) -> void:
 	for q in 2:
 		var sch: Vector3 = v.P[3 + q * 3]; var uit: Vector3 = sch - v.P[1]; uit.y = 0; uit = uit.slide(rug).normalized()
 		if uit.length() < .5: uit = Vector3(-rug.z, 0, rug.x) * (1.0 if q else -1.0)
-		var eind := Vector3(sch.x, .1, sch.z) + uit * (.60 * v.maat + .25); var duw: float = main.wereld.duw_uit(eind, .15).distance_to(eind); var sc := duw * 6.0 + j.position.distance_to(eind)
+		var eind := Vector3(sch.x, .1, sch.z) + uit * (.60 * v.maat + .25); var duw: float = main.wereld.duw_uit(eind, .15).distance_to(eind); var sc := duw * 6.0 + j.position.distance_to(eind) + (50.0 if v.gebroken.get("arm", -1) == q or v.v_kant == q else 0.0)
 		if sc < best: best = sc; k = q; o = uit
 	var sch2: Vector3 = v.P[3 + k * 3]; E = Vector3(sch2.x, .055, sch2.z) + o * .275 * v.maat
 	fr = rug; fr = fr.slide(o).normalized()      # Jebbe zit aan de kant van de heup en kijkt richting het hoofd
@@ -28,11 +28,14 @@ func begin(x: Fighter) -> void:
 	j.clip = {}; j.zet(Fighter.S.DOET); j.speel("breekarm"); j.look_point = Vector3.ZERO
 	for i in 2: j.foot[i] = j.to_w(Fighter.M.CLIPS.breekarm.keys[0][1][Fighter.M.LF + i]); j.foot_a[i] = j.foot[i]; j.foot_t[i] = 1.0; j.foot_yaw[i] = j.yaw
 	van = {"e": v.P[4 + k * 3], "h": v.P[5 + k * 3]}; v.bij = true; v.arm_top[k] = Vector3.DOWN; v.wakker = 2.0; v.stijf = 0.0; v.rag_t = maxf(v.rag_t, 3.0)
-	main.hud.keuze.text = ""; kc = main.cam.position; kk = v.hoofd(); main.hud.zeg(v.naam, SMEEK[randi() % SMEEK.size()], 3.0); main.kop.plus(.05)
+	main.hud.keuze.text = ""; kc = main.cam.position; kk = v.hoofd(); main.hud.zeg(v.naam, smeek[randi() % smeek.size()], 3.0); main.kop.plus(.05)
 func _pin(e: Vector3, h: Vector3) -> void: v.pin = {4 + k * 3: e, 5 + k * 3: h}; v.wakker = .5
+func _vuist(i: int, doel_: Vector3) -> Vector3:
+	## waar de pols moet komen zodat de hand zelf op doel_ zit
+	var j: Fighter = main.jebbe; var h := 7 + i * 3; var s_ := -1.0 if i == 0 else 1.0; return doel_ - (j.global_basis * j.B[h] * Vector3(s_ * .70711, -.70711, 0)).normalized() * .068
 func _handen(p: Vector3, w: float) -> void:
-	var j: Fighter = main.jebbe; var d: Vector3 = (p - v.arm_mid(k)).normalized(); var n := Vector3.UP.slide(d).normalized(); var a := p + d * .005 + n * .034 + fr * .004; var b := p + d * .095 + n * .030 + fr * .004
-	j.hand_doel = [a, b] if spiegel > 0 else [b, a]; j.hand_w = w
+	var j: Fighter = main.jebbe; var d: Vector3 = (p - v.arm_mid(k)).normalized(); var n := Vector3.UP.slide(d).normalized(); var a := p - d * .055 + n * .030; var b := p + d * .030 + n * .030
+	j.hand_doel = [_vuist(0, a), _vuist(1, b)] if spiegel > 0 else [_vuist(0, b), _vuist(1, a)]; j.hand_w = w
 func trekt() -> bool: return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or main.bot != null and main.has_meta("trek")
 func tick(dt: float) -> void:
 	if fase == "" or main.xr_t >= 0 and fase != "xr": return
@@ -82,12 +85,16 @@ func _stand(th: float) -> void:
 	v.arm_knik(k, th); v.arm_vast[k] = 1.0; v.arm_top[k] = Vector3.DOWN; var h := E + o * L * .5 * (1.0 + cos(th)) + Vector3.UP * (.02 + L * .5 * sin(th)); _pin(E, h)
 func _naar_breuk() -> void:
 	fase = "xr"; t = 0.0; main.hud.keuze.text = ""; main.sfx.zet("spanning", 0, 1, 99)
+	main.arm = self
 	if not main.wereld.bloed_aan: krak(); main.sfx.speel("knap1", v.arm_mid(k), 9); fase = "stil"; return
 	main.xr_wat = "arm"; main.xr_v = v; main.xr_d = main.jebbe; main.xr_t = 0.0; main.xr_r = (fr * .95 + o * .22 + Vector3(0, .20, 0)).normalized(); main._xr_open(7.0 if k == 0 else 8.0)
 func krak() -> void:
 	## het moment zelf (aangeroepen door het rontgenbeeld)
 	main.sfx.speel("knap0", v.arm_mid(k), 9, 1.05); main.schud = .9; v.arm_open(k); v.bloedverlies += .02; main.kop.plus(.12); main.stats["verneder"] = main.stats.get("verneder", 0) + 1
+func xr_punt() -> Vector3: return v.arm_mid(k)
+func xr_naam() -> String: return v.BREUKNAAM.arm
 func _laat_los() -> void:
+	main.stats["los"] = main.stats.get("los", 0) + 1
 	v.set_meta("arm_gespaard", true); v.gil = 0.0; v.arm_knik(k, 0.0); main.hud.zeg(v.naam, "...dank je. Dank je. Dank je.", 3.2); main.kop.plus(-.12); main.sfx.speel("jank", v.hoofd(), -5, 1.05); stop()
 func stop() -> void:
 	var j: Fighter = main.jebbe; fase = ""; stilte = 0.0; j.hand_w = 0.0; j.hand_doel = [Vector3.ZERO, Vector3.ZERO]; main.hud.keuze.text = ""; main.sfx.zet("spanning", 0, 1, 99)

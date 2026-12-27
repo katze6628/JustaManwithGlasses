@@ -130,10 +130,13 @@ func tick(main, dt: float) -> void:
 			if r.state == 10:
 				if main.arm.bezig():
 					var a = main.arm
-					if modus != "laat" or a.fase == "span" and a.s < .5 and not a.getrokken: main.set_meta("trek", true)
-					elif a.s > .5 or a.getrokken and a.s < .1: main.set_meta("trek", null)
-					var mo := {"pak": [.9, 1.6], "span": [.8, 2.0], "xr": [], "stil": [.3, 1.2], "gil": [.5, 1.05, 2.2, 4.0], "einde": []}
-					for q in mo[a.fase]: if a.t > q: klik("arm_%s_%d" % [a.fase, int(q * 100)])
+					if modus != "laat" and not (modus == "keellos" and a.fase == "druk" and (a.p > .7 or main.has_meta("klaar_los"))) and not (modus == "vinger2" and a.fase == "kies") or modus == "laat" and a.fase == "span" and a.s < .5 and not a.getrokken: main.set_meta("trek", true)
+					elif modus == "laat" and (a.s > .5 or a.getrokken and a.s < .1): main.remove_meta("trek")
+					if modus == "vinger2" and a.fase == "kies": r.wil.move = Vector3(0, 0, 1)
+					if modus == "vinger2" and a.fase == "kies" and main.has_meta("trek"): main.remove_meta("trek")
+					if modus == "keellos" and a.fase == "druk" and a.p > .7 and main.has_meta("trek"): main.remove_meta("trek"); main.set_meta("klaar_los", 1)
+					var mo := {"pak": [.9, 1.6], "span": [.8, 2.0], "xr": [], "stil": [.3, 1.2], "gil": [.5, 1.05, 2.2, 4.0], "einde": [.3, 2.0], "na": [.08, 1.4], "kies": [.45], "druk": [1.0, 6.0, 11.0, 15.0], "los": [.6, 3.0]}
+					for q in mo.get(a.fase, []): if a.t > q: klik("%s_%s%s_%d" % [modus, a.fase, a.aantal if "aantal" in a else "", int(q * 100)])
 					return
 				if r.clip_name == "geeft":
 					for q in [1.0, 2.0, 3.4, 4.6, 6.4]: if r.clip_t > q: klik("sorry_%d" % int(q * 10))
@@ -154,9 +157,10 @@ func tick(main, dt: float) -> void:
 			if d.length() > 1.8: r.wil.move = d.normalized() * .9; _om(main, r); return
 			if v.st < 1.4: return
 			klik("keuze_" + v.naam)
-			if modus in ["arm", "laat"] and main.arm.kan(v): main.breek_arm(); return
-			if modus in ["arm", "laat"] and (v.has_meta("arm_gespaard") or v.gebroken.has("arm")): v.lot = "geld"; print("ARM ", v.naam, " gebroken=", v.gebroken.has("arm"), " gespaard=", v.has_meta("arm_gespaard")); return
-			if false and v.gebroken.has("arm"): v.lot = "geld"; return
+			var dd: String = {"arm": "armbreuk", "laat": "armbreuk", "vinger": "vingers", "vinger2": "vingers", "keel": "keel", "keellos": "keel"}.get(modus, "")
+			if dd != "":
+				if main.daad[dd].kan(v): main.doe(dd); return
+				v.lot = v.lot if v.lot != "" else "geld"; print("DAAD ", v.naam, " ", v.gebroken, " dood=", v.dood, " arm=", v.has_meta("arm_gespaard"), " ving=", v.has_meta("vingers_gespaard"), " keel=", v.has_meta("keel_gespaard"), " los=", main.stats.get("los", 0)); return
 			if modus == "vies" and v.uitgeschakeld:
 				for w in ["plas", "kots", "poep"] if modus == "vies" else []:
 					if not main.gedaan.has(v.naam + w): main.verneder(w); return
