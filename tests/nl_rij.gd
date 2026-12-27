@@ -5,7 +5,7 @@ func _initialize() -> void:
 	seed(int(OS.get_environment("ZAAD")) if OS.has_environment("ZAAD") else 3); g = load("res://scenes/open_wereld.tscn").instantiate(); root.add_child(g)
 func tel(k: String, tekst := "") -> void:
 	m[k] = m.get(k, 0) + 1
-	if m[k] <= 4 and tekst != "": print(k, " ", tekst)
+	if m[k] <= 5 and tekst != "": print(k, " ", tekst)
 func hoeken(w) -> Array:
 	var u := []
 	for q in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: u.append(w.midden() + Vector2(-w.fwd.y, w.fwd.x) * q[0] * w.M.W - w.fwd * q[1] * w.M.L)

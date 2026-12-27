@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2-test
+- Test location: people. Eight new locals (five women, three men) with their own faces, winter coats and hats
+- Cyclists that really ride: feet on the pedals, hands on the bars, leaning into bends, counter-steering, wobbling at low speed, coasting, a foot down when they stop. Some signal, some are on their phone
+- Pedestrians with real walking motion, umbrellas when it rains, dogs on a leash, a smoker by the flats and a neighbour with folded arms who keeps an eye on you
+- Cycle paths now form a connected network, with a cycle ring around the roundabouts and zebra crossings. Cars give way to cyclists
+
 ## 0.8.1-test
 - Test location: driving traffic. Cars follow real lanes, steer with their front wheels, and each wheel rolls and rests on its own bit of road
 - They give way, use the roundabout, indicate, brake, slow down for speed bumps and stop for Jebbe. Stand in the way too long and they honk. Jump out too late and you get hit

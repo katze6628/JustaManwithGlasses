@@ -17,7 +17,7 @@ Zelf aanpassen: start Godot, kies **Importeren**, wijs `project.godot` aan en dr
 
 ## Testlocatie: open Nederlandse wijk
 
-Er rijdt verkeer dat voorrang geeft en voor je stopt, maar niet als je er vlak voor springt. Los van het spel. Start met `./openwereld.sh`. `WASD` + muis lopen, `Shift` rennen, `T` middag / schemer / avond, `R` motregen aan of uit, `F1` kwaliteit, `F3` snelheid tonen, `Esc` muis los / stoppen.
+Er rijdt verkeer dat voorrang geeft en voor je stopt, maar niet als je er vlak voor springt. Los van het spel. Start met `./openwereld.sh`. Er zijn fietsers en buurtbewoners. Sta je op het fietspad, dan bellen ze. `WASD` + muis lopen, `Shift` rennen, `T` middag / schemer / avond, `R` motregen aan of uit, `F1` kwaliteit, `F3` snelheid tonen, `Esc` muis los / stoppen.
 
 ## Besturing
 

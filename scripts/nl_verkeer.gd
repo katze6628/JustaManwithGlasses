@@ -10,11 +10,11 @@ const KLEUR := [Color(.42, .43, .44), Color(.025, .025, .028), Color(.62, .62, .
 class Wagen:
 	var id := 0; var t := 0; var M: Dictionary; var pad: Dictionary; var plan: Array = []; var s := 0.0; var v := 0.0; var a := 0.0; var a_doel := 0.0
 	var f := Vector2.ZERO; var r := Vector2.ZERO; var fwd := Vector2(0, -1); var tan_ := Vector2(0, -1); var stuur := 0.0; var gier := 0.0; var basis := 2.7; var neus := .8
-	var factor := 1.0; var trek := 1.7; var toegang := false; var wacht := 0.0; var stil := 0.0; var nood := 0.0; var toeter := 0.0; var voor_jebbe := false; var knip := 0; var knip_t := 0.0; var denk := 0; var door := 0
+	var factor := 1.0; var trek := 1.7; var toegang := false; var wacht := 0.0; var stil := 0.0; var nood := 0.0; var toeter := 0.0; var voor_jebbe := false; var knip := 0; var knip_t := 0.0; var denk := 0; var door := 0; var straf := 0.0
 	var n: Node3D; var lijf: Node3D; var romp: MeshInstance3D; var rem: MeshInstance3D; var kl := []; var wiel := []; var hoek := [0.0, 0.0, 0.0, 0.0]; var wy := [0.0, 0.0, 0.0, 0.0]; var wp := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var y := 0.0; var yv := 0.0; var duik := 0.0; var duik_v := 0.0; var rol := 0.0; var rol_v := 0.0; var lamp: SpotLight3D; var nevel: GPUParticles3D; var band_g: AudioStreamPlayer3D; var motor_g: AudioStreamPlayer3D; var hi := true; var af := 0.0
 	func midden() -> Vector2: return f + fwd * M.voor
-var wagens: Array = []; var wereld; var jebbe; var sfx; var aantal := 20; var nat := 1.0; var klok := 0.0; var teller := 0; var paden := {}; var botst := {}; var dichtbij: Array = []; var r := RandomNumberGenerator.new(); var volg_id := 0; var kijk: Camera3D
+var wagens: Array = []; var wereld; var buurt = null; var jebbe; var sfx; var aantal := 20; var nat := 1.0; var klok := 0.0; var teller := 0; var paden := {}; var botst := {}; var dichtbij: Array = []; var r := RandomNumberGenerator.new(); var volg_id := 0; var kijk: Camera3D
 var opgeruimd := 0; var geraakt := Callable(); var g_band; var g_motor; var g_toeter; var nevel_mesh: QuadMesh; var nevel_mat: ParticleProcessMaterial; var knip_mesh: SphereMesh
 func start(w, j, c: Camera3D) -> void:
 	wereld = w; jebbe = j; kijk = c; w.verkeer = self; r.randomize(); g_band = load("res://assets/geluid/band.res"); g_motor = load("res://assets/geluid/motor.res"); g_toeter = load("res://assets/geluid/toeter.res")
@@ -89,7 +89,7 @@ func kruising(k: Vector2i, d: int, e: int) -> Dictionary:
 				var m: Vector2 = K - D[d] * 7.0 + D[e] * 7.0
 				for i in 17: pt.append(c + m + Vector2.from_angle(lerp_angle((-D[e]).angle(), D[d].angle(), i / 16.0)) * 7.0)
 			pt.append(c + D[e] * 10.0 + o1)
-		var sn := hard(straat(k, e)) if d % 2 == 0 or bocht else 11.5; q = _pad(pt, sn if bocht == 0 else 6.5); q.merge({"stop": 10.0 - (4.1 if d % 2 == 0 else 5.0)})
+		var sn := hard(straat(k, e)) if d % 2 == 0 or bocht else 11.5; q = _pad(pt, sn if bocht == 0 else 6.5); q.merge({"stop": 10.0 - (9.5 if d % 2 == 0 else 5.0)})
 	q.merge({"van": k, "naar": k, "d": d, "e": e, "knoop": true, "ring": ring(k), "rang": (3 if posmod(e - d, 4) != 3 else 2) if d % 2 == 1 else (1 if posmod(e - d, 4) != 3 else 0)}); paden[key] = q
 	return q
 func _botsen(a: Dictionary, b: Dictionary) -> bool:
@@ -133,6 +133,9 @@ func _nieuw(begin := false) -> bool:
 	if not begin and af < 150.0 and kijk.is_position_in_frustum(Vector3(q.x, 1, q.y)) and wereld.straal(Vector3(q.x, 1, q.y), kijk.global_position) > .99 and _zicht(q): return false
 	for w in wagens:
 		if w.f.distance_to(q) < 17.0: return false
+	if buurt:
+		for w in buurt.fietsers: if w.c.distance_to(q) < 14.0: return false
+		for w in buurt.lopers: if not w.vast and w.p.distance_to(q) < 16.0: return false
 	var w := Wagen.new(); volg_id += 1; w.id = volg_id; w.denk = volg_id % 5; w.t = [0, 0, 1, 1, 0, 2][r.randi() % 6]; w.M = Auto.MAAT[w.t]; w.basis = w.M.achter - w.M.voor; w.neus = w.M.L + w.M.voor; w.pad = b; w.s = s; w.factor = r.randf_range(.86, 1.08); w.trek = r.randf_range(1.3, 2.1); w.v = b.vm[int(s / b.st)] * w.factor * .9; w.fwd = D[d]; w.tan_ = D[d]; w.f = q; w.r = q - D[d] * w.basis
 	_verder(w); _bouw(w); wagens.append(w)
 	for i in 4:
@@ -189,10 +192,16 @@ func _denk(w: Wagen) -> void:
 	var pad: Dictionary = w.pad; var i := -1; var x0 := -w.s; var v0: float = pad.vm[clampi(int(w.s / pad.st), 0, pad.vm.size() - 1)] * w.factor; var a := w.trek * (1.0 - pow(w.v / maxf(v0, .5), 4.0)); a = maxf(a, -2.2); var x := .6; var klaar := false; var jh := w.af < D_ + 8.0; w.voor_jebbe = false; w.door = 0; var remv := 8.5 - 1.8 * nat
 	# voorrang op het eerstvolgende knooppunt
 	var kn: Dictionary = pad if pad.knoop else w.plan[0]; var tot: float = (kn.stop - w.s if pad.knoop else pad.L - w.s + kn.stop) - w.neus
-	if not pad.knoop or tot > -.3:
-		if (not w.toegang and tot < w.v * w.v / 3.0 + 7.0) or (w.toegang and kn.ring and tot > w.v * w.v / 9.0 + .3): w.toegang = _mag(w, kn, tot)      # bij een rotonde blijf je kijken tot je er bent
+	var terug := 3.6 if kn.d % 2 == 0 and not kn.ring else .3      # zolang de neus nog in de zijstraat staat, kan de beurt terug naar de anderen
+	if w.toegang and w.stil > 2.5 and tot > -terug and w.door != 0: w.toegang = false; w.straf = klok + 1.5
+	if not pad.knoop or tot > -terug:
+		if (not w.toegang and klok > w.straf and tot < w.v * w.v / 3.0 + 7.0) or (w.toegang and kn.ring and tot > w.v * w.v / 9.0 + .3): w.toegang = _mag(w, kn, tot)      # bij een rotonde blijf je kijken tot je er bent
 		if not w.toegang:
 			w.door = -1; a = minf(a, _stop(w, tot - .25))
+	var zwak := []      # fietsers en overstekers: waar zijn ze als ik daar ben?
+	if buurt:
+		for q in buurt.fietsers: if q.c.distance_to(w.f) < D_ + 9.0 and q.u.size() > 9: zwak.append([q.c, q.u, q.fwd, 1.2 if q.voorgaan else q.v, .95])
+		for q in buurt.lopers: if not q.vast and q.p.distance_to(w.f) < D_ + 5.0 and q.u.size() > 9: zwak.append([q.p, q.u, q.dir, 1.2 if q.voorgaan else q.v, .55])
 	while x < D_ and not klaar:
 		while x - x0 > pad.L:
 			x0 += pad.L; i += 1
@@ -209,6 +218,19 @@ func _denk(w: Wagen) -> void:
 				if p.distance_squared_to(z) < 3.35: raak_ = true; break
 			if raak_:
 				w.door = q.id; var ta: Vector2 = pad.p[mini(j + 1, pad.p.size() - 1)] - pad.p[maxi(j - 1, 0)]; var vq: float = maxf(0, q.fwd.dot(ta.normalized())) * q.v; a = minf(a, _volg(w, x + .9 - w.neus, vq)); klaar = true
+		if not klaar and zwak.size() > 0:
+			var tv: Vector2 = (pad.p[mini(j + 1, pad.p.size() - 1)] - pad.p[maxi(j - 1, 0)]).normalized(); var ti := maxf(0, x - w.neus) / maxf(w.v, 2.6)
+			for z in zwak:
+				var mee: float = z[2].dot(tv) * z[3]
+				if p.distance_to(z[0]) < 1.05 + z[4] * .5 + (.25 if mee > 1.0 else 0.0):
+					if mee > 1.0: a = minf(a, _volg(w, x - w.neus - .9 - .5, mee))
+					else: a = minf(a, _stop(w, x - w.neus - 1.7))
+					klaar = true; w.door = -2; break
+				if z[3] > .25 and absf(z[2].dot(tv)) < .92:
+					for n in 4:
+						var ix := int((ti - .7 + n * .55) / .5)
+						if ix >= 0 and ix < 10 and p.distance_to(z[1][ix]) < 1.0 + z[4] and x - w.neus > -.4: a = minf(a, _stop(w, x - w.neus - 1.3)); klaar = true; w.door = -3; break
+				if klaar: break
 		if jh and not klaar and (p.distance_to(jp) < 1.32 or (jv.length() > .4 and x > 2.0 and p.distance_to(jp + jv * clampf(x / maxf(w.v, 2.0), .2, 1.1)) < 1.25)):
 			var gat := x - w.neus - .4; w.voor_jebbe = true; klaar = true; a = minf(a, _stop(w, gat - 1.6))
 			if gat < w.v * w.v / 9.0 + .8: a = -remv
@@ -237,7 +259,7 @@ func _mag(w: Wagen, kn: Dictionary, tot: float) -> bool:
 		elif in_:
 			if _botsen(kn, qk): return false
 		elif qk.rang > kn.rang and q.v > 1.0 and _botsen(kn, qk):
-			if (q.pad.L - q.s if not q.pad.knoop else 0.0) / q.v < 4.6: return false
+			if (q.pad.L - q.s if not q.pad.knoop else 0.0) / q.v < (6.2 if kn.d % 2 == 0 else 4.6): return false
 	return true
 func _rij(w: Wagen, dt: float) -> void:
 	w.nood = maxf(0, w.nood - dt); w.a = move_toward(w.a, w.a_doel, (45.0 if w.a_doel < -5.0 else (9.0 if w.a_doel < w.a else 3.5)) * dt); var v1 := maxf(0, w.v + w.a * dt)

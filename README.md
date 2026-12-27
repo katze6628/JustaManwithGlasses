@@ -48,6 +48,8 @@ A first look at the new visual direction, separate from the game. Start it with 
 
 Cars drive around, give way and stop for you, but not if you jump out right in front of them.
 
+Cyclists and locals are out and about too. Cyclists ring their bell if you stand on the cycle path.
+
 `WASD` + mouse walk, `Shift` run, `T` afternoon / dusk / evening, `R` drizzle on or off, `F1` graphics level, `F3` speed info, `Esc` release mouse / quit.
 
 ## Controls

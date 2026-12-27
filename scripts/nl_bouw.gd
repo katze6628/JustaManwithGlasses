@@ -36,6 +36,7 @@ static func mat(n: String) -> Material:
 		"potdeksel": m = _vf(Color(.060, .058, .055), .85, {"hout": .7, "plank": .18, "vuil_": .5})
 		"golf": m = _vf(Color.WHITE, .45, {"inst": 1.0, "golf": .25, "metaal": .2, "vuil_": .6})
 		"dakleer": m = _vf(Color(.10, .10, .105), .92, {"korrel": .5, "vuil_": .8})
+		"tas": m = _vf(Color(.055, .075, .10), .7, {"korrel": .5, "vuil_": .2})
 		"rood": m = _vf(Color(.45, .035, .03), .4)
 		"blauw": m = _vf(Color(.02, .10, .32), .35)
 		"pan": m = _sh("pan", {"tk": tex("pan_k"), "tn": tex("pan_n"), "to_": tex("pan_o")})
