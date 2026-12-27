@@ -18,6 +18,7 @@ func _loop() -> void:
 				1: c = f.jp[4] + Vector3(0, .07, 0); r = Vector3(-1, .02, -.25)
 				2: c = f.jp[10] + Vector3(0, -.06, 0); r = Vector3(.8, .1, -.7); af = .8
 				3:
+					if OS.has_environment("GIPS"): f.zet_gips(1)
 					f.in_gevecht = true; f.basis_houding = M.GUARD
 					for q in 80: f.tick(.016)
 					c = f.jp[10]; r = Vector3(.3, .1, -1); af = .8

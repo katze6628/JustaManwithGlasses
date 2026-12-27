@@ -2,7 +2,7 @@
 
 Je bent geen superheld en geen supercrimineel. Je bent Jebbe, 25, en je zit vol.
 
-Versie 0.4.1: echte mensen, het verhaal van Jebbe, overprikkeling die je voelt, en na nacht 5 houdt het niet op. Voor 18+.
+Versie 0.5: echte mensen, het verhaal van Jebbe, overprikkeling die je voelt, en na nacht 5 houdt het niet op. Voor 18+.
 Je voortgang wordt na elke nacht vanzelf bewaard.
 
 Over het verhaal: Jebbes geweld komt niet door zijn autisme. Het komt door jaren overbelasting, slaaptekort, pijn, somberheid, hulp die uitblijft en een groep die hem uitdaagt. Herken je iets van hem bij jezelf en is het zwaar? Praten helpt: 113.nl of bel 0800-0113.
@@ -30,6 +30,7 @@ Zelf aanpassen: start Godot, kies **Importeren**, wijs `project.godot` aan en dr
 | 1 2 3 | na het gevecht: helpen, portemonnee, blijven slaan |
 | 4 5 6 | na het gevecht: plassen, kotsen, poepen |
 | 7 | na het poepen: laat hem sorry zeggen |
+| 8 | na het gevecht: arm breken. Linkermuis vasthouden is trekken, loslaten is stoppen |
 | C (vasthouden) | ademen: je hoofd wordt rustiger |
 | H | koptelefoon op of af (12 seconden per nacht, 24 na een avond muziek) |
 | 1 2 3 in het begin | kiezen in de weken ervoor |
@@ -53,6 +54,7 @@ Een controller werkt ook: X/Y slaan, A ontwijken, B grijpen, linkertrekker blokk
 - `scripts/wereld.gd`: alle locaties, licht en weer
 - `tests/bot.gd`: speelt het spel automatisch door: `bash spelen.sh --headless --fixed-fps 60 -- --bot='mix!*'` (hele campagne), of met `--nacht=3` vanaf nacht 3
 
+- `scripts/armbreuk.gd`: de armbreuk
 - `scripts/kop.gd`: wat er in Jebbe gebeurt: prikkels, buik en blaas
 - `shaders/lijf.gdshaderinc`: blauwe plekken, wonden en bloed; `huid` en `stof` gebruiken die
 - `assets/mens/`: de mensen; `assets/tx/`: huid, kleding en haar
@@ -66,6 +68,8 @@ Engelse uitleg: zie README.md
 - Mensen, kleding, haar en huid: MakeHuman (CC0), texturen via ara3d-data (CC0), bewerkt en aangepast
 - Bewegingen: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (BVH-omzetting: Bruce Hahne / cgspeed)
 - Plek van verwondingen: Fliotsos e.a. 2021 (PMC8240847) en Ngai e.a. 2008 over vechtsportletsels
+- Armbreuk: Pintar e.a. 1998, Begeman e.a. 1999 en Duma e.a. (hoe sterk een onderarm is, welk bot eerst breekt)
+- Gil: Arnal e.a. 2015
 - Breuken in het rontgenbeeld: Cirignaco e.a. 2025 (Medicina 61, 1443)
 
 ## Hierna

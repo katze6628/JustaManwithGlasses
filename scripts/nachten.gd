@@ -31,7 +31,7 @@ const ALG := {
 	"plas": ["Nee, nee, niet doen-", "Je bent ziek, man.", "Laat me gewoon liggen..."], "kots": ["Oh god, nee-", "Het zit in mijn ogen...", "Bah- gadver-"], "poep": ["Dit gebeurt niet. Dit gebeurt niet.", "Alsjeblieft, mijn jas...", "Wat is er mis met jou?"],
 	"na1": ["Wacht, wacht-"], "hulp": ["...dank je. Denk ik.", "Je bent echt gestoord, weet je dat?"], "smeek": ["Stop! Ik geef me over!", "Oké! Oké, je wint!", "Niet meer. Alsjeblieft."], "buit": ["%d euro. En een bonnetje van de bouwmarkt.", "%d euro. En een half pakje kauwgom.", "%d euro en een lootje. Geen prijs."],
 	"ko": ["%s?! Shit. SHIT.", "Hij heeft %s! Hij heeft %s neer!", "%s! Sta op, man!"], "luier": ["Is dat- IS DAT POEP?!", "Het zit in mijn mond- het zit in mijn-", "Nee. Nee. Nee nee nee-"], "bel": ["MAMA", "THUIS", "SCHAT"]}
-const ALG_LOT := {"dood": ["Er lagen bloemen. Na een week waren ze weg.", "Zijn stoel op het werk is al vergeven."], "hulp": ["Weet nog steeds niet wat hij van je moet denken."], "geld": ["Kon die week geen boodschappen doen."], "gegaan": ["Rende door tot hij thuis was."], "geslagen": ["Heeft moeite met trappen."], "sorry": ["Eet alleen nog yoghurt."], "": ["Lag er nog tot iemand zijn hond uitliet."]}
+const ALG_LOT := {"arm": ["Twee platen, twaalf schroeven. Zijn vingers doen het nog, behalve de pink.", "Draagt gips tot aan zijn elleboog. Iedereen vraagt ernaar. Hij zegt: gevallen.", "Schrijft nu met links."], "dood": ["Er lagen bloemen. Na een week waren ze weg.", "Zijn stoel op het werk is al vergeven."], "hulp": ["Weet nog steeds niet wat hij van je moet denken."], "geld": ["Kon die week geen boodschappen doen."], "gegaan": ["Rende door tot hij thuis was."], "geslagen": ["Heeft moeite met trappen."], "sorry": ["Eet alleen nog yoghurt."], "": ["Lag er nog tot iemand zijn hond uitliet."]}
 
 const NACHTEN := [
 	{"titel": "NACHT 1", "naam": "de steeg", "plek": 0, "golven": [["kevin", "joost"]], "pot": 0,
@@ -60,6 +60,7 @@ static func mens(id: String, lots: Dictionary) -> Dictionary:
 			d = MENSEN["wessel"].duplicate(true); d.naam = "Iemand"; d.vol = "Iemand. Je hebt niet naar zijn naam gevraagd"; d.lot = {}; d.id = id; return d
 	d = MENSEN[basis].duplicate(true); d.id = basis
 	if basis == "kevin" and id != basis: d.hp = 84; d.na1 = "Alweer. Alweer jij."; d.smeek = "Ik kan dit niet nog een keer. Ik kan het niet."
+	if lots.get(basis, "") == "arm" and id != basis: d.gips = true; d.hp *= .85; d.na1 = "Niet mijn andere arm-"
 	return d
 static func zin(d: Dictionary, wat: String) -> String:
 	if d.has(wat): return d[wat]

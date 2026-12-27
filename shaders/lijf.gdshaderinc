@@ -7,7 +7,9 @@ uniform vec4 mate[16];   // blauw, snee, bloed, lengte van de straaltjes
 uniform float aan = 1.0;
 uniform float nat = 0.0; uniform float vies = 0.0;    // luier vol in het gezicht
 instance uniform vec4 uitdr = vec4(0.);   // links dicht, rechts dicht, pijn, -
-varying vec3 rp;
+uniform vec3 elb[2]; uniform vec4 breuk[2]; uniform vec2 bloot = vec2(0.); uniform vec2 gips = vec2(0.);      // armen: 0 = links (-x), 1 = rechts
+varying vec3 rp; varying float onder;
+float armx(vec3 p, out float af){ int k=p.x<0.?0:1; vec3 d=vec3(k==0?-.70711:.70711,-.70711,0.); vec3 q=p-elb[k]; float x=dot(q,d); af=length(q-d*x); return x/.265; }
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float h3(vec3 p){ return h1(p.xy+p.z*7.31); }
 float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);

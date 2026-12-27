@@ -128,6 +128,13 @@ func tick(main, dt: float) -> void:
 			na += 1
 			if main.ft < 1.5: return
 			if r.state == 10:
+				if main.arm.bezig():
+					var a = main.arm
+					if modus != "laat" or a.fase == "span" and a.s < .5 and not a.getrokken: main.set_meta("trek", true)
+					elif a.s > .5 or a.getrokken and a.s < .1: main.set_meta("trek", null)
+					var mo := {"pak": [.9, 1.6], "span": [.8, 2.0], "xr": [], "stil": [.3, 1.2], "gil": [.5, 1.05, 2.2, 4.0], "einde": []}
+					for q in mo[a.fase]: if a.t > q: klik("arm_%s_%d" % [a.fase, int(q * 100)])
+					return
 				if r.clip_name == "geeft":
 					for q in [1.0, 2.0, 3.4, 4.6, 6.4]: if r.clip_t > q: klik("sorry_%d" % int(q * 10))
 				if r.clip_name == "poep" and r.clip_t > 2.8: klik("vies_poep")
@@ -147,8 +154,11 @@ func tick(main, dt: float) -> void:
 			if d.length() > 1.8: r.wil.move = d.normalized() * .9; _om(main, r); return
 			if v.st < 1.4: return
 			klik("keuze_" + v.naam)
+			if modus in ["arm", "laat"] and main.arm.kan(v): main.breek_arm(); return
+			if modus in ["arm", "laat"] and (v.has_meta("arm_gespaard") or v.gebroken.has("arm")): v.lot = "geld"; print("ARM ", v.naam, " gebroken=", v.gebroken.has("arm"), " gespaard=", v.has_meta("arm_gespaard")); return
+			if false and v.gebroken.has("arm"): v.lot = "geld"; return
 			if modus == "vies" and v.uitgeschakeld:
-				for w in ["plas", "kots", "poep"]:
+				for w in ["plas", "kots", "poep"] if modus == "vies" else []:
 					if not main.gedaan.has(v.naam + w): main.verneder(w); return
 				if not main.gedaan.has(v.naam + "sorry"): main.sorry(); return
 			var k: int = {"dood": 3, "hulp": 1, "geld": 2}.get(modus, [3, 1, 2][main.vijanden.find(v) % 3]); main.kies(k)

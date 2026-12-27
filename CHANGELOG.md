@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5
+- New choice after a fight: break his arm. You pull yourself and can let go until the last moment
+- Open forearm fracture in layers: skin, fat, muscle, bone. Little blood
+- New sounds: tearing cloth, straining bone, two separate cracks, screams
+- People you meet again wear a cast
+
 ## 0.4.1
 - New name: Just a Man with Glasses (existing progress is kept)
 - Overload now comes in short waves instead of lasting the whole fight

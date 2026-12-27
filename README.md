@@ -49,6 +49,7 @@ On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` a
 | H | headphones on or off |
 | 1 2 3 | after the fight: help, take wallet, keep hitting |
 | 4 5 6 7 | after the fight: pee, vomit, poop, make him say sorry |
+| 8 | after the fight: break his arm. Hold left mouse to pull, let go to stop |
 | F1 / F2 / F3 | graphics quality / blood on or off / calmer picture and sound |
 | Esc / F11 / F10 | pause / full screen / quit |
 
@@ -62,6 +63,7 @@ A controller works too.
 | `scripts/fighter.gd` | the body: steps, impact, IK, ragdoll, wounds |
 | `scripts/vijand.gd` | enemy behaviour |
 | `scripts/nachten.gd` | nights, people and story text |
+| `scripts/armbreuk.gd` | the arm-breaking scene |
 | `scripts/kop.gd` | overload, belly and bladder |
 | `scripts/thuis.gd` | home, shop and saving |
 | `scripts/main.gd` | game flow, choices, camera |
@@ -73,8 +75,8 @@ Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 
 
 ## Roadmap
 
-1. Injuries per type of attack
-2. Better graphics
+1. Better graphics
+2. More injuries per type of attack
 3. Two-player co-op, later more players
 4. An open district and businesses to run
 
@@ -84,4 +86,6 @@ Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 
 - Movement: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne / cgspeed
 - Injury locations: Fliotsos et al. 2021 (PMC8240847) and Ngai et al. 2008
 - Fracture patterns: Cirignaco et al. 2025 (Medicina 61, 1443)
+- Forearm fracture: Pintar et al. 1998, Begeman et al. 1999, and Duma et al. (bending strength and order in which the bones break)
+- Screams: Arnal et al. 2015 (roughness of the human scream)
 - Sound, locations and props are generated for this game

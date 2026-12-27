@@ -3,12 +3,17 @@ render_mode diffuse_burley;
 #include "res://shaders/lijf.gdshaderinc"
 uniform float stub = 0.0; uniform float wallen = 0.0; uniform float bleek = 0.0; uniform float lichter = 1.0; uniform vec3 stubkl = vec3(.06,.045,.035); uniform vec3 oog = vec3(.03,1.638,-.07);
 void vertex(){
-	rp=CUSTOM0.xyz; float d=rp.x<0.?uitdr.x:uitdr.y; vec3 e=CUSTOM1.xyz*d+CUSTOM2.xyz*uitdr.z*(1.-.75*d);
+	rp=CUSTOM0.xyz; onder=CUSTOM0.w; float d=rp.x<0.?uitdr.x:uitdr.y; vec3 e=CUSTOM1.xyz*d+CUSTOM2.xyz*uitdr.z*(1.-.75*d);
 	float z=0.; for(int i=0;i<16;i++){ if(mate[i].x>.01){ float a=distance(rp,wond[i].xyz)/(wond[i].w*1.15); z+=min(mate[i].x,1.3)*exp(-a*a); } }
+	float af; float ax_=armx(rp,af); int k=rp.x<0.?0:1; vec4 b=breuk[k];
+	if(b.w>0.&&af<.09){ vec3 q=rp-b.xyz; vec3 dd=vec3(k==0?-.70711:.70711,-.70711,0.); vec3 pl=vec3(k==0?.70711:-.70711,-.70711,0.); float l=dot(q,dd), a=q.z, h=dot(q,pl); float ov=length(vec2(l/.022,a/.0125)); float voor=smoothstep(-.030,-.012,h);
+		z-=0.; VERTEX+=NORMAL*b.w*aan*voor*(-.0085*(1.-smoothstep(.35,1.0,ov))+.0034*exp(-(ov-1.25)*(ov-1.25)*10.)); VERTEX+=NORMAL*b.w*.0065*exp(-l*l/.003025); }
+	float gi=k==0?gips.x:gips.y; if(gi>.5&&af<.09) VERTEX+=NORMAL*.007*smoothstep(.06,.10,ax_)*(1.-smoothstep(1.10,1.16,ax_));
 	VERTEX+=TANGENT*e.x+BINORMAL*e.y+NORMAL*(e.z+min(z,1.6)*.0080*aan);
 }
 float porie(vec3 p){ return vn(p*1900.)*.55+vn(p*620.)*.45; }
 void fragment(){
+	if(onder>.5&&(rp.x<0.?bloot.x:bloot.y)<.5) discard;
 	vec3 c=texture(kleur,UV).rgb; float l=dot(c,vec3(.33)); vec3 N=NORMAL; float R=mix(.54,.38,vn(rp*24.)); float S=.42; float y=rp.y-oog.y, z=rp.z-oog.z, ax=abs(rp.x);
 	float dicht=length(VERTEX);
 	if(dicht<3.2){   // van dichtbij: porien en fijne rimpels
@@ -24,6 +29,17 @@ void fragment(){
 		c=mix(c,c*vec3(.72,.60,.68),(1.-smoothstep(.006,.022,length(vec2((ax-.034)*.75,y+.014))))*wallen);
 	}
 	c=pow(c,vec3(1.18))*vec3(1.,.94,.90)*lichter; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.02,1.03,.96),bleek);
-	float bl,vlees; letsel(1.,c,R,S,bl,vlees);
-	EMISSION=vec3(.008,.0001,.0001)*bl*(1.-dicht*0.); ALBEDO=c; ROUGHNESS=clamp(R,.05,1.); SPECULAR=S; SSS_STRENGTH=.30*(1.-bl); NORMAL=N;
+	float bl,vlees; letsel(1.,c,R,S,bl,vlees); int k=rp.x<0.?0:1; vec4 b=breuk[k]; float sss=1.; float af; float x=armx(rp,af);
+	if(b.w>0.&&af<.09){      // open breuk: opperhuid, lederhuid, geel onderhuids vet, spier in strengen, diep donker
+		vec3 dd=vec3(k==0?-.70711:.70711,-.70711,0.), pl=vec3(k==0?.70711:-.70711,-.70711,0.); vec3 q=rp-b.xyz; float l=dot(q,dd), a=q.z, h=dot(q,pl); float voor=smoothstep(-.030,-.014,h);
+		float ho=atan(a,l); float ov=length(vec2(l/.022,a/.0125))*(1.+(vn(vec3(ho*2.2,3.,7.))-.5)*.55+(vn(rp*420.)-.5)*.22); ov=mix(4.,ov,voor); float af2=length(vec2(l/.055,a/.036));
+		float bk=(1.-smoothstep(.2,1.25,af2+(vn(rp*55.)-.5)*.6)); vec3 paars=c*vec3(.50,.26,.38); c=mix(c,mix(c*vec3(1.05,.60,.55),paars,vn(rp*38.)),bk*.75);      // bloeduitstorting onder de huid
+		vec3 bleek_=c*1.05+vec3(.015,.008,.006); c=mix(c,bleek_,(1.-smoothstep(1.10,1.45,ov))*.6);      // huid strak en wit gespannen langs de rand
+		float vet=vn(rp*vec3(560.))*.6+vn(rp*1150.)*.4; vec3 kvet=mix(vec3(.42,.20,.045),vec3(.62,.38,.11),smoothstep(.3,.7,vet)); float str=vn(vec3(dot(rp,dd)*70.,a*950.,h*950.)); vec3 kspier=mix(vec3(.16,.012,.012),vec3(.42,.055,.045),str);
+		float derm=1.-smoothstep(1.00,1.08,ov), zvet=1.-smoothstep(.86,.95,ov+(vet-.5)*.12), zsp=1.-smoothstep(.62,.74,ov+(str-.5)*.10), diep=1.-smoothstep(.10,.55,ov);
+		vec3 w=mix(vec3(.52,.24,.19),kvet,zvet); w=mix(w,vec3(.30,.02,.015),smoothstep(.45,.75,vn(rp*140.))*.7); w=mix(w,kspier,zsp); w=mix(w,vec3(.045,.004,.004),diep*.9); float m=derm*aan; c=mix(c,w,m); R=mix(R,mix(.34,.22,zsp),m); S=mix(S,.6,m); bl*=1.-m*.7; sss-=m*.7; c*=mix(1.,.55,m*(1.-smoothstep(.0,.10,1.-ov)));
+		N=normalize(N+(TANGENT*(vet-.5)+BINORMAL*(str-.5))*.9*m);
+	}
+	float gi=(k==0?gips.x:gips.y)*step(af,.09)*smoothstep(.07,.09,x)*(1.-smoothstep(1.10,1.12,x)); c=mix(c,vec3(.74,.72,.67)*(.86+.18*vn(rp*vec3(60.,240.,60.))),gi); R=mix(R,.85,gi); sss*=1.-gi;
+	EMISSION=vec3(.008,.0001,.0001)*bl*(1.-dicht*0.); ALBEDO=c; ROUGHNESS=clamp(R,.05,1.); SPECULAR=S; SSS_STRENGTH=.30*max(0.,sss)*(1.-bl); NORMAL=N;
 }
