@@ -63,3 +63,19 @@ func samen2() -> void:
 	var T: Transform3D = w.lijf.global_transform; var o: Vector3 = w.M.oog * Vector3(-1, 1, 1); g.rijder.stand = 0; g.roof.na(DT); foto("samen_ik", w3(w.pos + Vector2(-w.fwd.y, w.fwd.x) * 2.6 + w.fwd * .6, 1.4), w3(w.pos + w.fwd * .1, 1.0))
 	if OS.get_environment("MODUS") == "1": return
 	foto("samen_binnen", T * o, T * (o + Vector3(-.62, -.16, -.8)))
+func juan() -> void:
+	g.nat = 0.0; ruim(); g._licht(0.0); g.wereld.tik(Vector3(300, 0, 61), true); g.rijder.stand = 0; g.kies_karakter("juan"); var j = g.jebbe; j.plaats(Vector3(300, 0, 63.4), PI * .5)
+	for i in 70: j.wil.move = Vector3(-1, 0, 0); j.snelheid = 2.5; j.tick(DT)
+	var o = g._speler("jebbe"); o.plaats(j.position + Vector3(.35, 0, -1.0), PI * .5); o.wil.move = Vector3.ZERO
+	for i in 70: o.wil.move = Vector3(-1, 0, 0); o.tick(DT)
+	o.position = j.position + Vector3(.35, 0, -1.05); o.tick(.0001)
+	var p: Vector3 = j.position; foto("juan_loop", p + Vector3(-3.0, 1.5, 1.6), p + Vector3(0, .95, -.45)); foto("juan_gezicht", p + Vector3(-1.05, 1.72, .42), p + Vector3(0, 1.66, 0)); keus.push_front("juan2")
+func juan2() -> void:
+	auto_op(Vector2(300, 61.65), Vector2(1, 0), 0.0, 1); a.weg |= 1 << 4; V.botsen.verf(a); g.rijder.stand = 0; g.roof.na(DT); g.roof.na(DT); foto("juan_stuur", w3(a.pos + Vector2(.9, -2.1), 1.35), w3(a.pos + Vector2(-.1, 0), .95)); g.jebbe.visible = true
+var zit_k := ["juan", "jebbe"]
+func zitten() -> void:
+	g.nat = 0.0; g._licht(0.0); g.rijder.auto = null; V.rijdt = null; ruim(); for w in V.wagens.duplicate(): V._weg(w)
+	g.wereld.tik(Vector3(300, 0, 61), true); var k: String = zit_k.pop_front(); g.kies_karakter(k); auto_op(Vector2(300, 61.65), Vector2(1, 0), 0.0, 1); g.rijder.stand = 0; g.rijder.meter.modulate.a = 0.0; g.rijder.midden.text = ""; a.romp.visible = false; a.n.visible = true; for i in 3: g.roof.na(DT)
+	for c in a.lijf.get_children(): if c is MeshInstance3D: c.visible = false
+	foto("zit_" + k, w3(a.pos + Vector2(.75, 1.25), 1.35), w3(a.pos + Vector2(-.05, -.35), .95)); print(k, " armen ", g.roof.calc.loc[6], g.roof.calc.loc[7], g.roof.calc.loc[9], g.roof.calc.loc[10])
+	if zit_k.size(): keus.push_front("zitten")

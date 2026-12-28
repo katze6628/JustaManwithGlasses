@@ -9,7 +9,7 @@ class Fietser:
 	var leun := 0.0; var uit := 0.0; var stuur := 0.0; var wijk := 0.0; var wijk_v := 0.0; var wijk_doel := 0.0; var wijk_z := 0.0; var wijk_vast := 0.0; var klok := 0.0; var fase := 0.0; var gear := 4.9; var uitrol := 0.0; var uitrol_t := 5.0; var sta := 0.0; var zit := 1.0; var af := 0.0; var denk := 0; var rem := false; var bel := 0.0; var belt := 0.0; var beleefd := true; var app := false; var app_t := 0.0; var kijk := 0.0; var h := 0.0; var u := PackedVector2Array(); var om_jebbe := false; var trapt := true; var voorgaan := false; var tik: AudioStreamPlayer3D; var stil := 0.0; var hf := 0.0; var hr := 0.0; var teller := 0; var schuin := 0.0; var tel_t := 0.0
 class Loper:
 	var id := 0; var mens; var n: Node3D; var punten: PackedVector2Array; var i := 0; var plan := {}; var p := Vector2.ZERO; var v := 0.0; var v0 := 1.3; var dir := Vector2(0, -1); var fase := randf(); var loop := 0.0; var af := 0.0; var k: Vector2i; var sx := 1; var sz := 1; var kant := 0; var wacht := 0.0; var over := false; var opzij := 0.0; var kijk := 0.0; var h := 0.0; var soort := ""; var hond; var plu: Node3D; var klok := randf() * 20.0; var gang := "loop"; var teller := 0; var u := PackedVector2Array(); var vast := false; var voorgaan := false; var deel := {}; var stil := 0.0; var stop_t := 0.0; var bezig := 20.0; var dt_ := 0.0
-const Slacht := preload("res://scripts/nl_slachtoffer.gd"); const Botsen := preload("res://scripts/nl_botsen.gd")
+const Stem := preload("res://scripts/nl_stem.gd"); var praat_t := 3.0; const Slacht := preload("res://scripts/nl_slachtoffer.gd"); const Botsen := preload("res://scripts/nl_botsen.gd")
 var slacht: Array = []; var wrakken: Array = []; var sfx; var gevallen := Callable()
 var fietsers: Array = []; var lopers: Array = []; var wereld; var jebbe; var verkeer; var kijk: Camera3D; var r := RandomNumberGenerator.new(); var paden := {}; var teller := 0; var klok := 0.0; var nat := 0.0; var aantal_f := 8; var aantal_l := 8; var id := 0; var g_bel; var g_tik; var geraakt := Callable(); var dichtbij: Array = []; var volgorde: Array = []
 func start(w, j, c: Camera3D, vk) -> void:
@@ -124,12 +124,24 @@ func tik(dt: float) -> void:
 		if w.af > (150.0 if not w.vast else 95.0) or not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0))): _weg(w); continue
 		_loop(w, dt)
 		if w.af < 6.0: dichtbij.append(w)
+	_praten(dt)
 	if fietsers.size() < aantal_f: _nieuwe_fietser()
 	elif fietsers.size() > aantal_f: _weg(fietsers[-1])
 	var n := 0
 	for w in lopers: n += 0 if w.vast else 1
 	if n < aantal_l: _nieuwe_loper()
 	if teller % 40 == 7: _vaste_mensen()
+func _praten(dt: float) -> void:
+	## wie vlakbij is zegt af en toe iets. Een tegelijk, en niet als er net iets ergs gebeurd is
+	praat_t -= dt
+	if praat_t > 0.0 or geweld_t > 0.0 or not sfx or verkeer.rijdt and jebbe.last_v.length() > 6.0: return
+	var jp := Vector2(jebbe.position.x, jebbe.position.z); var b = null; var d := 7.5
+	for w in lopers: if w.n.visible and Stem.Z.has(w.mens.naam) and not w.deel.has("kijkt") and w.p.distance_to(jp) < d: d = w.p.distance_to(jp); b = w
+	for w in fietsers: if Stem.Z.has(w.x.mens.naam) and w.c.distance_to(jp) < d * .8: d = w.c.distance_to(jp) / .8; b = w
+	for s in slacht: if s.p.distance_to(jp) < 14.0: return
+	if b == null: praat_t = .4; return
+	var ok: bool = Stem.praat(b.mens.naam, b.n, 1.62) if b is Loper else Stem.praat(b.x.mens.naam, b.x, 1.62)
+	praat_t = randf_range(6.0, 12.0) if ok else 2.0
 func _zuinig(af: float, p: Vector3) -> int:
 	## wie ver weg of buiten beeld is, hoeft niet elk beeld opnieuw uitgerekend
 	if af > 7.0 and not kijk.is_position_in_frustum(p): return 6
@@ -299,7 +311,8 @@ func _kies(w: Loper) -> void:
 		if x <= 0 or q == l[-1]: w.plan = {"van": [w.k, w.sx, w.sz]}; w.k = q[0]; w.sx = q[1]; w.sz = q[2]; w.punten = q[3]; w.i = 1; w.over = q[4]; w.stop_t = 0.0; return
 func _maak_loper(n: String, zaad: int, soort: String) -> Loper:
 	var w := Loper.new(); id += 1; w.id = id; w.teller = id; w.soort = soort; w.n = Node3D.new(); add_child(w.n); var q := RandomNumberGenerator.new(); q.seed = zaad; w.mens = Mens.new(); w.n.add_child(w.mens); var jas := [Color(.045, .06, .10), Color(.03, .03, .033), Color(.20, .035, .035), Color(.09, .11, .07), Color(.34, .28, .19), Color(.42, .27, .03), Color(.10, .17, .22), Color(.24, .10, .16)]
-	var kl := [jas[q.randi() % jas.size()], float(q.randi() % 3), [Color(1, 1, 1), Color(.42, .42, .47), Color(.28, .28, .30)][q.randi() % 3]]; w.n.set_meta("kleding", kl); w.mens.maak(n, kl[0], kl[1], kl[2]); w.v0 = {"truus": .82, "henk": .95, "daan": 1.5}.get(n, 1.28) * q.randf_range(.93, 1.08); w.gang = "loop_moe" if n in ["truus", "henk"] else "loop"
+	var kl := [jas[q.randi() % jas.size()], float(q.randi() % 3), [Color(1, 1, 1), Color(.42, .42, .47), Color(.28, .28, .30)][q.randi() % 3]]; if n in ["jebbe", "juan"]: kl[1] = 0.0; kl[2] = Color.WHITE      # spelers dragen hun eigen kleren
+	w.n.set_meta("kleding", kl); w.mens.maak(n, kl[0], kl[1], kl[2]); w.v0 = {"truus": .82, "henk": .95, "daan": 1.5}.get(n, 1.28) * q.randf_range(.93, 1.08); w.gang = "loop_moe" if n in ["truus", "henk"] else "loop"
 	if soort == "hond": w.hond = load("res://scripts/nl_hond.gd").new(); w.n.add_child(w.hond); w.hond.maak(q.randi() % 3); w.v0 = minf(w.v0, 1.2)
 	elif soort == "paraplu": w.plu = _paraplu([Color(.02, .02, .022), Color(.03, .05, .13), Color(.28, .02, .03), Color(.05, .13, .09)][q.randi() % 4]); w.n.add_child(w.plu)
 	return w
@@ -392,7 +405,7 @@ func _aandacht(w: Loper) -> void:
 		var d: Vector2 = p - a.midden(); var r_ := v / sn; var x: float = d.dot(r_) - a.M.L; var z: float = d.dot(Vector2(-r_.y, r_.x)); var tt: float = x / sn
 		if x > 0 and absf(z) < a.M.W + .7 and tt < 1.5 and tt > .25 and not w.deel.has("gezien%d" % a.id):
 			w.deel["gezien%d" % a.id] = true; var traag := .30 if w.mens.naam in ["truus", "henk"] else .72
-			if randf() < traag * smoothstep(.35, 1.0, tt) * lerpf(.95, .45, smoothstep(9.0, 24.0, sn)) + .05: w.deel["spring"] = [Vector2(-r_.y, r_.x) * (1.0 if z >= 0 else -1.0), .75]; if sfx: sfx.speel("gil%d" % (w.id % 2), Vector3(p.x, 1.5, p.y), -12, 1.0 if w.mens.naam in ["henk", "mehmet", "daan"] else 1.4)
+			if randf() < traag * smoothstep(.35, 1.0, tt) * lerpf(.95, .45, smoothstep(9.0, 24.0, sn)) + .05: w.deel["spring"] = [Vector2(-r_.y, r_.x) * (1.0 if z >= 0 else -1.0), .75]; if sfx: Stem.speel("roep_" + w.mens.naam, w.n, 1.5, -6.0)
 var geweld_t := 0.0; var geweld_p := Vector2.ZERO
 func geweld(p: Vector2) -> void: geweld_t = 9.0; geweld_p = p
 func _houding(w: Loper, dt: float) -> void:
@@ -492,6 +505,7 @@ func _aanrijdingen() -> void:
 			if w.p.distance_squared_to(a.f) < 45.0 and _tegen(a, w.p, .20): omver(w, a)
 static func _tegen(a, p: Vector2, m: float) -> bool: var u: Vector2 = p - a.midden(); return absf(u.dot(Vector2(-a.fwd.y, a.fwd.x))) < a.M.W + m and absf(u.dot(a.fwd)) < a.M.L + m
 func omver(w, a) -> void:
+	var fiets: bool = w is Fietser
 	## van fietser of voetganger naar slap lichaam; de auto doet de rest
 	var s = Slacht.new(); add_child(s); s.nr = w.id; var mv: Vector2 = a.vel if a.los else a.fwd * a.v; var eigen: Vector2
 	if w is Fietser:
@@ -502,6 +516,7 @@ func omver(w, a) -> void:
 		if w.plu: w.plu.queue_free()
 		w.n.queue_free(); lopers.erase(w)
 	s.auto_v = (mv - eigen).length(); slacht.append(s); a.set_meta("raakte", true)
+	if sfx: s.gil = Stem.speel(("fiets_" if fiets else "roep_") + s.naam, s, .8, 2.0)      # van de fiets gereden: gillen
 	if not a.speler and not a.los: a.nood = 9.0
 	if gevallen.is_valid(): gevallen.call(s, a)
 func _slachtoffers(dt: float) -> void:

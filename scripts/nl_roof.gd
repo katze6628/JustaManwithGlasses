@@ -52,7 +52,7 @@ func jebbe_zit(w, mee := false) -> void:
 	if not j.visible: return
 	if mee: zit_mee(calc, w.M, clampf(rad_to_deg(wrapf(R.ky - atan2(-w.fwd.x, -w.fwd.y), -PI, PI)), -70, 70), g.klok)
 	else: zit(calc, w.M, w.stuur, clampf(rad_to_deg(-w.stuur) * .8, -30, 30), g.klok)
-	j.global_transform = w.lijf.global_transform; var sk: Skeleton3D = j.skel
+	j.global_transform = w.lijf.global_transform; j.zit = true; var sk: Skeleton3D = j.skel
 	for i in 17: j.B[i] = calc.B[i]; var pb: Basis = calc.B[Mens.F.PARENT[i]] if Mens.F.PARENT[i] >= 0 else Basis(); sk.set_bone_pose_rotation(i, (pb.transposed() * calc.B[i]).get_rotation_quaternion())
 	sk.set_bone_pose_position(0, calc.heup); var loc: Array[Vector3] = calc.loc.duplicate(); j.hips_pos = calc.heup
 	for i in 17: j.jp[i] = w.lijf.global_transform * (loc[i] * j.maat)
@@ -136,7 +136,7 @@ func voor(dt: float) -> void:
 		1:
 			var c: Vector3 = w.chauf.global_transform * (w.chauf.loc[5] * w.chauf.maat) if w.chauf else bij; var k := smoothstep(.55, .85, t); _hand(0, c + T.basis * Vector3(-.03, -.03, -.09), k); _hand(1, c + T.basis * Vector3(-.02, -.16, .06), k)
 			if t > .92 and w.chauf:
-				fase = 2; var m = w.chauf; w.chauf = null; w.bestuurd = false; m.greep(false); s = Slacht.new(); U.add_child(s); var van: Transform3D = m.global_transform; s.negeer = w; s.maak(m, van, func(_p): return Vector3.ZERO, V, g.sfx); s.bestuurder = true; U.slacht.append(s); g.sfx.speel("gil%d" % (randi() % 2), j.position, -4, s.stem); R.zeg(SMEEK[0], 2.2)
+				fase = 2; var m = w.chauf; w.chauf = null; w.bestuurd = false; m.greep(false); s = Slacht.new(); U.add_child(s); var van: Transform3D = m.global_transform; s.negeer = w; s.maak(m, van, func(_p): return Vector3.ZERO, V, g.sfx); s.bestuurder = true; U.slacht.append(s); U.Stem.speel("roep_" + s.naam, s, 1.0); R.zeg(SMEEK[0], 2.2)
 		2:
 			var u := clampf((t - .92) / 1.15, 0, 1); var e2 := u * u * (3 - 2 * u); var p: Vector3 = bij.lerp(T * Vector3(-M.W - 1.75, 0, M.deur[1] + .15), e2); var np := Vector2(p.x, p.z); var nu := Vector2(j.position.x, j.position.z); nu = nu.move_toward(np, dt * 3.0); var vr: Vector3 = g.wereld.duw_stil(Vector3(nu.x, 0, nu.y), .28)
 			if vr.distance_to(Vector3(nu.x, 0, nu.y)) < .35: j.position = Vector3(vr.x, j.position.y, vr.z)      # loopt achteruit, maar nooit een heg, muur of andere auto in

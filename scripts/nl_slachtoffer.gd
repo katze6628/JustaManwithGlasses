@@ -5,14 +5,15 @@ extends Node3D
 const Botsen := preload("res://scripts/nl_botsen.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd")
 const NAAM := {"anja": "Anja", "sanne": "Sanne", "truus": "Truus", "naomi": "Naomi", "mei": "Mei", "henk": "Henk", "mehmet": "Mehmet", "daan": "Daan"}
 const LEEFTIJD := {"anja": 52, "sanne": 26, "truus": 78, "naomi": 31, "mei": 38, "henk": 74, "mehmet": 49, "daan": 21}
-var mens; var V; var sfx; var t := 0.0; var rest := 0.0; var acc := 0.0; var broos := 1.0; var letsel := {}; var iss := 0; var bewust := 1.0; var dood := false; var adem := true; var man := false; var auto_v := 0.0; var piek := {}; var wond := []; var mate := []; var vlek := []; var hulp := false; var gebeld := 0.0; var laatst := 0.0; var plas: MeshInstance3D; var plas_r := 0.0; var plas_doel := 0.0; var bot: Array = []; var kreun := 1.0; var klaar_ := false; var kracht := randf(); var naam := ""; var af := 99.0; var p := Vector2.ZERO; var nr := 0; var stem := 1.0; var meegenomen := false; var op_afstand := false; var negeer = null; var trek := {}; var bestuurder := false; var teller := {}
+var gil = null; var mens; var V; var sfx; var t := 0.0; var rest := 0.0; var acc := 0.0; var broos := 1.0; var letsel := {}; var iss := 0; var bewust := 1.0; var dood := false; var adem := true; var man := false; var auto_v := 0.0; var piek := {}; var wond := []; var mate := []; var vlek := []; var hulp := false; var gebeld := 0.0; var laatst := 0.0; var plas: MeshInstance3D; var plas_r := 0.0; var plas_doel := 0.0; var bot: Array = []; var kreun := 1.0; var klaar_ := false; var kracht := randf(); var naam := ""; var af := 99.0; var p := Vector2.ZERO; var nr := 0; var stem := 1.0; var meegenomen := false; var op_afstand := false; var negeer = null; var trek := {}; var bestuurder := false; var teller := {}
 func maak(m, van: Transform3D, snelheid: Callable, verkeer, geluid) -> void:
-	mens = m; V = verkeer; sfx = geluid; naam = m.naam; broos = {"truus": .70, "henk": .74, "mehmet": .92, "anja": .92}.get(naam, 1.0); man = naam in ["henk", "mehmet", "daan"]; stem = 1.0 if man else 1.45
+	mens = m; V = verkeer; sfx = geluid; naam = m.naam; broos = {"truus": .70, "henk": .74, "mehmet": .92, "anja": .92}.get(naam, 1.0); man = naam in ["henk", "mehmet", "daan"]; stem = {"truus": 1.75, "henk": .62, "anja": 1.5, "sanne": 1.95, "naomi": 1.35, "mei": .58, "mehmet": .8, "daan": 1.6}.get(naam, 1.0 if man else 1.45)
 	if m.get_parent(): m.get_parent().remove_child(m)
 	add_child(m); m.position = Vector3.ZERO; m.rotation = Vector3.ZERO; m.afstand(1.0); m.greep(false); m.eigen_huid(); m.slap(van, snelheid); p = Vector2(m.P[0].x, m.P[0].z); position = m.uit_punten()
 func tik(dt: float, jp: Vector3) -> void:
 	t += dt; af = Vector2(jp.x, jp.z).distance_to(p); laatst += dt
 	if op_afstand: return
+	if gil and is_instance_valid(gil) and (dood or bewust < .5) and t > .9: gil.volume_db -= dt * 60.0      # bewusteloos: de gil breekt af
 	if rest >= .3 and _auto_bij(): rest = 0.0; laatst = minf(laatst, .5); klaar_ = false      # een auto komt eraan of rijdt eroverheen: het lichaam is weer vast en beweeglijk
 	if rest < 1.2:
 		acc += minf(dt, .05); var n := 0

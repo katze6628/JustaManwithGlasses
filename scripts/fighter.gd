@@ -304,7 +304,7 @@ func _materiaal(o: Dictionary, mesh: ArrayMesh, stijl: Dictionary) -> Material:
 	var m := ShaderMaterial.new(); var t := tx(o.tex) if o.tex != "-" else null
 	match o.mat:
 		"huid":
-			m.shader = load("res://shaders/huid.gdshader"); m.set_shader_parameter("stub", stijl.get("stub", mesh.get_meta("stub"))); m.set_shader_parameter("oog", mesh.get_meta("oog")); m.set_shader_parameter("wallen", stijl.get("wallen", .15)); m.set_shader_parameter("lichter", stijl.get("lichter", 1.0)); m.set_shader_parameter("elb", PackedVector3Array([J[6], J[9]])); huid_m.append(m)
+			m.shader = load("res://shaders/huid.gdshader"); m.set_shader_parameter("stub", stijl.get("stub", mesh.get_meta("stub"))); m.set_shader_parameter("oog", mesh.get_meta("oog")); m.set_shader_parameter("blos", mesh.get_meta("blos", 0.0)); m.set_shader_parameter("stubkl", mesh.get_meta("stubkl", Vector3(.06, .045, .035))); m.set_shader_parameter("wallen", stijl.get("wallen", .15)); m.set_shader_parameter("lichter", stijl.get("lichter", 1.0)); m.set_shader_parameter("elb", PackedVector3Array([J[6], J[9]])); huid_m.append(m)
 		"stof", "schoen":
 			m.shader = load("res://shaders/stof.gdshader"); m.set_shader_parameter("ruw", .88 if o.mat == "stof" else .5); m.set_shader_parameter("elb", PackedVector3Array([J[6], J[9]])); huid_m.append(m)
 			if o.mat == "stof": m.set_shader_parameter("tint", stijl.get("stof", Vector3.ONE))
@@ -416,7 +416,8 @@ func plaats(p: Vector3, y: float) -> void:
 	jp_prev = jp.duplicate()
 
 func to_w(l: Vector3) -> Vector3: return position + Basis(Vector3.UP, yaw) * l * maat
-func to_l(w: Vector3) -> Vector3: return Basis(Vector3.UP, -yaw) * (w - position) / maat
+var zit := false      # zittend in een auto: het lijf volgt de carrosserie, ook als die kantelt
+func to_l(w: Vector3) -> Vector3: return global_transform.affine_inverse() * w / maat if zit else Basis(Vector3.UP, -yaw) * (w - position) / maat
 func hoofd() -> Vector3: return jp[4] + global_basis * B[4] * Vector3(0, .10, -.05)
 func kin() -> Vector3: return jp[4] + global_basis * B[4] * Vector3(0, .01, -.08)
 func borst() -> Vector3: return jp[2] + global_basis * B[2] * Vector3(0, .10, -.10)
@@ -441,6 +442,7 @@ func speel(n: String, speed := 1.0) -> void:
 
 # ------------------------------------------------------------------ elke frame
 func tick(dt: float) -> void:
+	zit = false
 	tril = maxf(0, tril - dt * 5.0)
 	if stop > 0.0:               # HITSTOP: lichaam bevriest, alleen een korte trilling
 		stop -= dt

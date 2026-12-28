@@ -2,7 +2,7 @@ extends RefCounted
 ## Instellingen van het spel: lezen, bewaren en toepassen. Bestand: user://instellingen.cfg
 const PAD := "user://instellingen.cfg"
 const BUSSEN := [["Master", "Alles", 90], ["Muziek", "Muziek en spanning", 80], ["Omgeving", "Omgeving", 80], ["Voertuigen", "Voertuigen", 85], ["Stemmen", "Mensen en stemmen", 90], ["Interface", "Menu en meldingen", 80]]
-const STANDAARD := {"scherm": 0, "maat": Vector2i(1600, 900), "vsync": 1, "fps": 0, "kwal": 2, "helder": 1.0, "eigen": {}, "geluid": {}, "stil": {}, "muis": 1.0}
+const STANDAARD := {"scherm": 0, "maat": Vector2i(1600, 900), "vsync": 1, "fps": 0, "kwal": 2, "helder": 1.0, "eigen": {}, "geluid": {}, "stil": {}, "muis": 1.0, "karakter": "jebbe"}
 static var D: Dictionary = {}; static var pad := PAD
 static func lees() -> void:
 	D = STANDAARD.duplicate(true); var c := ConfigFile.new()
@@ -11,7 +11,7 @@ static func lees() -> void:
 			var v = c.get_value("spel", k, STANDAARD[k])
 			if c.has_section_key("spel", k) and typeof(v) == typeof(STANDAARD[k]): D[k] = v      # een kapot of oud bestand kan nooit iets onmogelijks instellen
 	for b in BUSSEN: D.geluid[b[0]] = clampi(int(D.geluid.get(b[0], b[2])), 0, 100); D.stil[b[0]] = bool(D.stil.get(b[0], false))
-	D.kwal = clampi(D.kwal, 0, 4); D.scherm = clampi(D.scherm, 0, 2); D.vsync = clampi(D.vsync, 0, 2); D.fps = clampi(D.fps, 0, 500); D.helder = clampf(D.helder, .7, 1.4); D.muis = clampf(D.muis, .2, 3.0); D.maat = D.maat.clamp(Vector2i(800, 450), Vector2i(7680, 4320))
+	D.kwal = clampi(D.kwal, 0, 4); D.scherm = clampi(D.scherm, 0, 2); D.vsync = clampi(D.vsync, 0, 2); D.fps = clampi(D.fps, 0, 500); D.helder = clampf(D.helder, .7, 1.4); D.muis = clampf(D.muis, .2, 3.0); D.karakter = preload("res://scripts/karakters.gd").goed(D.karakter); D.maat = D.maat.clamp(Vector2i(800, 450), Vector2i(7680, 4320))
 static func bewaar() -> void:
 	var c := ConfigFile.new(); for k in STANDAARD: c.set_value("spel", k, D[k])
 	c.save(pad)

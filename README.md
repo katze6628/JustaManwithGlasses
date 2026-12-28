@@ -141,3 +141,5 @@ Crash and injury model based on: K. Campbell (1974), crush energy as speed at im
 - Finger injuries: J Hand Surg Am 1981 (volar plate), StatPearls NBK545182 and PMC6081790 (phalanx fractures)
 - Screams: Arnal et al. 2015 (roughness of the human scream)
 - Sound, locations and props are generated for this game
+
+The voices of the neighbours are made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) and heavily processed.

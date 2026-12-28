@@ -10,12 +10,17 @@ static func laad(n: String) -> ArrayMesh:
 	return _mesh[n]
 static func _materiaal(o: Dictionary, mesh: ArrayMesh, n: String) -> Material:
 	var k := "%s|%s|%s" % [o.mat, o.tex, n if o.mat in ["huid", "haar", "hand_open"] else ""]
+	if o.has("krul") or o.has("snor"): k += "k%s" % o.has("snor")
 	if o.has("wimper"): k += "w"
 	if _mat.has(k): return _mat[k]
+	if o.mat in ["bril", "glas"]:
+		var b := StandardMaterial3D.new(); b.cull_mode = BaseMaterial3D.CULL_DISABLED; b.albedo_color = Color(.012, .012, .014); b.roughness = .24
+		if o.mat == "glas": b.albedo_color = Color(.8, .88, .9, .06); b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; b.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		_mat[k] = b; return b
 	var m := ShaderMaterial.new(); var t = F.tx(o.tex) if o.tex != "-" else null
 	match o.mat:
 		"huid", "hand_open", "hand_greep":
-			m.shader = load("res://shaders/huid.gdshader"); m.set_shader_parameter("aan", 0.0); m.set_shader_parameter("stub", mesh.get_meta("stub")); m.set_shader_parameter("oog", mesh.get_meta("oog")); m.set_shader_parameter("wallen", .15); var j: PackedVector3Array = mesh.get_meta("joints"); m.set_shader_parameter("elb", PackedVector3Array([j[6], j[9]])); m.set_shader_parameter("bloot", Vector2(1, 1)); m.set_shader_parameter("hand", 0.0 if o.mat == "huid" else 1.0)
+			m.shader = load("res://shaders/huid.gdshader"); m.set_shader_parameter("aan", 0.0); m.set_shader_parameter("stub", mesh.get_meta("stub")); m.set_shader_parameter("oog", mesh.get_meta("oog")); m.set_shader_parameter("wallen", .55 if n == "jebbe" else .15); m.set_shader_parameter("blos", mesh.get_meta("blos", 0.0)); m.set_shader_parameter("stubkl", mesh.get_meta("stubkl", Vector3(.06, .045, .035))); var j: PackedVector3Array = mesh.get_meta("joints"); m.set_shader_parameter("elb", PackedVector3Array([j[6], j[9]])); m.set_shader_parameter("bloot", Vector2(1, 1)); m.set_shader_parameter("hand", 0.0 if o.mat == "huid" else 1.0)
 		"jas", "muts": m.shader = load("res://shaders/nl_jas.gdshader"); m.set_shader_parameter("muts", 1.0 if o.mat == "muts" else 0.0)
 		"stof", "schoen":
 			m.shader = load("res://shaders/nl_broek.gdshader"); m.set_shader_parameter("schoen", 1.0 if o.mat == "schoen" else 0.0); var nn = F.tx(o.get("norm", "-"))

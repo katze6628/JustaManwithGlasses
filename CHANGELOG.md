@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0-test
+- Choose your character in the menu (`Esc`, first tab): Jebbe or Juan. You can switch at any time, also in multiplayer. The story mode stays Jebbe's
+- New character Juan: 1.85 m, heavy build, blond curls, blue eyes, moustache. Jebbe got a belly
+- Other players are now shown as the character they chose, with their own clothes, on foot and in cars
+- Fixed: the other player's car jerked back and forth when slowing down. Movement is now time-stamped and played back smoothly, about a tenth of a second behind
+- People in the neighbourhood talk. Eight ridiculous voices with forty lines, shown above their heads. All generated, no recordings of real people
+- Cyclists who get knocked off their bike scream, each in their own way. The scream breaks off if they lose consciousness
+- Fixed: the jaw of the driver could be pulled out of place while the car leaned
+- Both players need this version
+
 ## 0.8.9-test
 - Multiplayer: ride along. Press `E` next to the other player's car to sit beside them, look around with the mouse, `C` changes the camera
 - Multiplayer: you now see the other player at the wheel instead of a random stranger, and hear their engine, horn and crashes. Turn signals are shared too

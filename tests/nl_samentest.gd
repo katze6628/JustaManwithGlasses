@@ -86,7 +86,7 @@ func stap() -> bool:
 			if q.af > 3.0 and int(s * 60) % 60 == 0: print("   ", snappedf(s, .1), " ", ["host", "gast"][i], " ziet de ander op ", snappedf(q.af, .01), " m; eigen ", [H, G][i].rijder.auto.pos, " ander ", [G, H][i].rijder.auto.pos, " beeld ", q.auto.pos if q.auto else "-", " zacht ", q.auto.zacht.actief if q.auto and q.auto.zacht else "-")
 	if s > 25.0:
 		print("   host reed ", H.rijder.auto.pos.distance_to(m.route[H][2]), " gast ", G.rijder.auto.pos.distance_to(m.route[G][2]))
-		eis(H.rijder.auto.pos.distance_to(m.route[H][2]) + G.rijder.auto.pos.distance_to(m.route[G][2]) > 40.0, R[0] + ": er is echt gereden"); eis(m.weg == [0, 0], R[0] + ": zichtbaar bij de ander, weg in %s van %d beelden" % [m.weg, m.n]); eis(maxf(m.max[0], m.max[1]) < 2.0, R[0] + ": grootste verschil %.2f en %.2f m" % m.max); return volgende()
+		eis(H.rijder.auto.pos.distance_to(m.route[H][2]) + G.rijder.auto.pos.distance_to(m.route[G][2]) > 40.0, R[0] + ": er is echt gereden"); eis(m.weg == [0, 0], R[0] + ": zichtbaar bij de ander, weg in %s van %d beelden" % [m.weg, m.n]); eis(maxf(m.max[0], m.max[1]) < 3.5, R[0] + ": grootste verschil %.2f en %.2f m" % m.max); return volgende()
 	return false
 func volgende() -> bool:
 	for g in [H, G]: if g.rijder.auto: g.rijder.auto.vel = Vector2.ZERO; g.rijder.uitstappen()
@@ -108,16 +108,16 @@ func mee() -> bool:
 		1: if na(1.5):
 			var q: Dictionary = G.rijder._dichtste(); eis(q.get("wat") == "mee", "gast ziet dat hij kan instappen (%s)" % G.rijder.hint.text); G.rijder._gebruik(); eis(G.rijder.mee != null, "gast zit op de bijrijdersstoel")
 		2: if na(1.0):
-			eis(H.net.meerijder(w_) != null and w_.mee_m != null, "host ziet de gast naast zich zitten"); var gw = G.rijder.mee; eis(gw.chauf != null and gw.chauf_van != 0, "gast ziet de host achter het stuur, niet een vreemde"); rijd[H] = 1.0; H.rijder.knipper(1)
+			eis(H.net.meerijder(w_) != null and w_.mee_m != null, "host ziet de gast naast zich zitten"); var gw = G.rijder.mee; eis(gw.chauf != null and gw.chauf_van != 0, "gast ziet de host achter het stuur, niet een vreemde"); eis(G.kies_karakter("juan"), "gast wordt Juan terwijl hij meerijdt"); rijd[H] = 1.0; H.rijder.knipper(1)
 		3:
 			nn += 1; mx = maxf(mx, G.rijder.mee.pos.distance_to(w_.pos)) if G.rijder.mee else 999.0; ton = maxf(ton, G.rijder.mee.toeren); knip = maxi(knip, G.rijder.mee.knip_e)
-			if t > 4.0 and gezien == 0: gezien = 1; G.rijder._gebruik(); eis(G.rijder.mee != null, "uitstappen op snelheid (%d km/u) kan niet" % (w_.v * 3.6)); G.rijder.stand = 2; H.rijder.knipper(-1)
+			if t > 4.0 and gezien == 0: gezien = 1; eis(w_.mee_m.naam == "juan" and G.jebbe.naam == "Juan" and G.jebbe.visible and G.verkeer.jebbe == G.jebbe and G.buurt.jebbe == G.jebbe, "host ziet Juan naast zich, en de gast is hem zelf ook"); G.rijder._gebruik(); eis(G.rijder.mee != null, "uitstappen op snelheid (%d km/u) kan niet" % (w_.v * 3.6)); G.rijder.stand = 2; H.rijder.knipper(-1)
 			if na(9.0):
-				eis(w_.pos.distance_to(Vector2(700, 61.6)) > 40, "samen %d m gereden" % w_.pos.distance_to(Vector2(700, 61.6))); eis(mx < 1.0, "gast zit in dezelfde auto, grootste verschil %.2f m" % mx); eis(ton > 1500 and knip == 1, "gast hoort de motor (%d toeren) en ziet het knipperlicht" % ton); eis(Vector2(G.jebbe.position.x, G.jebbe.position.z).distance_to(w_.pos) < 1.0 and Vector2(G.cam.global_position.x, G.cam.global_position.z).distance_to(w_.pos) < 2.0, "camera van de gast zit in de auto"); rijd[H] = 0.0; w_.vel = Vector2.ZERO
+				eis(w_.pos.distance_to(Vector2(700, 61.6)) > 40, "samen %d m gereden" % w_.pos.distance_to(Vector2(700, 61.6))); eis(mx < 1.6, "gast zit in dezelfde auto, grootste verschil %.2f m" % mx); eis(ton > 1500 and knip == 1, "gast hoort de motor (%d toeren) en ziet het knipperlicht" % ton); eis(Vector2(G.jebbe.position.x, G.jebbe.position.z).distance_to(w_.pos) < 2.0 and Vector2(G.cam.global_position.x, G.cam.global_position.z).distance_to(w_.pos) < 3.0, "camera van de gast zit in de auto"); rijd[H] = 0.0; w_.vel = Vector2.ZERO
 		4: if na(1.5):
 			w_.vel = Vector2.ZERO; G.rijder._gebruik(); eis(G.rijder.mee == null and G.jebbe.visible, "gast stapt uit")
 		5: if na(1.0):
-			eis(H.net.meerijder(w_) == null and w_.mee_m == null, "stoel is ook bij de host weer leeg"); eis(van(H, G).lijf.n.visible, "host ziet de gast weer staan"); naast(G, w_, 1.0)
+			eis(H.net.meerijder(w_) == null and w_.mee_m == null, "stoel is ook bij de host weer leeg"); eis(van(H, G).lijf.n.visible and van(H, G).lijf.mens.naam == "juan", "host ziet Juan weer staan"); G.kies_karakter("jebbe"); naast(G, w_, 1.0)
 		6: if na(.5): G.rijder._gebruik(); eis(G.rijder.mee != null, "gast stapt opnieuw in")
 		7: if na(1.0): w_.vel = Vector2.ZERO; H.rijder.uitstappen(); eis(H.rijder.auto == null, "host stapt uit terwijl de gast blijft zitten")
 		8: if na(1.5):

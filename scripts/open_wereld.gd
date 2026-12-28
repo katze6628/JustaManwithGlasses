@@ -19,7 +19,9 @@ func _ready() -> void:
 	env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .2; env.sdfgi_bounce_feedback = .4; env.sdfgi_read_sky_light = true; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT; env.volumetric_fog_length = 70; env.volumetric_fog_anisotropy = .5
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we); zon = DirectionalLight3D.new(); zon.rotation = Vector3(-.80, .85, 0); zon.shadow_enabled = true; zon.light_angular_distance = 3.0; zon.light_specular = 0.0; zon.shadow_blur = 2.5; zon.directional_shadow_max_distance = 90; zon.directional_shadow_blend_splits = true; add_child(zon)
 	sfx = load("res://scripts/sfx.gd").new(); add_child(sfx); wereld = Wereld.new(); add_child(wereld); houder = Node3D.new(); add_child(houder); cam = Camera3D.new(); cam.fov = 62; cam.near = .06; cam.far = 900; houder.add_child(cam)
-	jebbe = Fighter.new(); houder.add_child(jebbe); jebbe.setup(load("res://assets/mens/jebbe.res"), self, {"wallen": .85, "rood": .45}); jebbe.speler = true; jebbe.naam = "Jebbe"; jebbe.basis_houding = Fighter.M.RELAX; jebbe.in_gevecht = false; jebbe.snelheid = 2.5; jebbe.plaats(Vector3(-3.5, 0, 33), 0); cpos = jebbe.position + Vector3(0, 1.45, 0)
+	Inst.lees(); karakter = Inst.D.karakter
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--karakter="): karakter = Kar.goed(a.get_slice("=", 1))
+	jebbe = _speler(karakter); jebbe.plaats(Vector3(-3.5, 0, 33), 0); cpos = jebbe.position + Vector3(0, 1.45, 0)
 	regen = GPUParticles3D.new(); regen.emitting = false; regen.amount = 3600; regen.lifetime = .9; regen.preprocess = 1.0; regen.visibility_aabb = AABB(Vector3(-14, -12, -14), Vector3(28, 24, 28)); var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(10, .5, 10); pm.direction = Vector3(.20, -1, .10); pm.spread = 4; pm.initial_velocity_min = 5.5; pm.initial_velocity_max = 7.5; pm.gravity = Vector3.ZERO; regen.process_material = pm; var qm := QuadMesh.new(); qm.size = Vector2(.0035, .085); regen.draw_pass_1 = qm
 	var rm := StandardMaterial3D.new(); rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; rm.albedo_color = Color(.85, .88, .92, .22); rm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; rm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; rm.distance_fade_min_distance = .6; rm.distance_fade_max_distance = 2.0; regen.material_override = rm; regen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(regen)
 	var cl := CanvasLayer.new(); add_child(cl); tekst = Label.new(); tekst.position = Vector2(28, 24); tekst.add_theme_font_size_override("font_size", 19); tekst.add_theme_constant_override("outline_size", 6); tekst.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); cl.add_child(tekst); _uitleg()
@@ -28,6 +30,15 @@ func _ready() -> void:
 	if tour == "" and not OS.has_environment("KWAL"): Inst.scherm(); Inst.beeld(self)
 	if tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else: load("res://tests/nl_tour.gd").new().start(self, tour)
+const Kar := preload("res://scripts/karakters.gd"); var karakter := "jebbe"
+func _speler(k: String) -> Fighter:
+	var f := Fighter.new(); houder.add_child(f); f.setup(Kar.model(k), self, Kar.L[k].stijl); f.speler = true; f.naam = Kar.L[k].naam; f.basis_houding = Fighter.M.RELAX; f.in_gevecht = false; f.snelheid = 2.5; return f
+func kies_karakter(k: String) -> bool:
+	## wisselen tijdens het spel: zelfde plek, ander lijf. (De speler heet in de code overal nog jebbe.)
+	k = Kar.goed(k)
+	if k == karakter: return true
+	if jebbe.ligt() or roof.bezig: return false      # midden in iets: nu even niet
+	var o := jebbe; var n := _speler(k); karakter = k; n.plaats(o.position, o.yaw); n.visible = o.visible; jebbe = n; verkeer.jebbe = n; buurt.jebbe = n; roof.calc.leen(n.J, n.maat); vorig_p = Vector3.INF; o.queue_free(); n.tick(.016); net.karakter_ook(); return true
 func _uitleg() -> void: tekst.text = "TESTLOCATIE: open Nederlandse wijk\nW A S D + muis  lopen     Shift  rennen     T  middag / schemer / avond     R  motregen aan of uit\nE  in- of uitstappen, deur opentrekken, 112 bellen     (auto: W A S D  rijden, spatie  handrem, H  toeter, C  camera, B  automaat of schakelen, Z  vertraagd)\nEsc  menu: beeld, geluid, besturing     F2  samen spelen     F3  snelheid tonen     F11  volledig scherm"; tekst_t = 11.0
 func _kwaliteit() -> void:
 	var v := get_viewport(); env.ssao_enabled = kwal > 0; env.ssao_radius = 1.1; env.ssao_intensity = 2.0; env.ssr_enabled = kwal > 0; env.ssr_max_steps = [0, 40, 80, 140][kwal]; env.ssil_enabled = kwal > 1; env.ssil_intensity = .7; env.sdfgi_enabled = kwal > 2; env.volumetric_fog_enabled = kwal > 1; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][kwal]; v.scaling_3d_scale = [.67, 1.0, 1.0, 1.0][kwal]; v.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][kwal]

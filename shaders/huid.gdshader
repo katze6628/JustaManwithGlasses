@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley;
 #include "res://shaders/lijf.gdshaderinc"
-uniform float stub = 0.0; uniform float wallen = 0.0; uniform float bleek = 0.0; uniform float stuw = 0.0; uniform float lichter = 1.0; uniform vec3 stubkl = vec3(.06,.045,.035); uniform vec3 oog = vec3(.03,1.638,-.07);
+uniform float stub = 0.0; uniform float blos = 0.0; uniform float wallen = 0.0; uniform float bleek = 0.0; uniform float stuw = 0.0; uniform float lichter = 1.0; uniform vec3 stubkl = vec3(.06,.045,.035); uniform vec3 oog = vec3(.03,1.638,-.07);
 uniform float vkant = 0.0; uniform vec3 vas; uniform vec3 vdor; uniform vec3 vm[4]; uniform vec3 vj[4]; uniform vec4 vb[4]; uniform vec3 vx[4];      // vb: knik, plek, zijwaarts, hele vinger omhoog. vx: verschuiving, open wond, blauw
 vec3 om(vec3 p, vec3 as_, float a){ return p*cos(a)+cross(as_,p)*sin(a)+as_*dot(as_,p)*(1.-cos(a)); }
 vec3 vinger(vec3 p, int i, float u, float scherp, bool richting){
@@ -35,6 +35,7 @@ void fragment(){
 		float baard=(1.-smoothstep(-.060,-.036-.02*(1.-smoothstep(.02,.05,ax)),y))*smoothstep(-.150,-.110,y)*(1.-smoothstep(.055,.095,z))*(1.-lip);
 		float kv=smoothstep(.50,.72,vn(rp*vec3(2600.,1700.,2600.)))*.8+.30; c=mix(c,stubkl,clamp(baard,0.,1.)*stub*kv);
 		c=mix(c,c*vec3(1.10,.80,.78),(1.-smoothstep(0.,.022,length(vec2(rp.x,y+.040))))*.35+(1.-smoothstep(0.,.03,length(vec2(ax-.045,y+.045))))*.22);
+		c=mix(c,c*vec3(1.12,.66,.62),blos*((1.-smoothstep(0.,.034,length(vec2(ax-.046,y+.036))))*.55+(1.-smoothstep(0.,.020,length(vec2(rp.x,y+.038))))*.45)*(.75+.5*vn(rp*90.)));
 		c=mix(c,c*vec3(.72,.60,.68),(1.-smoothstep(.006,.022,length(vec2((ax-.034)*.75,y+.014))))*wallen);
 	}
 	c=pow(c,vec3(1.18))*vec3(1.,.94,.90)*lichter; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.02,1.03,.96),bleek);
