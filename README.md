@@ -1,148 +1,164 @@
-# Just a Man with Glasses
+# De man met de bril
 <img width="1199" height="1312" alt="Untitled" src="https://github.com/user-attachments/assets/790ab19e-38e7-449a-a1f1-ee6491b4f631" />
 
+# DE MAN MET DE BRIL
 
-You are not a superhero and not a master criminal. You are Jebbe, 25, and you are full.
+**Een absurde Nederlandse open-worldgame waarin normale dagen niet bestaan.**
 
-A dark, melee-only, third-person fighting game made with **Godot 4.8**. No guns, no canned animations: every punch, stumble and fall is calculated on the spot. The in-game text is in Dutch.
+> Rijd. Bots. Verpest je dag. Begin opnieuw.
 
-*Nederlandse uitleg: zie [LEESMIJ.md](LEESMIJ.md).*
+## 💀 Hoe is dit ontstaan?
 
-> **18+ content warning.** Extreme violence, gore, bodily humiliation, death, depression and dark thoughts. Contains screen distortion and ringing sounds; press **F3** for a calmer picture and sound.
+Wat krijg je als je een absurd associatief brein en een coderende AI samenvoegt?
 
-## About the story
+Juist: pure AI slop, gevuld met zo veel mogelijk gestoorde ideeën die een normaal mens waarschijnlijk niet eens zou bedenken, of waarvan diegene op tijd zou denken: *laat maar zitten.*
 
-Jebbe's violence is **not** caused by his autism. It comes from years of overload, lack of sleep, chronic pain, depression, help that never arrives and a group that pushes him one time too many. Nothing the game shows is meant as a solution.
+Maar nee. Katze besloot om die gedachten niet gewoon te laten gaan, maar ze daadwerkelijk uit te werken in een game.
 
-Violence is always the player's choice, never the goal. You can walk away, help someone up or let go until the very last moment.
+Het resultaat?
 
-If something in it is close to home, talking helps. In the Netherlands: [113.nl](https://www.113.nl) or call 0800-0113. Elsewhere: [findahelpline.com](https://findahelpline.com).
+**De Man met de Bril.**
 
-## Features
+Een game waarin een doodgewone Nederlandse woonwijk het decor vormt voor een verzameling bijzonder slechte beslissingen, bizarre situaties, vreemde personages en gameplay waarvan je jezelf soms afvraagt waarom je dit eigenlijk aan het spelen bent.
 
-- Physical fighting: springs for impact, stepping feet, inverse kinematics, ragdolls and motion-captured punches
-- Realistic human characters with wounds that stay where they were made
-- X-ray view when bones break
-- Belly, bladder and overload that work against you
-- Five story nights, then endless nights with new people, each with a name and a life
-- A knife you can take, kick away or leave, and people who react to it
-- The day after: the same street, a wanted poster and a local paper about what you did
-- A home between the nights: rest, listen to music, play games, or shop
+Het project is ontstaan uit humor, experimenteren, programmeren met AI en vooral het idee om te kijken hoe ver je een compleet absurd concept kunt uitwerken.
 
-## Play (Linux)
+Het hoeft niet allemaal logisch te zijn. Het hoeft niet allemaal serieus te zijn. Maar het moet wel een eigen karakter hebben.
 
-1. Download **Godot 4.8** (standard version, not .NET) from <https://godotengine.org/download/linux/>
-2. Clone this repository or download it as a zip
-3. Put `Godot_v4.8-stable_linux.x86_64` in the project folder
-4. Run `bash spelen.sh`
+## 📖 Het verhaal
 
-**Windows:** download the zip from the [releases page](https://github.com/katze6628/JustaManwithGlasses/releases) and unpack it. No Godot needed. It has only been tested without graphics, under Wine. Windows may warn about an unknown publisher, because the file is not signed.
+### Jebbe – De man met de bril
 
-On macOS: open Godot 4.8, choose **Import**, select `project.godot` and press **F5**. This has not been tested.
+Jebbe is 26 jaar en heeft sinds zijn dertiende te maken met psychische problemen. Zijn beperkingen hebben een grote invloed op zijn dagelijks leven. Hij ontvangt een uitkering en heeft vaak moeite om zijn dagen in te vullen.
 
-## Test location: an open Dutch neighbourhood
+Toch heeft Jebbe niet altijd stilgezeten.
 
-A first look at the new visual direction, separate from the game. Start it with `./openwereld.sh`.
+Op de middelbare school, **De Omweg**, deed hij samen met zijn vriend Juan opvallend goed zijn best. Vooral economie en ondernemen waren vakken waarin ze serieus geïnteresseerd waren. Ze hadden ambities en fantaseerden over hun toekomst.
 
-**Multiplayer on one computer:** `./samen_test.sh` opens two connected windows, host on the left and guest on the right. Add `--hd` for the HD version, which is heavy when run twice.
+Na de middelbare school begon Jebbe aan een ICT-opleiding. Met behoorlijk wat moeite wist hij deze uiteindelijk af te ronden.
 
-**HD version** of the same neighbourhood: `./openwereld_hd.sh`. `Esc` opens the menu with graphics and sound settings. `F4` measures what each effect costs on your graphics card and saves a table in the game folder. `./openwereld_hd.sh --oud-meten` measures the original scene for comparison.
+Maar inmiddels zit hij thuis en doet hij weinig met zijn diploma. De kennis is er misschien nog, maar zijn dagelijks leven ziet er heel anders uit dan hij vroeger had verwacht.
 
-![Main road by day](docs/dutch-street-day.jpg)
-![Traffic on the roundabout](docs/dutch-roundabout-traffic.jpg)
-![Residential street in the evening](docs/dutch-street-evening.jpg)
+Totdat hij op een dag besluit dat hij gewoon gaat doen waar hij zelf zin in heeft.
 
-Cars drive around, give way and stop for you, but not if you jump out right in front of them.
+### Juan – De kok die geen kok wil zijn
 
-Cyclists and locals are out and about too. Cyclists ring their bell if you stand on the cycle path.
+Juan is 22 jaar en heeft eveneens psychische problemen en onzekerheden. Ook hij heeft het gevoel dat zijn leven anders had moeten lopen.
 
-![New car models](docs/dutch-street-new-cars.jpg)
+Op De Omweg was hij samen met Jebbe een van de vaste gezichten achterin het klaslokaal. Vooral bij economie en ondernemen deden ze hun best. Ze hadden ideeën over geld, bedrijven en een succesvolle toekomst.
 
-![A wrecked hatchback beside a ditch](docs/dutch-street-wreck.jpg)
+Toch koos Juan na school voor een koksopleiding.
 
-Walk up to a parked car and press `E` to drive it. Cars bend, tear and lose parts where they are hit. People can be hit too, and the injuries are medically plausible. Nothing in the game asks for that: you can always brake, and afterwards you can call 112 and stay.
+Waarom? Dat weet hij achteraf eigenlijk zelf ook niet helemaal. Misschien omdat hij van eten hield.
 
-| Key in the car | Action |
-|---|---|
-| `WASD` | accelerate, brake, steer |
-| `Space` | handbrake |
-| `B` | gearbox: automatic (default), manual without clutch, manual with clutch |
-| `Shift` / `Ctrl` | shift up / down (manual without clutch) |
-| `Shift` held, `1`-`5`, `N`, `R` | clutch, gears, neutral, reverse (manual with clutch) |
-| `T` | start the engine after stalling |
-| `H` / `C` / `Z` | horn / camera / slow motion |
-| `E` | get out |
+Inmiddels werkt hij in de horeca en heeft hij een behoorlijke hekel gekregen aan zijn baan. De werkdruk, de keuken, de collega's en de eindeloze diensten maken hem niet bepaald gelukkig.
 
-Cars in traffic have drivers. When one stands still, walk to the driver's door and press `E`. A locked door needs a broken window first (left mouse button). Afterwards the choice is yours: drive off, let them run, or keep hitting (left mouse button punches, right kicks, aim by looking). `E` next to the victim calls 112.
+Buiten werktijd heeft Juan zijn eigen gewoontes. Vooral in het weekend mag er flink gegeten en gedronken worden. Twee flessen wijn op een weekend zijn voor hem inmiddels geen onbekend verschijnsel.
 
-`F2` opens the first version of online play for two players. Setup and port forwarding are explained in [ONLINE.md](ONLINE.md) (Dutch).
+Hij wil zijn leven verbeteren, maar heeft tegelijkertijd nogal moeite om zijn eigen plannen vol te houden.
 
-`WASD` + mouse walk, `Shift` run, `T` afternoon / dusk / evening, `R` drizzle on or off, `F1` graphics level, `F3` speed info, `Esc` release mouse / quit.
+### De vriendschap
 
-## Controls
+Jebbe en Juan kennen elkaar van de middelbare school De Omweg. Ze waren geen populaire leerlingen, maar ze deden wel degelijk hun best op school. Buiten de lessen waren ze vooral bezig met elkaar klieren, domme grappen maken en de nodige onzin uithalen.
 
-| Key | Action |
-|---|---|
-| W A S D + mouse | walk and look |
-| Left mouse | quick punch, three in a row is a combo |
-| Right mouse | heavy punch; uppercut after two hits |
-| Shift | block; press just before the hit to parry |
-| Space | dodge |
-| E | grab, pick up the plank, struggle free |
-| E / F near the knife | pick it up / kick it away |
-| With the knife | left: quick cuts, right: long slash, forward + right: stab, **F: put it down, always** |
-| Q | throw a full diaper |
-| C (hold) | breathe: clears your head |
-| H | headphones on or off |
-| 1 2 3 | after the fight: help, take wallet, keep hitting |
-| 4 5 6 7 | after the fight: pee, vomit, poop, make him say sorry |
-| 8 / 9 / 0 | after the fight: break his arm / fingers / close his throat. Hold left mouse to do it, **let go to stop, always** |
-| F1 / F2 / F3 | graphics quality / blood on or off / calmer picture and sound |
-| Esc / F11 / F10 | pause / full screen / quit |
+Ze zijn goede vrienden gebleven, al kunnen ze elkaar behoorlijk op de zenuwen werken.
 
-A controller works too.
+Wanneer Jebbe overprikkeld raakt en Juan blijft doorgaan met irriteren, kan de sfeer snel omslaan. Andersom kan Juan er ook helemaal klaar mee zijn wanneer Jebbe weer eens moeilijk doet.
 
-## Project layout
+En dan is er nog Ruby.
 
-| Path | What it is |
-|---|---|
-| `scripts/moves.gd` | all poses and punches |
-| `scripts/fighter.gd` | the body: steps, impact, IK, ragdoll, wounds |
-| `scripts/vijand.gd` | enemy behaviour |
-| `scripts/nachten.gd` | nights, people and story text |
-| `scripts/armbreuk.gd`, `vingers.gd`, `keel.gd` | the hands-on scenes, each with a way to stop |
-| `scripts/mes.gd`, `buikwond.gd` | the knife and what it does |
-| `scripts/dag.gd`, `tekening.gd`, `krant.gd` | the day after, the drawing, the newspaper |
-| `scripts/kop.gd` | overload, belly and bladder |
-| `scripts/thuis.gd` | home, shop and saving |
-| `scripts/main.gd` | game flow, choices, camera |
-| `scripts/wereld.gd` | locations, light and weather |
-| `shaders/` | skin, cloth, hair, eyes and screen effects |
-| `tests/` | automatic player and other tests |
+Ruby zat eveneens bij hen in de klas. Haar verhouding met Juan was altijd bijzonder: een soort liefde-haatrelatie waarbij ze hem regelmatig wist te irriteren. Jebbe kon daar doorgaans smakelijk om lachen.
 
-Let the test player run the campaign: `bash spelen.sh --headless --fixed-fps 60 -- --bot='mix!*'`
+In deze alternatieve realiteit besluiten Jebbe en Juan om hun leven op hun eigen manier vorm te geven.
 
-## Roadmap
+Hun keuzes zijn niet altijd verstandig. Hun plannen zijn zelden goed doordacht. En de gevolgen zijn meestal voor iedereen zichtbaar.
 
-1. Better graphics
-2. Two-player co-op, later more players
-3. An open district and businesses to run
+## 🎮 Gameplay
 
-## Credits
+De Man met de Bril is een open-worldproject dat zich afspeelt in een fictieve, herkenbare Nederlandse omgeving.
 
-Crash and injury model based on: K. Campbell (1974), crush energy as speed at impact = b0 + b1 x crush; [Otte & Haasper](https://pmc.ncbi.nlm.nih.gov/articles/PMC3217507/) on lower leg fractures from bumpers; AAA Foundation for Traffic Safety (2011) and Rosén & Sander (2009) on injury risk by impact speed; Injury Severity Score (Baker, 1974). Simplified for a game, not a forensic tool.
+De speler krijgt de vrijheid om de wereld te verkennen, voertuigen te gebruiken en op allerlei manieren met de omgeving en haar inwoners te interacteren.
 
-- Scanned brick, concrete, metal and night sky: [ambientCG](https://ambientcg.com) (CC0), reworked into Dutch materials
-- Characters, clothes, hair and skin: [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0), textures via ara3d-data (CC0), edited
-- Movement: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne / cgspeed
-- Injury locations: Fliotsos et al. 2021 (PMC8240847) and Ngai et al. 2008
-- Fracture patterns: Cirignaco et al. 2025 (Medicina 61, 1443)
-- Forearm fracture: Pintar et al. 1998, Begeman et al. 1999, and Duma et al. (bending strength and order in which the bones break)
-- Finger injuries: J Hand Surg Am 1981 (volar plate), StatPearls NBK545182 and PMC6081790 (phalanx fractures)
-- Screams: Arnal et al. 2015 (roughness of the human scream)
-- Sound, locations and props are generated for this game
+### Wat kun je verwachten?
 
-The voices of the neighbours are made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) and heavily processed.
+- **Verkeer en voertuigen:** Rijd door Nederlandse woonwijken, bots tegen andere voertuigen en ontdek hoe de wereld op je rijgedrag reageert.
+- **Fietsers en voetgangers:** Een wereld waarin fietsers, voetgangers en verkeer daadwerkelijk onderdeel zijn van de simulatie.
+- **Fysieke interacties:** Botsingen, verwondingen, omvallende objecten en andere reacties op gebeurtenissen.
+- **Vrijheid van keuze:** Na een aanrijding kun je bijvoorbeeld stoppen en hulp inschakelen, wegrijden of voor een andere gewelddadige aanpak kiezen.
+- **Absurde voice-lines:** Personages reageren op gebeurtenissen met droge humor, vreemde opmerkingen en soms compleet ongepaste uitspraken.
+- **Mini-missies:** Kleine opdrachten en situaties die je laten lachen of je oprecht laten afvragen: *wat ben ik aan het spelen?*
+- **Voertuiginteractie:** Auto's besturen, deuren openen, ruiten inslaan en andere voertuiggerelateerde handelingen.
+- **Een levende omgeving:** NPC's, verkeer en alledaagse activiteiten die de wereld minder statisch moeten maken.
+
+De bedoeling is niet om een traditionele held te spelen. Je krijgt vrijheid, en de wereld reageert op de keuzes die je maakt.
+
+**Jij bepaalt hoe je dag verloopt. De gevolgen zijn voor eigen rekening.**
+
+## 🇳🇱 De wereld
+
+De wereld is geïnspireerd op Noord-Nederland en Overijssel.
+
+Geen toeristisch Nederland vol molens, tulpen en klompen, maar een herkenbare omgeving waarin je zomaar zou kunnen wonen.
+
+Denk aan:
+
+- Nederlandse rijtjeshuizen en portiekflats.
+- Gewone woonwijken en kleine dorpskernen.
+- Parkeerplaatsen, winkelcentra en bedrijventerreinen.
+- Provinciale wegen, rotondes en fietspaden.
+- Sloten, grasvelden en bomenrijen.
+- Bewolkt weer, nat asfalt en grijze Nederlandse luchten.
+
+De wereld moet geloofwaardig aanvoelen, ook wanneer de gebeurtenissen erin compleet absurd worden.
+
+## 😂 De humor
+
+De humor van De Man met de Bril draait om contrast.
+
+Een doodgewone Nederlandse straat, realistische omgevingen en herkenbare situaties, gecombineerd met personages die de meest bizarre dingen kunnen meemaken.
+
+Geen eindeloze geforceerde grappen, maar droge opmerkingen, ongemakkelijke stiltes, onverwachte reacties en situaties die volledig uit de hand lopen.
+
+Een NPC die na een bizarre gebeurtenis alleen maar zegt:
+
+*"Nou, bedankt hè."*
+
+Dat is de sfeer.
+
+## 🛠️ Technologie en ontwikkeling
+
+Het project wordt ontwikkeld met **Godot Engine 4.8**.
+
+De focus ligt op:
+
+- Fysica en voertuiginteracties.
+- NPC-gedrag en wereldsimulatie.
+- Realistische botsingen en reacties.
+- Visuele kwaliteit en atmosferische belichting.
+- Audio, omgevingsgeluiden en voice-lines.
+- Optimalisatie en betrouwbare gameplay-systemen.
+
+AI wordt gebruikt als hulpmiddel bij het programmeren en het uitwerken van ideeën. Het project blijft experimenteel en wordt stap voor stap verder ontwikkeld.
+
+## 🚧 Ontwikkelstatus
+
+De wereld en de basis van verschillende systemen zijn aanwezig, maar het project is nog volop in ontwikkeling.
+
+Niet alles werkt zoals bedoeld. Sommige systemen zijn experimenteel en er zijn nog bugs, onafgewerkte animaties en tijdelijke geluiden.
+
+De huidige prioriteit is niet zo veel mogelijk functies toevoegen, maar ervoor zorgen dat de bestaande systemen goed en betrouwbaar werken.
+
+Kwaliteit boven kwantiteit. Ook bij AI slop.
+
+## ⚠️ Disclaimer
+
+**Gemaakt met een absurd brein en AI slop. Goede gameplay niet inbegrepen.**
+
+Geen enkele garantie op een normale spelervaring, verstandige beslissingen of een succesvolle toekomst voor de hoofdpersonages.
+
+Alle gebeurtenissen en personages behoren tot een fictieve gamewereld.
+
+**De Man met de Bril – omdat sommige ideeën beter nooit uitgevoerd hadden kunnen worden.**
 ## 📚 Credits, bronnen en dankbetuigingen
 
 ### Botsings- en letselmodel
