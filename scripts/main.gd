@@ -933,7 +933,7 @@ func _zoek_hoek(v: Vijand) -> void:
 	film_p = film_pos; film_kijk = film_doel
 func _geluid(dt: float) -> void:
 	if fase in [F.DAG, F.KRANT]:
-		sfx.zet("dag", (.55 if wereld.buiten else .15) * (1.0 if fase == F.DAG else .3), dt); sfx.zet("stad", .15, dt); sfx.zet("regen", 0, dt, 9); sfx.zet("gevecht", 0, dt, 9); return
+		sfx.zet("stad", .15, dt); sfx.zet("regen", 0, dt, 9); sfx.zet("gevecht", 0, dt, 9); return
 	arm.geluid(dt); mes.geluid(dt)
 	if arm.stilte > 0: stil_t = maxf(stil_t, .15); AudioServer.set_bus_volume_db(sfx.bus, -40.0)
 	if wereld.donder > 0:

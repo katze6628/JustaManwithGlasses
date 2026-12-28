@@ -5,7 +5,7 @@ var P: Array = load("res://tests/nl_tour.gd").P; var g; var f := 0; var lijst: A
 func _initialize() -> void:
 	if OS.has_environment("W"): W = int(OS.get_environment("W"))
 	seed(5); T = int(OS.get_environment("TEGELS")) if OS.has_environment("TEGELS") else 2; uit = OS.get_environment("UIT") if OS.has_environment("UIT") else uit; DirAccess.make_dir_recursive_absolute(uit); lijst = Array(OS.get_environment("FILTER").split(",")).map(func(x): return int(x)); RenderingServer.render_loop_enabled = false
-	g = load(OS.get_environment("SCENE") if OS.has_environment("SCENE") else "res://scenes/open_wereld.tscn").instantiate(); g.set("tour", ""); root.add_child(g)
+	g = load(OS.get_environment("SCENE") if OS.has_environment("SCENE") else "res://scenes/open_wereld.tscn").instantiate(); g.set("tour", ""); g.nat = float(OS.get_environment("NAT")); root.add_child(g)
 func _process(_d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1

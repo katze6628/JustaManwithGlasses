@@ -2,7 +2,7 @@ extends RefCounted
 ## Botsingen en vrij rijden. Een auto die "los" is volgt geen rijlijn meer maar echte krachten: grip per as, gewicht, remmen, draaien.
 ## Kreukdiepte volgt Campbell (1974): botssnelheid = b0 + b1 x blijvende indeuking. b0 = snelheid zonder schade.
 const Auto := preload("res://scripts/nl_auto.gd"); const Aandr := preload("res://scripts/nl_aandrijving.gd"); const Wereld := preload("res://scripts/nl_wereld.gd")
-var V; var wereld; var nat := 1.0; var knal := Callable()      # knal(w, plek, richting, dv, tegen wat)
+var V; var wereld; var nat := 0.0; var knal := Callable()      # knal(w, plek, richting, dv, tegen wat)
 func start(v) -> void:
 	V = v; wereld = v.wereld
 	for t in Auto.NAAM.size(): _fijn(t); Zacht.stof(t)

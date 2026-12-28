@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6-test
+- The open world starts dry. `R` turns the drizzle on and off
+- No more birdsong
+
 ## 0.8.5-test
 - New HD test scene (`./openwereld_hd.sh`), separate from the original. Same streets, houses and controls
 - Sky light is now blocked by buildings, eaves and cars, using a height map around the camera. Nearby surroundings reflect in glass, paint and puddles
