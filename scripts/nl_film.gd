@@ -139,8 +139,8 @@ func _schijt(_d: Dictionary) -> void:
 	_opdienen(J, b, null, "juan_smakelijk")
 	var bek := func(): return kl.global_position + Vector3(0, 1.27, -.26)
 	shot(4.6, Pl.TAFEL + Vector3(-.75, 1.22, -1.0), Pl.TAFEL + Vector3(-.42, 1.18, -.62), bek.call(), bek.call(), 32, func(): kl.hap = 0.0; m.hap = Vies.ding(V, Vies.bol(.022), kl.hand(1), Vies.stof(Vies.STRONT, .25)); los.append(m.hap); m.n = 0, func(x: float, _dt: float): _eten(kl, x, true))
-	shot(duur("henk_kaneel"), Pl.TAFEL + Vector3(-.10, 1.22, -.72), Pl.TAFEL + Vector3(.05, 1.20, -.50), bek.call(), bek.call() + Vector3(0, .02, 0), 30, func(): zeg(kl, "henk_kaneel"), func(x: float, _dt: float): kl.kijk = sin(x * 1.3) * 10.0; kl.hap = 1.0 if fmod(x, 2.6) > 1.9 else 0.0)
-	shot(duur("henk_bal", 3.4), Pl.TAFEL + Vector3(.45, 1.35, -.70), Pl.TAFEL + Vector3(.30, 1.28, -.52), b.position, bek.call(), 36, func(): zeg(kl, "henk_bal"); kl.hap = 0.0; kl.knik = -10.0, func(x: float, _dt: float): kl.schrik = 1.0 if x > 1.7 else 0.0)
+	shot(duur(spel.klant_n + "_kaneel"), Pl.TAFEL + Vector3(-.10, 1.22, -.72), Pl.TAFEL + Vector3(.05, 1.20, -.50), bek.call(), bek.call() + Vector3(0, .02, 0), 30, func(): zeg(kl, spel.klant_n + "_kaneel"), func(x: float, _dt: float): kl.kijk = sin(x * 1.3) * 10.0; kl.hap = 1.0 if fmod(x, 2.6) > 1.9 else 0.0)
+	shot(duur(spel.klant_n + "_bal", 3.4), Pl.TAFEL + Vector3(.45, 1.35, -.70), Pl.TAFEL + Vector3(.30, 1.28, -.52), b.position, bek.call(), 36, func(): zeg(kl, spel.klant_n + "_bal"); kl.hap = 0.0; kl.knik = -10.0, func(x: float, _dt: float): kl.schrik = 1.0 if x > 1.7 else 0.0)
 	S[-3].ka = bek.call(); S[-1].ka = Pl.TAFEL + Vector3(0, .82, .10); _feest(kl)
 func _pis(_d: Dictionary) -> void:
 	var kl = spel.klant; var K := Pl.KEUKEN; var kr := Vies.ding(V, Vies.blok(Vector3(.40, .50, .34)), K + Vector3(-.40, .25, 0), Vies.stof(Color(.36, .22, .10), .8)); los.append(kr); var gl_ := Vies.glas(V, K + Vector3(-.40, .50, 0), Color(.86, .62, .10, .82), .15); los.append(gl_); var J := acteur("juan", K + Vector3(.22, 0, 0), K + Vector3(-3, 0, 0)); m.n = 0; var pl_: Array = []
@@ -159,8 +159,8 @@ func _pis(_d: Dictionary) -> void:
 		kl.hap = 1.0 if x > .5 and x < 3.5 else 0.0; gl_.global_position = (kl.hand(1) + Vector3(0, -.05, 0)) if x > .3 else gl_.global_position; gl_.rotation.x = lerpf(gl_.rotation.x, 1.25 if x > .9 and x < 3.4 else 0.0, .12); Vies.vul(gl_, clampf(1.0 - (x - 1.0) * .45, 0.05, 1.0))
 		if x > 1.0 and m.n < int((x - 1.0) / .55) + 1 and m.n < 5: m.n += 1; geluid("glij" if m.n % 2 else "pers0", bek, -10, 1.7)
 	, func(): gl_.rotation = Vector3.ZERO; gl_.global_position = Pl.TAFEL + Vector3(.24, .765, .16); Vies.vul(gl_, .04))
-	shot(duur("henk_sap"), Pl.TAFEL + Vector3(-.12, 1.22, -.70), Pl.TAFEL + Vector3(.0, 1.20, -.50), bek, bek, 30, func(): zeg(kl, "henk_sap"); geluid("happen", bek, -4, .8), func(x: float, _dt: float): kl.kijk = sin(x * 1.4) * 9.0)
-	shot(duur("henk_bio"), Pl.TAFEL + Vector3(.5, 1.32, -.72), Pl.TAFEL + Vector3(.32, 1.26, -.55), bek, bek, 34, func(): zeg(kl, "henk_bio"); kl.knik = -8.0, func(x: float, _dt: float): kl.schrik = 1.0 if x > 3.2 else 0.0)
+	shot(duur(spel.klant_n + "_sap"), Pl.TAFEL + Vector3(-.12, 1.22, -.70), Pl.TAFEL + Vector3(.0, 1.20, -.50), bek, bek, 30, func(): zeg(kl, spel.klant_n + "_sap"); geluid("happen", bek, -4, .8), func(x: float, _dt: float): kl.kijk = sin(x * 1.4) * 9.0)
+	shot(duur(spel.klant_n + "_bio"), Pl.TAFEL + Vector3(.5, 1.32, -.72), Pl.TAFEL + Vector3(.32, 1.26, -.55), bek, bek, 34, func(): zeg(kl, spel.klant_n + "_bio"); kl.knik = -8.0, func(x: float, _dt: float): kl.schrik = 1.0 if x > 3.2 else 0.0)
 	_feest(kl)
 func _kots(_d: Dictionary) -> void:
 	var kl = spel.klant; var T := Pl.TAFEL; var bek: Vector3 = kl.global_position + Vector3(0, 1.27, -.26); var J := acteur("juan", T + Vector3(-.98, 0, .55), kl.global_position + Vector3(0, 0, -.02)); var b := Vies.bord(V, T + Vector3(0, .765, .12)); los.append(b); m.n = 0; var pl_: Array = []; m.vast = []
@@ -178,7 +178,7 @@ func _kots(_d: Dictionary) -> void:
 	, func():
 		while m.vast.size() < 46: _op_lijf(kl))
 	shot(duur("juan_sorry"), T + Vector3(-.15, 1.30, -1.05), T + Vector3(-.10, 1.26, -.75), bek, bek, 34, func(): zeg(J, "juan_sorry"); kl.schrik = 0.0; kl.kijk = 0.0; J.zet(Fighter.S.VRIJ); J.clip = {}, func(_x: float, _dt: float): spuit("kots2", kl.global_transform * (kl.mens.loc[4] * kl.mens.maat) + Vector3(.02, .02, -.12), T + Vector3(.02, .77, .2), .30))
-	shot(duur("henk_waarom"), T + Vector3(.35, 1.24, -.78), T + Vector3(.22, 1.22, -.58), bek, bek, 30, func(): zeg(kl, "henk_waarom"), func(x: float, _dt: float): kl.schrik = 0.0; kl.knik = -6.0 if x > 2.5 else 0.0)
+	shot(duur(spel.klant_n + "_waarom"), T + Vector3(.35, 1.24, -.78), T + Vector3(.22, 1.22, -.58), bek, bek, 30, func(): zeg(kl, spel.klant_n + "_waarom"), func(x: float, _dt: float): kl.schrik = 0.0; kl.knik = -6.0 if x > 2.5 else 0.0)
 	_feest(kl)
 func _op_lijf(kl) -> void:
 	## kots die op zijn gezicht en borst plakt en meebeweegt
@@ -234,7 +234,7 @@ func _dweil(dt: float) -> void: for q in m.pl: Vies.groei(q[0], dt * .9, q[1])
 func _feest(kl) -> void:
 	var o: Vector3 = Pl.O; var p: Vector3 = kl.global_position; m.pl = []; var bek := p + Vector3(0, 1.22, -.32); var gast = spel.gast
 	shot(1.7, p + Vector3(-.10, 1.18, -1.15), p + Vector3(0, 1.18, -.85), bek, bek, 30, func(): kl.hap = 0.0; kl.schrik = 0.0; kl.knik = 6.0; geluid("gerommel0", p, 8, .7); onder.text = "", func(x: float, _dt: float): kl.kots = .25 * absf(sin(x * 7.0)); schud = .15 * x)
-	shot(3.4, p + Vector3(-1.05, 1.15, -1.9), p + Vector3(-.8, 1.05, -1.5), bek + Vector3(0, -.05, -.2), bek + Vector3(0, -.1, -.5), 44, func(): kl.kots = 1.0; kl.knik = 0.0; geluid("kots", p, 8, .85); stemgeluid("roep_henk", kl, -4, .8), func(x: float, dt: float):
+	shot(3.4, p + Vector3(-1.05, 1.15, -1.9), p + Vector3(-.8, 1.05, -1.5), bek + Vector3(0, -.05, -.2), bek + Vector3(0, -.1, -.5), 44, func(): kl.kots = 1.0; kl.knik = 0.0; geluid("kots", p, 8, .85); stemgeluid("roep_" + spel.klant_n, kl, -4, .8), func(x: float, dt: float):
 		_straalt(kl, sin(x * 2.2) * .35, .5 + x * 1.0, dt); _dweil(dt)
 		if x > 1.6 and not m.has("k2"): m.k2 = 1; geluid("kots", p, 8, .75))
 	shot(6.0, o + Vector3(17.2, 2.85, -4.4), o + Vector3(18.4, 2.7, -5.6), p + Vector3(0, .9, -.6), p + Vector3(0, .8, -1.6), 66, func(): geluid("kots", p, 9, .7); gast.schrik = 1.0; m.erase("k2"), func(x: float, dt: float):
@@ -250,9 +250,9 @@ func _feest(kl) -> void:
 		if x > .9 and m.gz == 0: m.gz = 1; zeg(gast, "truus_goor")
 		if x > 2.6: gast.schrik = 0.0; gast.kots = 1.0; spuit("kots2", gast.mond(), gast.global_position + Vector3(0, .02, -1.0), .42)
 		_dweil(dt), func(): gast.schrik = 0.0; _vol(kl))
-	shot(maxf(4.6, duur("henk_rekening") + 1.2), o + Vector3(23.8, 1.9, -2.2), o + Vector3(22.6, 1.65, -1.6), o + Vector3(19.4, .5, 0.5), p + Vector3(0, .9, 0), 52, func(): lenzen = []; kl.kots = 0.0; kl.buig = .6; gast.kots = .6; onder.text = "", func(x: float, dt: float):
+	shot(maxf(4.6, duur(spel.klant_n + "_rekening") + 1.2), o + Vector3(23.8, 1.9, -2.2), o + Vector3(22.6, 1.65, -1.6), o + Vector3(19.4, .5, 0.5), p + Vector3(0, .9, 0), 52, func(): lenzen = []; kl.kots = 0.0; kl.buig = .6; gast.kots = .6; onder.text = "", func(x: float, dt: float):
 		_dweil(dt)
-		if x > .8 and not m.has("rek"): m.rek = 1; zeg(kl, "henk_rekening"); kl.wijs = .0
+		if x > .8 and not m.has("rek"): m.rek = 1; zeg(kl, spel.klant_n + "_rekening"); kl.wijs = .0
 		if x > 2.6 and not m.has("app"): m.app = 1; spel.app("Jebbe", ["HAHAHAHA. Vijf sterren.", "Ik eet hier nooit meer. Morgen weer?", "Dit is kunst, Juan."][randi() % 3]); geluid("tril", p, 0)
 		if x < 2.0 and spel.bezoek.visible: spel.bezoek.lach = 1.0, func(): kl.buig = .35; gast.kots = 0.0; spel.bezoek.lach = 0.0)
 func _vol(kl) -> void:
@@ -269,7 +269,7 @@ func _nat(d: Dictionary) -> void:
 	var op: float = 0.0 if wie.size() > 1 else .75; var c1 := p + ri * 2.5 - zij * op + Vector3(0, 1.75, 0); var c2 := p + ri * 2.05 - zij * op + Vector3(0, 1.35, 0)      # van voren, tussen de ruggen door: daar zie je de straal
 	shot(6.0, c1, c2, p + Vector3(0, 1.1, 0) + ri * .2, p + Vector3(0, .85, 0), 42, func():
 		for a in A: doe(a, "plas")
-		geluid("plas", p, 3); zeg(a1, "juan_plas" if wie[0] == "juan" else "jebbe_plas"), func(x: float, dt: float):
+		geluid("plas", p, 3); zeg(a1, "%s_pis%d" % [wie[0], absi(hash(m.d.p)) % 7]), func(x: float, dt: float):
 		if x > .75 and x < 5.0:
 			for k in A.size(): var a = A[k]; spuit("plas" if k == 0 else "plas2", heup(a) + a.global_basis * Vector3(0, -.04, -.20), p + Vector3(0, 1.0 + .32 * sin(x * 1.4 + k * 2.0), 0) - a.global_basis.z * -.10 + Vector3(sin(x * 7) * .06, 0, cos(x * 5) * .06), .30)
 			if pl_.is_empty(): pl_.append(V.plas(p + Vector3(0, .012, 0) + Vector3(0, g.wereld.hoogte(p), 0), Color(.62, .52, .18, .55)))

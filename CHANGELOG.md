@@ -1,5 +1,14 @@
 # Wat is er nieuw
 
+## 0.14.0-test
+- Samen spelen met een kamercode: geen IP-adres meer nodig, en meestal ook geen open poort
+- Zes verschillende klanten in De Uitbuiter, elk met een eigen stem en eigen zinnen
+- Juan en Jebbe hebben zelf ook iets te zeggen als ze iemand onderpissen: veertien nieuwe zinnen
+- Rennen is langzamer dan fietsen
+- Conditie: je raakt buiten adem, en hoe vaker je rent, hoe langer je het volhoudt
+- De missie van Ruby kun je maar een keer doen
+- Opgelost: een omgereden paal in een straat die al uit beeld was, kon het rijden laten haperen
+
 ## 0.13.0-test
 - Winkelwagens, bij de supermarkt en boven op de nieuwe dijk. Zelf duwen, iemand erin zetten of er zelf in gaan zitten en naar beneden
 - De dijk: acht meter hoog, met tien kliko's als kegels en een mesthoop onderaan

@@ -120,7 +120,7 @@ func _ziek(dt: float) -> void:
 		if q.t > 3.8: w.v0 = q.v0; w.deel.erase("buig"); w.deel.erase("ziek"); zieken.erase(q); _vlucht(w, q.c, 2)
 func _figuren(p: Vector3, k: int, t0: float) -> void:
 	if not spel.aanwezig: return
-	for q in [[spel.klant, "henk"], [spel.gast, "truus"], [spel.ruby, "ruby"], [spel.knecht, "juan"], [spel.bezoek, "jebbe"]]:
+	for q in [[spel.klant, spel.klant_n], [spel.gast, "truus"], [spel.ruby, "ruby"], [spel.knecht, "juan"], [spel.bezoek, "jebbe"]]:
 		var f = q[0]; var af: float = Vector2(f.position.x - p.x, f.position.z - p.z).length()
 		if not f.visible or af > STRAAL[k]: continue
 		var n: String = q[1]; var ff = f; straks.append([t0 + af * .2, func(): _schrikt(ff, n, k, af)])
@@ -129,7 +129,7 @@ func _schrikt(f, n: String, k: int, af: float) -> void:
 	if spel.film.bezig: return
 	f.schrik = 1.0; straks.append([1.6, func(): f.schrik = 0.0])
 	if n == "ruby" and k >= 1: spel.afgeleid = maxf(spel.afgeleid, 5.0 + k * 2.5); g.rijder.zeg("Ruby let even niet op haar parkieten.", 3.0) if spel.missie == 1 else null
-	if k >= 2 and af < 3.6 and n in ["henk", "truus"]:
+	if k >= 2 and af < 3.6 and (n == spel.klant_n or n == "truus"):
 		straks.append([1.8, func(): _braakt(f)])
 func _braakt(f) -> void:
 	if spel.film.bezig: return

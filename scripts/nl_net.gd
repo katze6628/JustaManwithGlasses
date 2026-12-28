@@ -1,15 +1,16 @@
 extends Node
-## Opzet voor samen spelen. Een speler host, de ander verbindt met diens IP-adres (UDP-poort 24565).
+## Samen spelen. Een speler maakt een kamer en geeft de code door (nl_kamer.gd), of host met een IP-adres (UDP-poort 24565).
 ## Gedeeld: spelers, meerijden, hun auto's met schade, geluid en lichten, geparkeerde auto's die van hun plek zijn, dagdeel en regen. Nog niet gedeeld: verkeer, fietsers en slachtoffers.
 ## Elke speler rekent zijn eigen lijf en auto uit en stuurt de stand 30 keer per seconde, met de tijd erbij; de host geeft alles door.
-const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 6; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
+const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 7; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
 const Mens := preload("res://scripts/nl_mens.gd")
+const Kamer := preload("res://scripts/nl_kamer.gd"); var kamer; var code_l: Label; var veld_code: LineEdit; var extra: VBoxContainer; var kopie: Button
 var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var eigen_id := 0; var schade_h := 0; var bekend := {}; var paneel: PanelContainer; var veld_naam: LineEdit; var veld_ip: LineEdit; var veld_poort: LineEdit; var status: Label; var knoppen := {}; var plekken := PLEKKEN; var klok := 0.0; var poort := POORT; var weer := Vector2i(-1, -1)
 class Speler:
 	var id := 0; var naam := ""; var kar := "jebbe"; var lijf = null; var bord: Label3D; var auto = null; var mee = null; var knal_t := -9.0; var buf: Array = []; var speel := -1.0; var voor := .06; var zwabber := .01; var fout := Vector2.ZERO; var gezet := Vector2.INF; var doel := {}; var p := Vector2.ZERO; var oud := 0.0; var klaar := false; var schade := {}
 func start(m) -> void:
 	name = "Net"; g = m; V = m.verkeer; U = m.buurt; multiplayer.peer_connected.connect(_erbij); multiplayer.peer_disconnected.connect(_weg); multiplayer.connected_to_server.connect(_verbonden); multiplayer.connection_failed.connect(_mislukt); multiplayer.server_disconnected.connect(func(): _los("De host is gestopt."))
-	_menu(); var cf := ConfigFile.new()
+	_menu(); kamer = Kamer.new(); add_child(kamer); kamer.start(self); var cf := ConfigFile.new()
 	if cf.load("user://online.cfg") == OK: mij = _net_naam(str(cf.get_value("online", "naam", mij))); veld_naam.text = mij; veld_ip.text = str(cf.get_value("online", "ip", ""))
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--poort="): poort = clampi(int(a.get_slice("=", 1)), 1024, 65535); veld_poort.text = str(poort)
@@ -17,6 +18,9 @@ func start(m) -> void:
 		elif a.begins_with("--naam="): mij = _net_naam(a.get_slice("=", 1)); veld_naam.text = mij
 	for a in OS.get_cmdline_user_args():
 		if a == "--host": host()
+		elif a == "--kamer": kamer.maak()
+		elif a.begins_with("--kamer="): kamer.code = kamer.nette_code(a.get_slice("=", 1)); kamer.maak()
+		elif a.begins_with("--meedoen="): kamer.doe_mee(a.get_slice("=", 1))
 		elif a.begins_with("--verbind="): opnieuw = 10; opnieuw_ip = a.get_slice("=", 1); verbind(opnieuw_ip)
 func aan() -> bool: return multiplayer.multiplayer_peer is ENetMultiplayerPeer and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 func is_host() -> bool: return aan() and multiplayer.is_server()
@@ -25,12 +29,21 @@ static func _net_naam(s: String) -> String:
 	for c in s.strip_edges().left(16): if c.unicode_at(0) >= 32 and not c in "[]<>\"\\": u += c
 	return u if u != "" else "Speler"
 # ------------------------------------------------------------------ verbinden
+func _maak_host() -> bool:
+	_sluit(); var p := ENetMultiplayerPeer.new()
+	if p.create_server(poort, plekken - 1) != OK: _zeg("Hosten lukt niet: poort %d is al in gebruik." % poort); return false
+	multiplayer.multiplayer_peer = p; _bewaar(); return true
+func _maak_gast(ip: String, po: int, lokaal: int) -> bool:
+	_sluit(); var p := ENetMultiplayerPeer.new()
+	if p.create_client(ip, po, 0, 0, 0, lokaal) != OK: return false
+	multiplayer.multiplayer_peer = p; return true
+func toon_code(c: String) -> void: code_l.text = c; code_l.visible = c != ""; kopie.visible = c != ""
 func host() -> bool:
-	_sluit(); var p := ENetMultiplayerPeer.new(); var f := p.create_server(poort, plekken - 1)
+	kamer.stop(); toon_code(""); _sluit(); var p := ENetMultiplayerPeer.new(); var f := p.create_server(poort, plekken - 1)
 	if f != OK: _zeg("Hosten lukt niet: poort %d is al in gebruik." % poort); return false
 	multiplayer.multiplayer_peer = p; _zeg("Je host op UDP-poort %d. Wachten op de ander.\nThuisnetwerk: %s\nVia internet: je openbare IP-adres, met de poort doorgestuurd naar deze pc." % [poort, ", ".join(_adressen())]); _bewaar(); return true
 func verbind(adres: String) -> bool:
-	_sluit(); adres = adres.strip_edges(); var po := poort
+	kamer.stop(); toon_code(""); _sluit(); adres = adres.strip_edges(); var po := poort
 	if adres.count(":") == 1: po = clampi(int(adres.get_slice(":", 1)), 1024, 65535); adres = adres.get_slice(":", 0)
 	if adres == "": _zeg("Vul het IP-adres van de host in."); return false
 	var p := ENetMultiplayerPeer.new(); var f := p.create_client(adres, po)
@@ -38,10 +51,11 @@ func verbind(adres: String) -> bool:
 	multiplayer.multiplayer_peer = p; _zeg("Verbinden met %s ..." % adres); veld_ip.text = adres; _bewaar(); return true
 var opnieuw := 0; var opnieuw_ip := ""      # alleen bij starten met --verbind: de host kan dan nog aan het laden zijn
 func _mislukt() -> void:
+	if kamer.bezig(): kamer.mislukt(); return
 	if opnieuw > 0:
 		opnieuw -= 1; g.rijder.zeg("De host is er nog niet, ik probeer het opnieuw ...", 4.0); get_tree().create_timer(1.5, true).timeout.connect(func(): if not aan(): verbind(opnieuw_ip)); return
 	_los("Geen verbinding. Klopt het IP-adres, en staat UDP-poort %d open bij de host?" % poort)
-func stop() -> void: opnieuw = 0; _los("Niet verbonden.")
+func stop() -> void: opnieuw = 0; kamer.stop(); toon_code(""); _los("Niet verbonden.")
 func _los(s: String) -> void: _sluit(); _zeg(s); g.rijder.zeg(s.get_slice("\n", 0), 4.0)
 func _sluit() -> void:
 	for i in spelers.keys(): _ruim(i)
@@ -54,7 +68,7 @@ func _adressen() -> Array:
 func _bewaar() -> void:
 	if preload("res://scripts/instellingen.gd").helft() >= 0: return      # proef op 1 pc: je eigen naam en IP blijven staan
 	var c := ConfigFile.new(); c.set_value("online", "naam", mij); c.set_value("online", "ip", veld_ip.text); c.save("user://online.cfg")
-func _verbonden() -> void: hallo.rpc_id(1, VERSIE, mij, g.karakter)
+func _verbonden() -> void: kamer.verbonden(); hallo.rpc_id(1, VERSIE, mij, g.karakter)
 func _erbij(id: int) -> void:
 	if multiplayer.is_server():      # wie zich niet binnen 5 seconden netjes meldt, gaat eruit
 		get_tree().create_timer(5.0).timeout.connect(func(): if is_host() and not spelers.has(id) and id in multiplayer.get_peers(): multiplayer.multiplayer_peer.disconnect_peer(id))
@@ -298,7 +312,14 @@ func _schrijf(ft: Font, p: Vector2, t: String) -> void: wijzer.draw_string_outli
 # ------------------------------------------------------------------ menu (F2)
 func _menu() -> void:
 	var c := CanvasLayer.new(); c.layer = 8; add_child(c); wijzer = Control.new(); wijzer.set_anchors_preset(Control.PRESET_FULL_RECT); wijzer.mouse_filter = Control.MOUSE_FILTER_IGNORE; wijzer.draw.connect(_wijzer); c.add_child(wijzer); paneel = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Color(.04, .045, .05, .94); sb.set_content_margin_all(26); sb.set_corner_radius_all(4); paneel.add_theme_stylebox_override("panel", sb); c.add_child(paneel); paneel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); paneel.grow_horizontal = Control.GROW_DIRECTION_BOTH; paneel.grow_vertical = Control.GROW_DIRECTION_BOTH; paneel.visible = false; var v := VBoxContainer.new(); v.custom_minimum_size.x = 520; v.add_theme_constant_override("separation", 10); paneel.add_child(v)
-	var kop := Label.new(); kop.text = "Samen spelen (opzet)"; kop.add_theme_font_size_override("font_size", 26); v.add_child(kop); veld_naam = _veld(v, "Je naam", mij); veld_poort = _veld(v, "Poort (UDP)", str(poort)); var b := Button.new(); b.text = "Zelf hosten"; v.add_child(b); b.pressed.connect(func(): _lees(); host()); knoppen.host = b; v.add_child(HSeparator.new()); veld_ip = _veld(v, "IP-adres van de host", ""); b = Button.new(); b.text = "Verbinden"; v.add_child(b); b.pressed.connect(func(): _lees(); verbind(veld_ip.text)); v.add_child(HSeparator.new()); status = Label.new(); status.text = "Niet verbonden."; status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(status); b = Button.new(); b.text = "Verbinding stoppen"; v.add_child(b); b.pressed.connect(stop); b = Button.new(); b.text = "Sluiten (F2)"; v.add_child(b); b.pressed.connect(open)
+	var kop := Label.new(); kop.text = "Samen spelen"; kop.add_theme_font_size_override("font_size", 26); v.add_child(kop); veld_naam = _veld(v, "Je naam", mij); veld_naam.max_length = 16
+	_knop(v, "Kamer maken", func(): _lees(); toon_code(""); kamer.code = ""; kamer.maak())
+	code_l = Label.new(); code_l.add_theme_font_size_override("font_size", 44); code_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; code_l.visible = false; v.add_child(code_l); kopie = _knop(v, "Code kopiëren", func(): DisplayServer.clipboard_set(code_l.text)); kopie.visible = false; v.add_child(HSeparator.new())
+	veld_code = _veld(v, "Kamercode van de ander", ""); veld_code.placeholder_text = "ABCD-2345"; veld_code.text_submitted.connect(func(_t): _meedoen()); _knop(v, "Meedoen", _meedoen); v.add_child(HSeparator.new())
+	status = Label.new(); status.text = "Niet verbonden."; status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(status); _knop(v, "Verbinding stoppen", stop); _knop(v, "Geavanceerd: met een IP-adres", func(): extra.visible = not extra.visible)
+	extra = VBoxContainer.new(); extra.add_theme_constant_override("separation", 10); extra.visible = false; v.add_child(extra); veld_poort = _veld(extra, "Poort (UDP)", str(poort)); knoppen.host = _knop(extra, "Zelf hosten", func(): _lees(); host()); veld_ip = _veld(extra, "IP-adres van de host", ""); _knop(extra, "Verbinden", func(): _lees(); verbind(veld_ip.text)); _knop(v, "Sluiten (F2)", open)
+func _meedoen() -> void: _lees(); toon_code(""); kamer.doe_mee(veld_code.text)
+func _knop(v: Control, t: String, f: Callable) -> Button: var b := Button.new(); b.text = t; v.add_child(b); b.pressed.connect(f); return b
 func _veld(v: VBoxContainer, t: String, w: String) -> LineEdit: var h := HBoxContainer.new(); v.add_child(h); var l := Label.new(); l.text = t; l.custom_minimum_size.x = 200; h.add_child(l); var e := LineEdit.new(); e.text = w; e.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(e); return e
 func _lees() -> void: mij = _net_naam(veld_naam.text); poort = clampi(int(veld_poort.text), 1024, 65535); veld_poort.text = str(poort)
 func open() -> void: paneel.visible = not paneel.visible; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paneel.visible else Input.MOUSE_MODE_CAPTURED

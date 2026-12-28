@@ -3,6 +3,7 @@ extends Node3D
 const Fighter := preload("res://scripts/fighter.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd"); const Verkeer := preload("res://scripts/nl_verkeer.gd"); const Buurt := preload("res://scripts/nl_buurt.gd"); const Rijder := preload("res://scripts/nl_rijder.gd")
 const Spel := preload("res://scripts/nl_spel.gd"); var spel: Node; const Inst := preload("res://scripts/instellingen.gd"); var menu: CanvasLayer; var verkeer: Node3D; var buurt: Node3D; var rijder: Node; var lig_t := 0.0; var wereld: Node3D; var jebbe: Fighter; var cam: Camera3D; var houder: Node3D; var env: Environment; var zon: DirectionalLight3D; var lucht: ShaderMaterial; var sfx: Node; var mes = null; var gepauzeerd := false; var net: Node; var roof: Node
 var cy := 0.0; var cp := -.12; var cpos := Vector3.ZERO; var cafst := 1.0; var h := 0.0; var klok := 0.0; var tijd := 0; var tw := Vector3(1, 0, 0); var nat := 0.0; var kwal := 2; var regen: GPUParticles3D; var tekst: Label; var tekst_t := 9.0; var tour := ""; var info := false
+const RENNEN := {"jebbe": 4.3, "juan": 3.75}      # keer .72: 11 en bijna 10 km/u. Langzamer dan de langzaamste fietser
 static var gemeld := false
 func _enter_tree() -> void:
 	if gemeld: return
@@ -89,7 +90,7 @@ func _besturing() -> void:
 	if k.length() > .18:
 		cy -= k.x * .045
 		cp = clampf(cp - k.y * .03, -1.0, .6)
-	jebbe.wil.move = (Basis(Vector3.UP, cy) * Vector3(x, 0, z)).limit_length(1.0); jebbe.snelheid = lerpf(jebbe.snelheid, 5.6 if Input.is_physical_key_pressed(KEY_SHIFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > .4 else 2.5, .08); jebbe.adem = 100.0
+	jebbe.wil.move = (Basis(Vector3.UP, cy) * Vector3(x, 0, z)).limit_length(1.0); var rent: bool = spel.conditie.mag((Input.is_physical_key_pressed(KEY_SHIFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > .4) and jebbe.wil.move.length() > .3 and not jebbe.ligt(), get_process_delta_time()); jebbe.snelheid = lerpf(jebbe.snelheid, RENNEN[karakter] if rent else (2.1 if spel.conditie.op else 2.5), .08); jebbe.adem = 100.0
 func _camera(dt: float) -> void:
 	cpos = cpos.lerp(jebbe.position + Vector3(0, 1.45, 0), 1 - exp(-dt * 12)); var b := Basis(Vector3.UP, cy) * Basis(Vector3.RIGHT, cp); var s := cpos + Basis(Vector3.UP, cy) * Vector3(.42, .16, 0); var e := s + b.z * 2.45; e.y = maxf(e.y, .25); var f: float = wereld.straal(s, e); cafst = lerpf(cafst, f, 1 - exp(-dt * (30.0 if f < cafst else 5.0))); cam.position = s.lerp(e, minf(cafst, f + .02)); cam.basis = b * Basis.from_euler(Vector3(sin(klok * .9) * .003, sin(klok * .63) * .004, 0))
 func _input(e: InputEvent) -> void:

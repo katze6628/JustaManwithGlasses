@@ -368,6 +368,7 @@ func palen_tik(dt: float) -> void:
 func paal_onder(p: Vector2) -> float:
 	## hoogte van een omgevallen paal op deze plek, voor de wielen
 	for P in liggend:
+		if not is_instance_valid(P.v.n): continue      # dat stuk straat is net opgeruimd
 		var a := Vector2(P.v.n.position.x + P.p.x + P.schuif.x, P.v.n.position.z + P.p.z + P.schuif.y)
 		if a.distance_squared_to(p) > 90.0: continue
 		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, a + P.ri * P.L)); if d < .16: return .09 * (1.0 - d / .16 * .6)

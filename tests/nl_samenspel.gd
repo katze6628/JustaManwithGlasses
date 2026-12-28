@@ -27,7 +27,7 @@ func _process(d: float) -> bool:
 	if f < 12: return false
 	match stap:
 		0:
-			if H.net.spelers.size() and G.net.spelers.size() and h._met("juan") and g._met("jebbe"): print("verbonden"); zet(H, P.TAFEL + Vector3(2, 0, 1.5)); zet(G, P.KNECHT); g.missie = 0; h.missie = 0; verder()
+			if H.net.spelers.size() and G.net.spelers.size() and h._met("juan") and g._met("jebbe"): print("verbonden"); zet(H, P.TAFEL + Vector3(2, 0, 1.5)); zet(G, P.KNECHT); g.missie = 0; h.missie = 0; g.uitkomst = ""; h.uitkomst = ""; verder()
 			elif f > 3000: print("FOUT geen verbinding"); return true
 		1: if t > 1.0: eis(g.e(), "Juan begint zijn dienst"); verder()
 		2: tot(h.dienst == 1 and h.kok == G.multiplayer.get_unique_id(), "Jebbe ziet dat Juan dienst heeft")
@@ -81,7 +81,7 @@ func _process(d: float) -> bool:
 		33: tot(not h.film.bezig and not g.film.bezig and h.missie == 3 and g.missie == 3, "missie bij allebei klaar", 50.0)
 		34: zet(H, P.RUBY + Vector3(1.4, 0, 0)); zet(G, P.VOLIERE.get_center() * Vector3(1, 0, 1)); verder()
 		35: if t > .3: g.e(); verder()
-		36: tot(h.missie == 1 and h.vangst == 0 and h.vogels.all(func(v): return not v.weg), "opnieuw beginnen: vogels bij allebei terug")
+		36: eis(not h._mag_missie() and not g._mag_missie() and (g._wat().is_empty() or g._wat()[0] != "begin"), "de missie van Ruby kan maar een keer"); verder()
 		37: h.meld("piet", {"s": 1}); verder()
 		38: if tot(g.piet_s == 1 and g.piet_van == H.spel.ik(), "Pietje in de hand van Jebbe, ook bij Juan"): G.net.stop() if G.net.has_method("stop") else null
 		39: if t > 3.0: return _uit()

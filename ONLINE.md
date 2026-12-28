@@ -2,28 +2,36 @@
 
 Twee spelers in dezelfde wijk. Een van jullie host, de ander verbindt. Er is geen aparte server nodig.
 
-## Hosten
+## Met een kamercode
 
-1. Start `./spelen.sh`, druk op `F2`, kies **Zelf hosten**. Of direct: `./spelen.sh --host`
-2. Zit de ander op hetzelfde thuisnetwerk? Geef het adres dat in het menu staat (bijvoorbeeld 192.168.1.20). Klaar.
-3. Zit de ander ergens anders? Stuur in je router deze poort door:
-   - protocol: **UDP** (niet TCP)
-   - poort buiten en binnen: **24565**
-   - naar: het adres van jouw pc dat in het menu staat
-4. Geef de ander je openbare IP-adres. Dat zie je in je router of op een "wat is mijn IP"-site.
+1. De een drukt op `F2` en kiest **Kamer maken**. Er verschijnt een code, bijvoorbeeld `K7RT-M2QX`.
+2. De ander drukt op `F2`, vult de code in en kiest **Meedoen**.
 
-Gebruik je een firewall op Debian, open dan ook daar UDP 24565. Met ufw: `sudo ufw allow 24565/udp`
+Je hoeft geen IP-adres op te zoeken en meestal ook geen poort open te zetten. Jullie hebben wel allebei dezelfde versie nodig.
 
-## Verbinden
+### Hoe werkt dat?
 
-`F2`, IP-adres invullen, **Verbinden**. Of: `./spelen.sh --verbind=IP-adres` (andere poort: `--verbind=IP-adres:poort`)
+- Het spel vraagt aan een STUN-server (Google en Cloudflare) hoe je adres er van buiten uitziet.
+- Via een openbare MQTT-berichtendienst (EMQX, HiveMQ of Mosquitto) wisselen de spellen hun adressen uit, versleuteld met de kamercode.
+- Daarna sturen ze tegelijk pakketjes naar elkaar. De routers laten het verkeer dan door, en jullie spelen rechtstreeks met elkaar.
+- De host vraagt zijn router ook om UDP-poort 24565 open te zetten (UPnP). Die gaat weer dicht als je stopt.
 
-Lukt het niet, controleer dan:
-- hebben jullie allebei dezelfde versie?
-- staat het doorsturen op UDP en naar de goede pc?
-- soms geeft een provider je geen eigen openbaar adres (CG-NAT). Dan werkt port forwarding niet en kun je bij de provider om een openbaar IPv4-adres vragen.
+### Lukt het niet?
 
-Deel je IP-adres alleen met iemand die je vertrouwt, en zet het doorsturen uit als je het niet gebruikt. De verbinding is niet versleuteld en er is geen wachtwoord.
+- Laat de ander eens de kamer maken.
+- Gebruik thuisinternet. Een mobiele hotspot of een bedrijfsnetwerk is vaak te streng.
+- Controleer de firewall. Op Debian met ufw: `sudo ufw allow 24565/udp`
+- Lukt het dan nog niet, installeer dan allebei [Tailscale](https://tailscale.com/download) en verbind via **Geavanceerd** met het Tailscale-adres van de host.
+
+## Met een IP-adres
+
+Dit staat in het menu onder **Geavanceerd**. De host kiest **Zelf hosten** en de ander vult het IP-adres in. Op een thuisnetwerk is dat het adres dat in het menu staat. Over internet moet de host in zijn router UDP-poort 24565 doorsturen naar zijn pc.
+
+Vanaf de opdrachtregel: `./spelen.sh --kamer`, `./spelen.sh --meedoen=CODE`, `./spelen.sh --host` of `./spelen.sh --verbind=IP-adres`
+
+## Veiligheid
+
+Wie met je meespeelt, kan je IP-adres zien. Deel de code dus alleen met iemand die je vertrouwt. Het spelverkeer zelf is niet versleuteld.
 
 ## Wat jullie delen
 

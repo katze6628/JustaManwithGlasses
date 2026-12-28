@@ -58,7 +58,7 @@ func _raakt(van: Vector3, r: Vector2, ver: float, ik_: bool, sp) -> Dictionary:
 	## eerste wat in de weg staat: een mens, een muur of auto, anders de grond
 	var o := Vector2(van.x, van.z); var gr: float = g.wereld.hoogte(Vector3(o.x + r.x * ver, 0, o.y + r.y * ver)); var uit := {"soort": "grond", "ver": ver, "y": gr + .02}; var eigen = null if ik_ else sp.lijf; var l := []
 	for w in g.buurt.lopers: if w != eigen and w.n.visible and w.p.distance_to(o) < 3.0: l.append([w.p, w, w.h])
-	if spel.aanwezig: for q in [[spel.klant, "henk"], [spel.gast, "truus"], [spel.ruby, "ruby"], [spel.knecht, "juan"], [spel.bezoek, "jebbe"]]: if q[0].visible and Vector2(q[0].position.x, q[0].position.z).distance_to(o) < 3.0: l.append([Vector2(q[0].position.x, q[0].position.z), q, 0.0])
+	if spel.aanwezig: for q in [[spel.klant, spel.klant_n], [spel.gast, "truus"], [spel.ruby, "ruby"], [spel.knecht, "juan"], [spel.bezoek, "jebbe"]]: if q[0].visible and Vector2(q[0].position.x, q[0].position.z).distance_to(o) < 3.0: l.append([Vector2(q[0].position.x, q[0].position.z), q, 0.0])
 	if not ik_ and not g.verkeer.rijdt: l.append([Vector2(g.jebbe.position.x, g.jebbe.position.z), "ik", 0.0])
 	for q in l:
 		var d: Vector2 = q[0] - o; var a := d.dot(r)
@@ -77,21 +77,30 @@ func _nat(s: Straal, p: Vector3, bot: Dictionary, dt: float, _id: int, ik_: bool
 		"muur":
 			if absf(bot.n.x) > .9 or absf(bot.n.z) > .9: _plas(s, Vector3(p.x, p.y, p.z) + bot.n * .03, bot.n, dt * .07, .20)
 			if randf() < dt * 6.0: spel.overal.spat(Vector3(p.x, bot.gr + .05, p.z) + bot.n * .1, Vies.PIS, 3, .5, .003)
-		"mens": _mens(s, bot.wie, p, dt, ik_)
+		"mens": _mens(s, bot.wie, p, dt, ik_, _id)
 func _plas(s: Straal, p: Vector3, n: Vector3, d: float, mx: float) -> void:
 	## dezelfde plas groeit zolang je op dezelfde plek mikt, anders begint er een nieuwe
 	if s.plas == null or not is_instance_valid(s.plas) or s.plek.distance_to(p) > .28: s.plas = spel.overal.plas(p, Vies.PIS, n); s.plek = p; spel.scheet.straks.append([75.0, Vies._op.bind(s.plas.get_instance_id())])
 	Vies.groei(s.plas, d, mx)
-func _mens(s: Straal, w, p: Vector3, dt: float, ik_: bool) -> void:
+func _mens(s: Straal, w, p: Vector3, dt: float, ik_: bool, _id := 1) -> void:
 	var k = w if w is String else (w[1] if w is Array else w.id); var was: float = s.nat.get(k, 0.0); var nu := was + dt; s.nat[k] = nu; _plas(s, Vector3(p.x, g.wereld.hoogte(p) + .02, p.z), Vector3.UP, dt * .07, .45)
 	if w is String:
 		if was < .3 and nu >= .3: g.rijder.zeg("Je wordt ondergepist. Doe een stap opzij, of piest terug.", 3.0)
 		return
 	if w is Array:      # vaste mensen in De Uitbuiter en bij Ruby
 		var f = w[0]
+		if was < .9 and nu >= .9: _praatje(_id, ik_)
 		if was == 0.0: f.schrik = 1.0; spel.scheet.straks.append([2.2, _kalm.bind(f)]); spel.scheet._straks(.3, f, "film_%s_%s" % [w[1], {"ruby": "stink", "juan": "ruik", "jebbe": "ruik"}.get(w[1], "nat")])
 		return
 	w.deel["schrik"] = 1.0
+	if was < .9 and nu >= .9: _praatje(_id, ik_)
 	if was < .35 and nu >= .35: spel.film._natmaken(w); spel.scheet._straks(.05, w.n, "film_%s_nat" % w.mens.naam)
 	if was < 1.3 and nu >= 1.3 and not w.deel.has("spring") and not w.deel.has("ziek"): spel.scheet._vlucht(w, Vector2(p.x, p.z), 2)
+var praat_t := {}; var laatste := {}
+func _praatje(id: int, ik_: bool) -> void:
+	## Juan en Jebbe hebben er zelf ook iets over te zeggen
+	if klok - praat_t.get(id, -99.0) < 7.0: return
+	var sp = null if ik_ else g.net.spelers.get(id)
+	if not ik_ and sp == null: return
+	praat_t[id] = klok; var k: String = g.karakter if ik_ else sp.kar; var i: int = (int(laatste.get(id, randi() % 7)) + 1 + randi() % 6) % 7; laatste[id] = i; Stem.speel("film_%s_pis%d" % [k, i], g.jebbe if ik_ else sp.lijf.n, 1.6); g.rijder.zeg("%s: \"%s\"" % [k.capitalize(), Stem.FILM[k]["pis%d" % i]], 4.0)
 func _kalm(f) -> void: f.schrik = 0.0

@@ -156,7 +156,7 @@ Met `M` open je de kaart, met alle plekken, je missie en de andere speler. Je ku
 
 Speel met z'n tweeën: de een is Jebbe, de ander Juan. Je kunt bij elkaar in de auto stappen, elkaar van de weg rijden en elkaar via het vraagmenu (`G`) voorstellen om samen een voorbijganger onder te pissen. Dat gebeurt alleen als jullie allebei ja zeggen. Speel je alleen, dan heb je niemand nodig om toestemming te vragen.
 
-Hoe je samen speelt over internet of thuis staat in [ONLINE.md](ONLINE.md).
+Druk op `F2`, maak een kamer en geef de code aan de ander. Meer hoef je meestal niet te doen. Hoe het werkt, en wat je doet als het niet lukt, staat in [ONLINE.md](ONLINE.md).
 
 De bedoeling is niet om een traditionele held te spelen. Je krijgt vrijheid, en de wereld reageert op de keuzes die je maakt.
 
@@ -184,7 +184,7 @@ Samen spelen uitproberen op één computer: `./samen_test.sh`, of op Windows `Sa
 | Toets | Wat het doet |
 |---|---|
 | `W` `A` `S` `D` + muis | lopen en rondkijken, of rijden |
-| `Shift` | rennen |
+| `Shift` | rennen. Hoe vaker je rent, hoe langer je het volhoudt |
 | `E` | in- en uitstappen, deur opentrekken, iets pakken, 112 bellen |
 | `G` | vragen en doen: het menu bij een voorbijganger of een medespeler |
 | `1` `2` `3` | kiezen in een menu, of een opdracht van Jebbe doen of weigeren |
