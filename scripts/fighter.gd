@@ -401,6 +401,7 @@ func _rest_p(i: int) -> Vector3:
 	return [J[0], J[3], Vector3(0, 1.70, -.01), J[5], J[6], J[7], J[8], J[9], J[10], J[11], J[12], J[13], J[14], J[15], J[16]][i]
 
 func plaats(p: Vector3, y: float) -> void:
+	gier = 0.0; tempo = 0.0; ren = 0.0
 	position = p; yaw = y; rotation.y = y
 	for i in 2:
 		foot[i] = to_w(base[M.LF + i]); foot_a[i] = foot[i]; foot_yaw[i] = yaw; foot_t[i] = 1.0
@@ -757,10 +758,12 @@ func _beweeg(dt: float) -> void:
 	var sp := snelheid * (.72 if speler and not in_gevecht else 1.0) * (1.0 - .35 * moe()) * (1.0 - .25 * gewond()) * mank
 	if state in [S.VRIJ, S.SMEEKT]:
 		if wil.blok: sp *= .45
-		walk = walk.lerp(m * sp, 1.0 - exp(-dt * 9.0))
+		var rustig: bool = speler and not in_gevecht and not wil.blok and state == S.VRIJ
+		if rustig: _wandel(m, sp, dt)
+		else: walk = walk.lerp(m * sp, 1.0 - exp(-dt * 9.0)); gier = 0.0
 		if in_gevecht and target and not target.uitgeschakeld and position.distance_to(target.position) < 6.0: draai(target.position - position, .16)
 		elif state == S.SMEEKT and target: draai(target.position - position, .1)
-		elif m.length() > .1: draai(m, .13)
+		elif m.length() > .1 and not rustig: draai(m, .13)
 	elif state == S.GRIJPT and partner:
 		walk = walk.lerp(m * 1.1, 1.0 - exp(-dt * 6.0))
 		draai(partner.position - position, .3)
@@ -782,6 +785,18 @@ func _beweeg(dt: float) -> void:
 	rotation.y = yaw
 	last_v = (position - voor) / maxf(dt, .001)
 var last_v := Vector3.ZERO
+# rustig lopen: gewicht dat op gang komt en afremt, en een lijf dat eerst draait en dan pas die kant op gaat
+var gier := 0.0; var tempo := 0.0; var ren := 0.0; var stop_t := 0.0
+func _wandel(m: Vector3, sp: float, dt: float) -> void:
+	var wens := m.length() * sp; var an := 0.0
+	if m.length() > .1:
+		an = angle_difference(yaw, atan2(-m.x, -m.z)); var mx := lerpf(5.6, 3.6, smoothstep(2.0, 4.5, tempo)); wens *= clampf(cos(an) * .75 + .30, .12, 1.0)      # scherpe bocht: eerst inhouden
+		gier = lerpf(gier, clampf(an * 7.5, -mx, mx), 1.0 - exp(-dt * 11.0))
+	else: gier = lerpf(gier, 0.0, 1.0 - exp(-dt * 12.0))
+	yaw = wrapf(yaw + gier * dt, -PI, PI); var acc := lerpf(3.4, 5.2, smoothstep(.3, 1.4, tempo)) if wens > tempo else lerpf(4.2, 6.5, smoothstep(1.5, 4.0, tempo)); tempo = move_toward(minf(tempo, walk.length() + .4), wens, acc * dt)
+	var ri: Vector3 = -Basis(Vector3.UP, yaw).z
+	if m.length() > .1 and absf(an) < 1.2: ri = ri.slerp(m.normalized(), .35).normalized() if absf(an) > .001 else ri
+	walk = ri * tempo
 
 # ------------------------------------------------------------------ houding -> botten
 func _ease(x: float, e: String) -> float:
@@ -846,10 +861,10 @@ func _voeten(dt: float) -> void:
 			foot_t[i] = minf(1.0, foot_t[i] + dt / foot_dur)
 			var x: float = foot_t[i]; var e := x * x * (3 - 2 * x)
 			foot_a[i] = foot_a[i]
-			foot[i] = foot_a[i].lerp(want[i], e); foot[i].y = sin(x * PI) * (.05 + minf(.09, sp * .03))
+			foot[i] = foot_a[i].lerp(want[i], e); foot[i].y = sin(x * PI) * (.05 + minf(.09, sp * .03)) * (1.0 if foot_y0[i] <= 0.0 else .25) + foot_y0[i] * (1.0 - e)
 			foot_yaw[i] = lerp_angle(foot_ya[i], yaw, e)
 			if foot_t[i] >= 1.0:
-				foot[i].y = 0
+				foot[i].y = 0; foot_y0[i] = 0.0
 				if sp > .5: game.stap(self, foot[i], sp)
 	var drempel := .10 + minf(.16, sp * .07)
 	var w := 0 if err[0] > err[1] else 1
@@ -947,7 +962,56 @@ static func _loopbeeld(n: String, f: float) -> PackedVector3Array:
 	var c: Dictionary = M.MOCAP[n]; var x: float = fposmod(f, 1.0) * float(c.n); var i: int = int(x) % int(c.n); var j: int = (i + 1) % int(c.n); var w: float = x - floorf(x); var d: PackedFloat32Array = c.data; var a := i * int(c.k); var b := j * int(c.k); var u := PackedVector3Array(); u.resize(M.COUNT + 1)
 	for q in M.COUNT + 1: u[q] = Vector3(d[a + q * 3], d[a + q * 3 + 1], d[a + q * 3 + 2]).lerp(Vector3(d[b + q * 3], d[b + q * 3 + 1], d[b + q * 3 + 2]), w)
 	return u
+# hardlopen: een voet staat kort op de grond, daartussen zweeft het lijf. [fase, hoogte, plek (- = voor), kanteling]
+const RENVOET := [[.34, .035, .50, -.85], [.46, .27, .52, -1.25], [.60, .37, .16, -1.05], [.74, .27, -.26, -.45], [.87, .13, -.47, .10], [.96, .035, -.42, .16]]
+static func _renpunt(j: int) -> Vector4:
+	var n := RENVOET.size()
+	if j < 0: return Vector4(.17, 0.0, .05, -.20)
+	if j >= n: return Vector4(1.0, 0.0, -.40, .10) if j == n else Vector4(1.17, 0.0, .05, 0.0)
+	return Vector4(RENVOET[j][0], RENVOET[j][1], RENVOET[j][2], RENVOET[j][3])
+static func _renvoet(f: float, reik_: float) -> Vector3:
+	## geeft (hoogte, plek, kanteling) op dit punt van de pas
+	f = fposmod(f, 1.0)
+	if f < .34: var u := f / .34; return Vector3(.035 * smoothstep(.55, 1.0, u), lerpf(-.40, .50, u) * reik_, lerpf(.10, 0.0, minf(1.0, u * 4.0)) - .85 * smoothstep(.5, 1.0, u))
+	var K := RENVOET; var n := K.size(); var i := 0
+	while i < n - 1 and f > K[i + 1][0]: i += 1
+	var a: Vector4 = _renpunt(i - 1); var b: Vector4 = _renpunt(i); var c: Vector4 = _renpunt(i + 1); var d: Vector4 = _renpunt(i + 2); var h := c.x - b.x; var x := clampf((f - b.x) / h, 0, 1); var m0 := (c - a) / maxf(.01, c.x - a.x) * h; var m1 := (d - b) / maxf(.01, d.x - b.x) * h; var x2 := x * x; var x3 := x2 * x
+	var q := b * (2 * x3 - 3 * x2 + 1) + m0 * (x3 - 2 * x2 + x) + c * (-2 * x3 + 3 * x2) + m1 * (x3 - x2); return Vector3(maxf(q.y, 0.0), q.z * reik_, q.w)
+func _loopglad(n: String, f: float) -> PackedVector3Array:
+	## opname met vloeiende tussenstappen in plaats van rechte lijntjes
+	var N: float = M.MOCAP[n].n; var x := fposmod(f, 1.0) * N; var i := floorf(x); var w := x - i; var a := _loopbeeld(n, (i - 1) / N); var b := _loopbeeld(n, i / N); var c := _loopbeeld(n, (i + 1) / N); var d := _loopbeeld(n, (i + 2) / N)
+	for q in b.size(): b[q] = b[q].cubic_interpolate(c[q], a[q], d[q], w)
+	return b
+var loop_aan := false; var foot_y0 := [0.0, 0.0]
+func _lopen_speler(dt: float) -> void:
+	var l := Basis(Vector3.UP, -yaw) * last_v; var v := l.length(); var bezig_: bool = state == S.VRIJ and not in_gevecht and not wil.blok and clip.is_empty(); var wil_: bool = bezig_ and v > .12 and -l.z > v * .35
+	if wil_ and loop_w <= 0.0: loop_f = (.53 if to_l(foot[0]).z < to_l(foot[1]).z else .03)      # vertrek met het been dat achter staat
+	if loop_aan and not wil_:      # stoppen: de voet die nog in de lucht is, maakt zijn pas af
+		for i in 2: if foot[i].y > .012: foot_t[i] = 0.0; foot_a[i] = foot[i]; foot_y0[i] = foot[i].y; foot_ya[i] = foot_yaw[i]
+	loop_aan = wil_
+	loop_w = move_toward(loop_w, 1.0 if wil_ else 0.0, dt * (3.6 if wil_ else 3.0)); ren = lerpf(ren, smoothstep(2.35, 3.5, v), 1.0 - exp(-dt * 5.0))
+	if loop_w <= 0.0: return
+	var moe_ := clampf(moe() * .8 + gewond() * .9, 0, 1); var a := _loopglad("loop", loop_f); var b := _loopglad("loop_moe", loop_f) if moe_ > .02 else a; var st_: float = lerpf(a[M.COUNT].z, b[M.COUNT].z, moe_); var k := clampf(sqrt(maxf(v, .25) / 1.45), .45, 1.22); var Tr := lerpf(.76, .66, smoothstep(2.5, 5.0, v)); loop_f = fposmod(loop_f + dt * lerpf(v / (st_ * k * maat), 1.0 / Tr, ren), 1.0)
+	var e := loop_w * loop_w * (3.0 - 2.0 * loop_w); var u := []; for i in M.COUNT: u.append((a[i] as Vector3).lerp(b[i], moe_))
+	var pt := [0.0, 0.0]; for i in 2: pt[i] = lerpf(a[M.COUNT][i], b[M.COUNT][i], moe_); u[M.LF + i].z *= k
+	# houding van het lijf hoort bij het tempo: slenteren is klein en rechtop, stevig doorlopen gaat met meer heup en meer arm
+	var vl := clampf(v / 1.5, .35, 1.25); var ph := TAU * (loop_f - .03); u[M.HP].x *= 1.35; u[M.HP].y *= vl; u[M.HR] = Vector3(u[M.HR].x * lerpf(.35, 1.0, vl * .8), u[M.HR].y * 1.15 * vl, u[M.HR].z * vl); u[M.CH].y = u[M.CH].y * 1.2 * vl - u[M.HR].y * .28; u[M.SP].y -= u[M.HR].y * .22
+	for i in 2: var h0 := Vector3(-.225 if i == 0 else .225, .90, -.02); u[M.LH + i] = h0.lerp(u[M.LH + i], clampf(vl * .95, .4, 1.12))
+	if ren > .001:
+		var rk := clampf(v * .34 * Tr / .90 / maat, .55, 1.15); var fl := loop_f - .03; var s := cos(TAU * (fl - .95)); var z4 := cos(2.0 * TAU * (fl - .42)); var R := {M.HP: Vector3(sin(ph + .4) * .012, -.062 + .040 * z4, -.02), M.HR: Vector3(-11.0, s * 7.0, sin(ph) * 3.0), M.SP: Vector3(-2, -s * 3.0, -sin(ph) * 1.5), M.CH: Vector3(1.0, -s * 9.0, -sin(ph) * 1.0), M.HD: Vector3(2.0, 0, 0), M.LH: Vector3(-.215 - .02 * s, 1.03 - .11 * s, -.13 + .23 * s), M.RH: Vector3(.215 - .02 * s, 1.03 + .11 * s, -.13 - .23 * s), M.LE: Vector3(-.35, -.75, .9), M.RE: Vector3(.35, -.75, .9)}
+		for q in R: u[q] = (u[q] as Vector3).lerp(R[q], ren)
+		for i in 2: var rv := _renvoet(fl + .5 * i, rk); u[M.LF + i] = (u[M.LF + i] as Vector3).lerp(Vector3(-.055 if i == 0 else .055, rv.x, rv.y), ren); pt[i] = lerpf(pt[i], rv.z, ren)
+	# in een bocht: naar binnen hellen, schouders en hoofd vooruit de bocht in
+	var bo := clampf(gier * v * .9, -9.0, 9.0) * e; u[M.HR].z += bo * .5; u[M.CH].y += clampf(gier * 5.0, -14, 14) * e
+	for i in 2:
+		loop_pt[i] = pt[i] * e; var q: Vector3 = u[M.LF + i]; var w_ := to_w(q); w_.y = q.y * maat; var hoog: float = foot[i].y; foot[i] = foot[i].lerp(w_, e if wil_ else 0.0); foot_yaw[i] = lerp_angle(foot_yaw[i], yaw, e)
+		if wil_:
+			foot_t[i] = 1.0
+			if hoog > .012 and foot[i].y <= .012 and loop_w > .5: game.stap(self, foot[i], v)
+	for i in M.COUNT:
+		if i != M.LF and i != M.RF: cur[i] = (cur[i] as Vector3).lerp(u[i], e)
 func _lopen(dt: float) -> void:
+	if speler and not in_gevecht: _lopen_speler(dt); return
 	var l := Basis(Vector3.UP, -yaw) * last_v; var v := l.length(); var wil_: bool = state == S.VRIJ and not in_gevecht and not wil.blok and clip.is_empty() and v > .25 and -l.z > v * .5
 	loop_w = move_toward(loop_w, 1.0 if wil_ else 0.0, dt * 4.5)
 	if loop_w <= 0.0: return
@@ -965,7 +1029,7 @@ func _lopen(dt: float) -> void:
 func _uit_houding(dt: float) -> void:
 	_pose(dt); _veren(dt)
 	var bewaar := cur; cur = cur.duplicate(); _lopen(dt)
-	if loop_w < .55 or in_gevecht: _voeten(dt)
+	if loop_w < .55 or in_gevecht or (speler and not loop_aan): _voeten(dt)
 	_uit_houding2(dt); cur = bewaar
 func _uit_houding2(dt: float) -> void:
 	var m := moe(); var g := gewond()
@@ -993,8 +1057,8 @@ func _uit_houding2(dt: float) -> void:
 		var hj: Vector3 = hp0 + hr * (J[11 + i * 3] - J[0]); var f := to_l(foot[i])
 		var r := Vector2(hj.x - f.x, hj.z - f.z).length()
 		maxh = minf(maxh, sqrt(maxf(.05, .69 - r * r)) + .085 + f.y * .5 + (hp0.y - hj.y))
-	hip_h = lerpf(hip_h, minf(hp0.y, maxh + .05 * loop_w), 1.0 - exp(-dt * (24.0 if state == S.AANVAL or state == S.GERAAKT else 13.0)) if dt > 0 else 1.0)
-	hp0.y = minf(hip_h, maxh + .02 + .05 * loop_w)
+	hip_h = lerpf(hip_h, minf(hp0.y, maxh + .05 * loop_w + .04 * ren), 1.0 - exp(-dt * (24.0 if state == S.AANVAL or state == S.GERAAKT else lerpf(13.0, 34.0, loop_w * float(speler)))) if dt > 0 else 1.0)
+	hp0.y = minf(hip_h, maxh + .02 + .05 * loop_w + .04 * ren)
 	hips_pos = hp0
 	B[0] = hr; B[1] = sp; B[2] = ch
 	var p1 := hp0 + hr * (J[1] - J[0]); var p2 := p1 + sp * (J[2] - J[1])
