@@ -8,13 +8,13 @@ func start(m) -> void:
 	hint = _label(c, 21); hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 60); hint.grow_horizontal = Control.GROW_DIRECTION_BOTH; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	snel = _label(c, 34); snel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 40); snel.grow_horizontal = Control.GROW_DIRECTION_BEGIN; snel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	meter = Control.new(); c.add_child(meter); meter.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); meter.offset_left = -240; meter.offset_top = -235; meter.offset_right = -30; meter.offset_bottom = -25; meter.mouse_filter = Control.MOUSE_FILTER_IGNORE; meter.visible = false; meter.draw.connect(_meter); var cf := ConfigFile.new(); if cf.load("user://rijden.cfg") == OK: bakstand = clampi(int(cf.get_value("rijden", "bak", 0)), 0, 2)
-	midden = _label(c, 24); midden.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 90); midden.grow_horizontal = Control.GROW_DIRECTION_BOTH; midden.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	midden = _label(c, 24); midden.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 165); midden.grow_horizontal = Control.GROW_DIRECTION_BOTH; midden.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	paneel = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Color(.03, .035, .04, .82); sb.set_content_margin_all(18); sb.border_width_left = 3; sb.border_color = Color(.62, .10, .08); paneel.add_theme_stylebox_override("panel", sb); c.add_child(paneel); paneel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 36); paneel.grow_vertical = Control.GROW_DIRECTION_BOTH; tekst = _label(paneel, 17); paneel.visible = false
 	glas = GPUParticles3D.new(); glas.amount = 160; glas.one_shot = true; glas.emitting = false; glas.explosiveness = .96; glas.lifetime = 1.6; var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pm.emission_sphere_radius = .35; pm.direction = Vector3(0, 1, 0); pm.spread = 75; pm.initial_velocity_min = 1.0; pm.initial_velocity_max = 4.5; pm.gravity = Vector3(0, -9.8, 0); pm.scale_min = .4; pm.scale_max = 1.3; pm.angular_velocity_min = -400; pm.angular_velocity_max = 400; glas.process_material = pm; var bm := BoxMesh.new(); bm.size = Vector3(.011, .008, .010); var gm := StandardMaterial3D.new(); gm.albedo_color = Color(.70, .78, .78); gm.roughness = .08; gm.metallic_specular = .9; bm.material = gm; glas.draw_pass_1 = bm; add_child(glas)
 func _meter() -> void:
 	## toerenteller met snelheid en versnelling
 	if not auto: return
-	var w = auto; var c := Vector2(105, 105); var mt := 7000.0 if w.t < 2 else 5000.0; var f := ThemeDB.fallback_font; var a0 := deg_to_rad(140); var a1 := deg_to_rad(400); meter.draw_circle(c, 100, Color(.02, .022, .025, .62)); meter.draw_arc(c, 90, a0, a1, 60, Color(.75, .77, .78, .7), 2.0, true); meter.draw_arc(c, 90, lerpf(a0, a1, Aandr.maxtoer(w.t) / mt), a1, 16, Color(.80, .12, .08), 5.0, true)
+	var w = auto; var c := Vector2(105, 105); var mt := 7000.0 if w.t != 2 else 5000.0; var f := ThemeDB.fallback_font; var a0 := deg_to_rad(140); var a1 := deg_to_rad(400); meter.draw_circle(c, 100, Color(.02, .022, .025, .62)); meter.draw_arc(c, 90, a0, a1, 60, Color(.75, .77, .78, .7), 2.0, true); meter.draw_arc(c, 90, lerpf(a0, a1, Aandr.maxtoer(w.t) / mt), a1, 16, Color(.80, .12, .08), 5.0, true)
 	for i in int(mt / 1000) + 1: var h := Vector2.from_angle(lerpf(a0, a1, i * 1000 / mt)); meter.draw_line(c + h * 80, c + h * 90, Color(.85, .87, .88), 2.0, true); meter.draw_string(f, c + h * 67 + Vector2(-4, 5), str(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(.75, .77, .78))
 	var n := Vector2.from_angle(lerpf(a0, a1, clampf(w.toeren / mt, 0, 1))); meter.draw_line(c - n * 10, c + n * 82, Color(.92, .35, .16), 3.0, true); meter.draw_circle(c, 6, Color(.1, .1, .11)); meter.draw_string(f, c + Vector2(-60, 44), str(roundi(w.vel.length() * 3.6)), HORIZONTAL_ALIGNMENT_CENTER, 120, 34, Color.WHITE); meter.draw_string(f, c + Vector2(-60, 60), "km/u", HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(.7, .72, .73))
 	var gn: int = w.naar; meter.draw_string(f, c + Vector2(-60, 88), ("D%d" % maxi(gn, 1) if gn > -1 else "R") if bakstand == 0 else ("N" if gn == 0 else ("R" if gn < 0 else str(gn))), HORIZONTAL_ALIGNMENT_CENTER, 120, 22, Color(1, .82, .45))
@@ -29,7 +29,7 @@ func toets(k: int) -> bool:
 		KEY_H:
 			if auto: V.toet(auto); return true
 		KEY_C:
-			if auto: stand = (stand + 1) % 3; auto.romp.visible = stand < 2; auto.remn.visible = stand < 2; return true
+			if auto: stand = (stand + 1) % 3; return true
 		KEY_Z: traag = not traag; Engine.time_scale = .2 if traag else 1.0; zeg("Vertraagd beeld aan" if traag else "Vertraagd beeld uit", 1.0); return true
 		KEY_B:
 			if auto: zet_bak((bakstand + 1) % 3); return true
@@ -85,6 +85,9 @@ func _dichtste() -> Dictionary:
 func _gebruik() -> bool:
 	if g.jebbe.ligt() or fade_doel > 0: return true
 	if auto: uitstappen(); return true
+	if g.roof.bezig: return true
+	var ad = g.roof.aan_deur()
+	if ad: g.roof.e(ad); return true
 	var q := _dichtste()
 	if q.is_empty(): return false
 	if q.wat == "auto": instappen(q.w if q.has("w") else V.uit_parkeervak(q.rec)); return true
@@ -94,7 +97,8 @@ func _gebruik() -> bool:
 	elif s.gebeld > 24.0 and not af_te_halen: af_te_halen = s; fade_doel = 1.0
 	return true
 func instappen(w) -> void:
-	auto = w; w.speler = true; w.bestuurd = true; w.geschrokken = false; w.rem_ = 0; w.hand = false; V.rijdt = w; g.jebbe.visible = false; ky = atan2(-w.fwd.x, -w.fwd.y); kp = -.10; ck = g.cam.global_position; g.sfx.speel("deur", g.jebbe.position, -2); start_t = 1.5; opnieuw = true; w.draait = false; w.om_e = 0.0; w.stand = bakstand; w.bak = 1 if bakstand == 0 else 0; w.naar = w.bak; w.wisselt = 0.0; w.vastk = false; get_tree().create_timer(.6).timeout.connect(func(): if auto: g.sfx.speel("starten", g.jebbe.position, -4 if auto.motor > .02 else -8, 1.0 if auto.motor > .02 else .6))
+	auto = w; w.speler = true; w.bestuurd = true; w.geschrokken = false; w.rem_ = 0; w.hand = false; V.rijdt = w; g.jebbe.visible = false; if g.roof: g.roof.deur(w, 0.9 if not w.deur_n else 0.0); get_tree().create_timer(.55).timeout.connect(func(): if w in V.wagens: w.deur_d = 0.0)
+	ky = atan2(-w.fwd.x, -w.fwd.y); kp = -.10; ck = g.cam.global_position; g.sfx.speel("deur", g.jebbe.position, -2); start_t = 1.5; opnieuw = true; w.draait = false; w.om_e = 0.0; w.stand = bakstand; w.bak = 1 if bakstand == 0 else 0; w.naar = w.bak; w.wisselt = 0.0; w.vastk = false; get_tree().create_timer(.6).timeout.connect(func(): if auto: g.sfx.speel("starten", g.jebbe.position, -4 if auto.motor > .02 else -8, 1.0 if auto.motor > .02 else .6))
 	zeg("W A S D  rijden     spatie  handrem     H  toeter     C  camera     B  versnellingsbak     Z  vertraagd     E  uitstappen", 7.0)
 func uitstappen() -> void:
 	if auto.vel.length() > 2.5: zeg("Eerst stoppen.", 1.5); return
@@ -102,7 +106,7 @@ func uitstappen() -> void:
 	for k in [[-1, 0.2], [1, .2], [-1, -1.6], [1, -1.6], [0, 3.2], [0, -3.2]]:
 		var q: Vector2 = w.pos + ri * k[0] * (w.M.W + .55) - w.fwd * k[1]; p = Vector3(q.x, 0, q.y)
 		if g.wereld.duw_stil(p, .3).distance_to(p) < .05: goed = true; break
-	w.speler = false; w.bestuurd = false; w.gas = 0; w.draait = false; w.romp.visible = true; w.remn.visible = true; w.hand = true; w.rem_ = 1.0; auto = null; V.rijdt = null; g.jebbe.visible = true; g.jebbe.plaats(p, atan2(-w.fwd.x, -w.fwd.y)); g.cy = ky; g.cp = -.12; g.cpos = p + Vector3(0, 1.45, 0); g.sfx.speel("deur", p, -2)
+	w.speler = false; w.bestuurd = false; w.gas = 0; w.draait = false; w.romp.visible = true; w.remn.visible = true; w.hand = true; w.rem_ = 1.0; auto = null; V.rijdt = null; g.jebbe.visible = true; g.jebbe.rotation = Vector3.ZERO; g.jebbe.plaats(p, atan2(-w.fwd.x, -w.fwd.y)); g.cy = ky; g.cp = -.12; g.cpos = p + Vector3(0, 1.45, 0); g.sfx.speel("deur", p, -2)
 	if not goed: g.jebbe.position = g.wereld.duw_uit(p, .3)
 # ------------------------------------------------------------------ elk beeld, voor en na de wereld
 func voor(dt: float) -> void:
@@ -126,7 +130,7 @@ func voor(dt: float) -> void:
 	var v: float = auto.vel.dot(auto.fwd); var mx := .60 / (1.0 + pow(absf(v) / 9.5, 1.7)) + .025; var dl := x * mx
 	# loslaten = terug naar rechtuit; bij een slip stuurt Jebbe vanzelf een beetje tegen
 	if absf(v) > 5.0: var zij: float = atan2(auto.vel.dot(Vector2(-auto.fwd.y, auto.fwd.x)), absf(v)); dl = clampf(dl + zij * .55, -.6, .6)
-	auto.stuur = move_toward(auto.stuur, dl, dt * (1.5 if absf(dl) > absf(auto.stuur) else 2.6)); auto.hand = hr; auto.gas = 0; auto.rem_ = 0
+	auto.stuur = move_toward(auto.stuur, dl, dt * (1.5 if absf(dl) > absf(auto.stuur) else 2.4) / (1.0 + absf(v) / 13.0)); auto.hand = hr; auto.gas = 0; auto.rem_ = 0
 	if bakstand == 0:
 		if y != 0 and not auto.draait and start_t < -.6 and auto.motor > .02: starten()
 		if y > 0:
@@ -149,7 +153,7 @@ func camera(dt: float) -> bool:
 	if not auto: return false
 	var w = auto; var yw := atan2(-w.fwd.x, -w.fwd.y); var sp: float = w.vel.length(); var c: Camera3D = g.cam
 	if stand == 2:      # achter het stuur
-		var o: Vector3 = w.lijf.global_transform * Vector3(-.36, 1.16 if w.t < 2 else 1.42, -.02 if w.t < 2 else -.55); ky = lerp_angle(ky, yw, 1 - exp(-dt * 6)); c.global_position = o; c.global_basis = w.lijf.global_basis * Basis(Vector3.UP, wrapf(ky - yw, -PI, PI) * 1.0) * Basis(Vector3.RIGHT, kp + .06); w.romp.visible = false; w.remn.visible = false; c.fov = lerpf(c.fov, 72, .1)
+		var o: Vector3 = w.lijf.global_transform * w.M.oog; ky = lerp_angle(ky, yw, 1 - exp(-dt * 6)); c.global_position = o; c.global_basis = w.lijf.global_basis * Basis(Vector3.UP, wrapf(ky - yw, -PI, PI) * 1.0) * Basis(Vector3.RIGHT, kp + .06); ; c.fov = lerpf(c.fov, 72, .1)
 	else:
 		w.romp.visible = true; w.remn.visible = true; ky = lerp_angle(ky, yw if w.v > -1.0 else yw, 1 - exp(-dt * clampf(sp * .28, .15, 3.2))); var af := [5.3, 8.2][stand] as float; var b := Basis(Vector3.UP, ky) * Basis(Vector3.RIGHT, clampf(kp - .10, -1.0, .25)); var d := Vector3(w.pos.x, .95 + w.y, w.pos.y); var e := d + b.z * af + Vector3(0, .45, 0); e.y = maxf(e.y, .45); var f: float = g.wereld.straal(d + Vector3(0, .5, 0), e); e = (d + Vector3(0, .5, 0)).lerp(e, clampf(f + .03, .25, 1)); ck = e if ck.distance_to(e) > 14.0 else ck.lerp(e, 1 - exp(-dt * 13)); c.global_position = ck; c.look_at(d + Vector3(w.fwd.x, 0, w.fwd.y) * .8); c.fov = lerpf(c.fov, 62 + clampf(sp * .55, 0, 16), 1 - exp(-dt * 3))
 	schud = maxf(0, schud - dt * 1.6); var s := schud * schud * .14; c.global_position += Vector3(randf() - .5, randf() - .5, randf() - .5) * s; c.rotate_object_local(Vector3.BACK, (randf() - .5) * s * .7); g.cpos = d_(w); return true
@@ -170,10 +174,12 @@ func na(dt: float) -> void:
 	# slachtoffer bekijken, hulp
 	bij = null; paneel.visible = false; var h := ""
 	if not auto and not g.jebbe.ligt():
-		var q := _dichtste()
-		if q.get("wat") == "auto": h = "E   instappen"
+		var q := _dichtste(); var ad = g.roof.aan_deur() if g.roof else null
+		if g.roof and g.roof.bezig: pass
+		elif ad: h = g.roof.hint(ad)
+		elif q.get("wat") == "auto": h = "E   instappen"
 		elif q.get("wat") == "mens":
-			bij = q.s; paneel.visible = bij.klaar_; tekst.text = bij.rapport(); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen" if bij.gebeld <= 0 else ("De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
+			bij = q.s; paneel.visible = bij.klaar_; tekst.text = bij.rapport(); g.roof._mik(bij); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen\nlinkermuis  slaan     rechtermuis  trappen  (%s)          ophouden kan altijd" % g.roof.deelnaam() if bij.gebeld <= 0 else ("De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
 	hint.text = h; var ge := 0.0
 	for s in U.slacht: ge = maxf(ge, s.gebeld)
 	sirene = lerpf(sirene, clampf((ge - 9.0) / 16.0, 0, 1) * .34 * float(ge > 9.0 and ge < 27.0), 1 - exp(-dt)); g.sfx.zet("sirene", sirene, dt)

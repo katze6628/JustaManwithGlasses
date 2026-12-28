@@ -1,7 +1,7 @@
 extends Node3D
 ## Testlocatie: open Nederlandse wijk. Los van het spel; hier wordt niet gevochten, alleen gelopen en gekeken. Er rijdt verkeer.
 const Fighter := preload("res://scripts/fighter.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd"); const Verkeer := preload("res://scripts/nl_verkeer.gd"); const Buurt := preload("res://scripts/nl_buurt.gd"); const Rijder := preload("res://scripts/nl_rijder.gd")
-var verkeer: Node3D; var buurt: Node3D; var rijder: Node; var lig_t := 0.0; var wereld: Node3D; var jebbe: Fighter; var cam: Camera3D; var houder: Node3D; var env: Environment; var zon: DirectionalLight3D; var lucht: ShaderMaterial; var sfx: Node; var mes = null; var gepauzeerd := false; var net: Node
+var verkeer: Node3D; var buurt: Node3D; var rijder: Node; var lig_t := 0.0; var wereld: Node3D; var jebbe: Fighter; var cam: Camera3D; var houder: Node3D; var env: Environment; var zon: DirectionalLight3D; var lucht: ShaderMaterial; var sfx: Node; var mes = null; var gepauzeerd := false; var net: Node; var roof: Node
 var cy := 0.0; var cp := -.12; var cpos := Vector3.ZERO; var cafst := 1.0; var h := 0.0; var klok := 0.0; var tijd := 0; var tw := Vector3(1, 0, 0); var nat := 1.0; var kwal := 2; var regen: GPUParticles3D; var tekst: Label; var tekst_t := 9.0; var tour := ""; var info := false
 static var gemeld := false
 func _enter_tree() -> void:
@@ -24,10 +24,10 @@ func _ready() -> void:
 	var rm := StandardMaterial3D.new(); rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; rm.albedo_color = Color(.85, .88, .92, .22); rm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; rm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; rm.distance_fade_min_distance = .6; rm.distance_fade_max_distance = 2.0; regen.material_override = rm; regen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(regen)
 	var cl := CanvasLayer.new(); add_child(cl); tekst = Label.new(); tekst.position = Vector2(28, 24); tekst.add_theme_font_size_override("font_size", 19); tekst.add_theme_constant_override("outline_size", 6); tekst.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); cl.add_child(tekst); _uitleg()
 	var kc := OS.get_environment("KWAL"); kwal = int(kc) if kc != "" else (2 if DisplayServer.get_name() != "headless" else 0); _kwaliteit(); _licht(1.0); Bw.warm(); wereld.tik(jebbe.position, true)
-	verkeer = Verkeer.new(); if_verkeer(); add_child(verkeer); cam.global_position = jebbe.position + Vector3(0, 1.6, 2.4); cam.doppler_tracking = Camera3D.DOPPLER_TRACKING_IDLE_STEP; verkeer.geraakt = _aangereden; verkeer.start(wereld, jebbe, cam); buurt = Buurt.new(); add_child(buurt); if_verkeer(); buurt.sfx = sfx; buurt.start(wereld, jebbe, cam, verkeer); rijder = Rijder.new(); add_child(rijder); rijder.start(self); net = load("res://scripts/nl_net.gd").new(); add_child(net); net.start(self)
+	verkeer = Verkeer.new(); if_verkeer(); add_child(verkeer); cam.global_position = jebbe.position + Vector3(0, 1.6, 2.4); cam.doppler_tracking = Camera3D.DOPPLER_TRACKING_IDLE_STEP; verkeer.geraakt = _aangereden; verkeer.start(wereld, jebbe, cam); buurt = Buurt.new(); add_child(buurt); if_verkeer(); buurt.sfx = sfx; buurt.start(wereld, jebbe, cam, verkeer); rijder = Rijder.new(); add_child(rijder); rijder.start(self); roof = load("res://scripts/nl_roof.gd").new(); add_child(roof); roof.start(self); net = load("res://scripts/nl_net.gd").new(); add_child(net); net.start(self)
 	if tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else: load("res://tests/nl_tour.gd").new().start(self, tour)
-func _uitleg() -> void: tekst.text = "TESTLOCATIE: open Nederlandse wijk\nW A S D + muis  lopen     Shift  rennen     T  middag / schemer / avond     R  motregen aan of uit\nE  in- of uitstappen, 112 bellen     (auto: W A S D  rijden, spatie  handrem, H  toeter, C  camera, B  automaat of schakelen, Z  vertraagd)\nF1  kwaliteit     F2  samen spelen     F3  snelheid tonen     F11  volledig scherm     Esc  muis los / stoppen"; tekst_t = 11.0
+func _uitleg() -> void: tekst.text = "TESTLOCATIE: open Nederlandse wijk\nW A S D + muis  lopen     Shift  rennen     T  middag / schemer / avond     R  motregen aan of uit\nE  in- of uitstappen, deur opentrekken, 112 bellen     (auto: W A S D  rijden, spatie  handrem, H  toeter, C  camera, B  automaat of schakelen, Z  vertraagd)\nF1  kwaliteit     F2  samen spelen     F3  snelheid tonen     F11  volledig scherm     Esc  muis los / stoppen"; tekst_t = 11.0
 func _kwaliteit() -> void:
 	var v := get_viewport(); env.ssao_enabled = kwal > 0; env.ssao_radius = 1.1; env.ssao_intensity = 2.0; env.ssr_enabled = kwal > 0; env.ssr_max_steps = [0, 40, 80, 140][kwal]; env.ssil_enabled = kwal > 1; env.ssil_intensity = .7; env.sdfgi_enabled = kwal > 2; env.volumetric_fog_enabled = kwal > 1; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][kwal]; v.scaling_3d_scale = [.67, 1.0, 1.0, 1.0][kwal]; v.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][kwal]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][kwal], true); RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][kwal]); RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if kwal > 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW); RenderingServer.gi_set_use_half_resolution(true); if_verkeer(); wereld.ver = [0, 0, 1, 2][kwal]
@@ -54,10 +54,10 @@ func _process(d: float) -> void:
 		return
 	if net.paneel.visible: jebbe.wil.move = Vector3.ZERO
 	elif tour == "" and not verkeer.rijdt: _besturing()
-	rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
+	roof.voor(dt); rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
 	wereld.tik(jebbe.position); verkeer.nat = nat; verkeer.tik(dt); buurt.nat = nat; buurt.tik(dt); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
 	if not rijder.camera(dt): _camera(dt)
-	rijder.na(dt); net.tik(dt); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3; _licht(dt)
+	rijder.na(dt); roof.na(dt); net.tik(dt); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3; _licht(dt)
 	sfx.zet("regen", .20 * nat, dt); sfx.zet("dag", .5 * tw.x + .15 * tw.y, dt); sfx.zet("stad", .25, dt); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
 	if info: tekst.text = "%d beelden/s   %.1f ms   auto's %d   fietsers %d   mensen %d   vakken %d   objecten %d   driehoeken %.1f mln   plek %d,%d  %s   kwaliteit %d" % [Engine.get_frames_per_second(), 1000.0 / maxf(1, Engine.get_frames_per_second()), verkeer.wagens.size(), buurt.fietsers.size(), buurt.lopers.size(), wereld.vakken.size(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, jebbe.position.x, jebbe.position.z, Wereld.soort(roundi(jebbe.position.x / 60.0), roundi(jebbe.position.z / 120.0)), kwal]
 func _besturing() -> void:
@@ -84,6 +84,7 @@ func _input(e: InputEvent) -> void:
 		cy -= e.relative.x * .0026
 		cp = clampf(cp - e.relative.y * .0021, -1.0, .6)
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not verkeer.rijdt and roof.klik(e.button_index): return
 	elif e is InputEventJoypadButton and e.pressed and rijder.knop(e.button_index): return
 	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y: tijd = (tijd + 1) % 3
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -112,5 +113,6 @@ func _overeind(dt: float) -> void:
 func plank_valt(_f) -> void: pass
 func lijf_valt(_f, p: Vector3, k: float) -> void: sfx.speel("val", p, clampf(-16 + k * 3, -16, 0))
 func stap(_v, p: Vector3, sp: float) -> void: sfx.speel("stap%d" % (randi() % 3), p, -15 + sp * 1.5)
-func contact_speciaal(_f, _n) -> void: pass
+func contact_speciaal(f, n) -> void:
+	if f == jebbe and roof: roof.raak(n)
 func drup(_a = null, _b = null, _c = null) -> void: pass

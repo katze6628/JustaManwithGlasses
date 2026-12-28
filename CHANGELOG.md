@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.4-test
+- Fixed: a car you hit could disappear or be torn to shreds, mostly at high frame rates. Damaged cars now always stay where they end up
+- The body no longer sways. Stiffer springs and dampers, stability control, calmer steering at speed
+- Five new car models of our own design, with invented makes: Kievit Sloot, Van Dalen Polder, Schuur 9, Hogendijk Terp and Twee Kikker. Real panel gaps, headlights, grilles, see-through windows and full interiors. Metallic paint, rain on the glass, five wheel designs
+- The inside camera (`C`) now shows the dashboard and steering wheel, and you can see Jebbe behind the wheel
+- Every car in traffic has a driver. You can pull the door open and drag them out, then drive off, let them go, or hurt them. Doors can be locked. Injuries build up per body part and are medically plausible. You can stop at any moment and call 112
+- First Windows build (`export_presets.cfg`), tested only without graphics under Wine
+
 ## 0.8.3-test
 - Test location: Jebbe can drive. Get into any parked car with `E`
 - Cars crumple. The body is a grid of 135 points joined by over 600 beams that yield and stay bent: noses fold, cars wrap around lamp posts, doors cave in. Bonnets, bumpers, doors and wheels can come off, windows burst, windscreens star, radiators steam, a bent axle pulls to one side, and the engine can die

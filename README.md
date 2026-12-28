@@ -50,6 +50,8 @@ Cars drive around, give way and stop for you, but not if you jump out right in f
 
 Cyclists and locals are out and about too. Cyclists ring their bell if you stand on the cycle path.
 
+![New car models](docs/dutch-street-new-cars.jpg)
+
 ![A wrecked hatchback beside a ditch](docs/dutch-street-wreck.jpg)
 
 Walk up to a parked car and press `E` to drive it. Cars bend, tear and lose parts where they are hit. People can be hit too, and the injuries are medically plausible. Nothing in the game asks for that: you can always brake, and afterwards you can call 112 and stay.
@@ -64,6 +66,8 @@ Walk up to a parked car and press `E` to drive it. Cars bend, tear and lose part
 | `T` | start the engine after stalling |
 | `H` / `C` / `Z` | horn / camera / slow motion |
 | `E` | get out |
+
+Cars in traffic have drivers. When one stands still, walk to the driver's door and press `E`. A locked door needs a broken window first (left mouse button). Afterwards the choice is yours: drive off, let them run, or keep hitting (left mouse button punches, right kicks, aim by looking). `E` next to the victim calls 112.
 
 `F2` opens the first version of online play for two players. Setup and port forwarding are explained in [ONLINE.md](ONLINE.md) (Dutch).
 

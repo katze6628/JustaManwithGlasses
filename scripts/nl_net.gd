@@ -129,7 +129,7 @@ static func _ok(p: Vector2) -> bool: return p.is_finite() and absf(p.x) < 1e6 an
 @rpc("authority", "call_remote", "reliable") func lucht(tijd: int, nat: float) -> void: g.tijd = clampi(tijd, 0, 2); g.nat = clampf(nat, 0, 1)
 func _auto(nid: int, t: int, kent: int, kleur: Color, p: Vector2, fwd: Vector2):
 	for w in V.wagens: if w.net_id == nid: return w
-	t = clampi(t, 0, 2); fwd = fwd.normalized() if fwd.length() > .1 else Vector2(0, -1)
+	t = clampi(t, 0, 4); fwd = fwd.normalized() if fwd.length() > .1 else Vector2(0, -1)
 	# stond deze auto hier nog geparkeerd? dan is het dezelfde
 	for b in g.wereld.autos:
 		var r: Dictionary = g.wereld.autos[b]

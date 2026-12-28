@@ -1,14 +1,14 @@
 extends RefCounted
 ## Motor, koppeling, versnellingsbak en aangedreven voorwielen.
 ## Standen van de bak: 0 automaat, 1 schakelen zonder koppeling, 2 schakelen met koppeling (kan afslaan).
-const R := .315; const EIND := 4.1; const VER := {-1: -3.4, 0: 0.0, 1: 3.6, 2: 2.05, 3: 1.38, 4: 1.03, 5: .82}; const IE := .17; const IW := 1.9; const NM := [138.0, 155.0, 270.0]; const RAD := 9.5493
+const EIND := 4.1; const VER := {-1: -3.4, 0: 0.0, 1: 3.6, 2: 2.05, 3: 1.38, 4: 1.03, 5: .82}; const IE := .17; const IW := 1.9; const Auto := preload("res://scripts/nl_auto.gd"); const RAD := 9.5493
 static func trek(t: int, rpm: float) -> float:
 	## koppel bij vol gas
-	var p := [[0, .35], [800, .60], [1500, .82], [2500, .96], [3500, 1.0], [4500, .97], [5500, .86], [6200, .70], [6500, 0.0], [9000, 0.0]] if t < 2 else [[0, .4], [900, .62], [1500, .95], [2000, 1.0], [2800, .98], [3600, .82], [4300, .60], [4700, 0.0], [9000, 0.0]]
-	for i in p.size() - 1: if rpm <= p[i + 1][0]: return NM[t] * lerpf(p[i][1], p[i + 1][1], (rpm - p[i][0]) / float(p[i + 1][0] - p[i][0]))
+	var p := [[0, .35], [800, .60], [1500, .82], [2500, .96], [3500, 1.0], [4500, .97], [5500, .86], [6200, .70], [6500, 0.0], [9000, 0.0]] if t != 2 else [[0, .4], [900, .62], [1500, .95], [2000, 1.0], [2800, .98], [3600, .82], [4300, .60], [4700, 0.0], [9000, 0.0]]
+	for i in p.size() - 1: if rpm <= p[i + 1][0]: return Auto.MAAT[t].nm * lerpf(p[i][1], p[i + 1][1], (rpm - p[i][0]) / float(p[i + 1][0] - p[i][0]))
 	return 0.0
-static func maxtoer(t: int) -> float: return 6300.0 if t < 2 else 4500.0
-static func toer_bij(v: float, gang: int) -> float: return absf(v) / R * absf(VER[gang]) * EIND * RAD
+static func maxtoer(t: int) -> float: return 6300.0 if t != 2 else 4500.0
+static func toer_bij(v: float, gang: int, R := .315) -> float: return absf(v) / R * absf(VER[gang]) * EIND * RAD
 static func kies(w, gang: int, duur := .30) -> void:
 	if gang == w.bak and w.naar == gang: return
 	w.naar = gang; w.wisselt = duur
@@ -20,11 +20,12 @@ static func denk(w, dt: float, v: float) -> void:
 		if w.wisselt <= 0: w.bak = w.naar; w.sinds = 0.0
 		return
 	if w.stand == 0 and w.bak >= 1 and w.sinds > .7:
-		var k := 1.0 if w.t < 2 else .72; var rpm := toer_bij(v, w.bak); var g: float = w.gas
+		var k := 1.0 if w.t != 2 else .72; var rpm := toer_bij(v, w.bak); var g: float = w.gas
 		if w.bak < 5 and rpm > lerpf(2150, 6050, pow(g, 1.4)) * k: kies(w, w.bak + 1, lerpf(.34, .20, g))
 		elif w.bak > 1 and (rpm < lerpf(1150, 2300, g) * k or (g > .92 and toer_bij(v, w.bak - 1) < 5000 * k)): kies(w, w.bak - 1, .24)
 static func stap(w, h: float, vx: float, fmax: float) -> float:
 	## geeft de kracht van de voorwielen op de weg
+	var R: float = w.M.R
 	if not w.speler: w.om_w = vx / R; w.om_e = move_toward(w.om_e, 0.0, h * 200); return 0.0
 	var rpm: float = w.om_e * RAD; var gas: float = w.gas if w.draait and w.wisselt <= 0 else 0.0; var wr := 9.0 + rpm * .0065 if w.om_e > .5 else 0.0; var Te: float = -wr
 	if w.draait:
@@ -33,7 +34,7 @@ static func stap(w, h: float, vx: float, fmax: float) -> float:
 		if rpm < 880: Te = maxf(Te, clampf((880 - rpm) * .32, 0, 62) - wr * .3)
 	var r: float = VER[w.bak] * EIND; var cap: float = 0.0; var om_g: float = w.om_w * r
 	if w.bak != 0:
-		var tm: float = NM[w.t]
+		var tm: float = w.M.nm
 		if w.stand < 2:      # koppelomvormer / automatische koppeling
 			cap = 1.9 * tm if om_g * RAD > 1150 else tm * 1.5 * clampf((rpm - 860) / 1300.0, .045 if w.stand == 0 else 0.0, 1.0)
 			if w.stand == 1 and rpm < 700: cap = 0.0
@@ -54,7 +55,7 @@ static func stap(w, h: float, vx: float, fmax: float) -> float:
 	w.om_w = (u1 + vx) / R; w.spin = absf(u1) if absf(F) > fmax * .9 else 0.0
 	if w.vastk: w.om_e = w.om_w * r
 	w.om_e = clampf(w.om_e, 0.0, 900.0); w.toeren = w.om_e * RAD
-	if w.draait and w.toeren < (430.0 if w.t < 2 else 380.0) and w.start_na <= 0.0:
+	if w.draait and w.toeren < (430.0 if w.t != 2 else 380.0) and w.start_na <= 0.0:
 		if w.stand == 2: w.draait = false; w.afslag = true; w.vastk = false
 		else: w.om_e = 700.0 / RAD; w.vastk = false
 	return F

@@ -24,6 +24,7 @@ var tekst_i := 0
 
 
 func _ready() -> void:
+	if "--wijk" in OS.get_cmdline_user_args(): get_tree().change_scene_to_file.call_deferred("res://scenes/open_wereld.tscn"); set_process(false); set_physics_process(false); set_process_input(false); set_process_unhandled_input(false); return      # testlocatie, voor de Windows-versie
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bot") or a == "--invoer": Thuis.opslaan = false
 		if a.begins_with("--nacht=") and Thuis.D.is_empty(): Thuis.nieuw(); Thuis.D.nacht = int(a.get_slice("=", 1)); Thuis.D.luiers = 3; Thuis.begin = "nacht" if Thuis.begin == "titel" else Thuis.begin

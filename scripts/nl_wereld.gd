@@ -139,18 +139,18 @@ func _lamp(v: Dictionary, p: Vector3, hoog := false, yaw := 0.0) -> void:
 	var mast = _z(v, "mast8" if hoog else "lichtmast", p, yaw, {}, 160.0); mast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;      # anders houdt de kap zijn eigen licht tegen
 	_dicht(v, p - Vector3(.08, 0, .08), p + Vector3(.08, 3, .08)); var l = SpotLight3D.new(); l.position = p + (Vector3(0, 8.0, 0) + Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.38) if hoog else Vector3(0, 4.12, 0)); l.rotation.x = -PI / 2; l.spot_angle = 78; l.spot_angle_attenuation = .7; l.spot_range = 24 if hoog else 19; l.spot_attenuation = 1.1; l.light_color = Color(1.0, .80, .55) if not hoog else Color(1, .86, .66); l.light_energy = 0.0; l.set_meta("e", 22.0 if hoog else 15.0); l.shadow_enabled = true; l.shadow_blur = 1.5; l.distance_fade_enabled = true; l.distance_fade_begin = 60; l.distance_fade_length = 20; l.distance_fade_shadow = 22; l.light_volumetric_fog_energy = 1.4; l.visible = avond > .02; l.light_energy = l.get_meta("e") * avond; v.n.add_child(l); l.add_to_group("nl_lamp")
 func _auto(v: Dictionary, p: Vector3, yaw: float, q: RandomNumberGenerator, soort_ := -1) -> void:
-	var t = soort_ if soort_ >= 0 else [0, 0, 1, 1, 0, 2][q.randi() % 6]; var n: String = ["hatch", "station", "bus"][t]; var c: Color = LAK[q.randi() % LAK.size()] if t < 2 else [Color(.66, .66, .64), Color(.62, .62, .60), Color(.20, .22, .24)][q.randi() % 3]
+	var t = soort_ if soort_ >= 0 else Auto.KANS[q.randi() % Auto.KANS.size()]; var n: String = Auto.NAAM[t]; var M: Dictionary = Auto.MAAT[t]; var c: Color = LAK[q.randi() % LAK.size()] if t != 2 else [Color(.66, .66, .64), Color(.62, .62, .60), Color(.20, .22, .24)][q.randi() % 3]
 	for l in 2:
 		var m: ArrayMesh = _automesh(n, l)
 		var i = _i(v.n, m, p, yaw, {"lak": Vector4(c.r, c.g, c.b, t)}, 26.0 if l == 0 else 210.0, 0.0 if l == 0 else 26.0)
 		if l == 0:
 			i.visibility_range_end_margin = 0
-	var L: float = [2.04, 2.26, 2.45][t]; var k = q.randi() % 8; var wp: Vector3 = v.n.position + p
+	var L: float = M.L; var k = q.randi() % 8; var wp: Vector3 = v.n.position + p
 	if genomen.has(Vector2i(roundi(wp.x * 2), roundi(wp.z * 2))):      # deze is al weggereden
 		for i in 2: v.n.get_child(v.n.get_child_count() - 1).free()
 		return
-	var n0: int = v.n.get_child_count() - 2; var b = Basis(Vector3.UP, yaw); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, .47 if t < 2 else .42, -L - .035), yaw + PI, Vector2(.52, .11), false, 40.0); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, .58 if t < 2 else .62, L + .028), yaw, Vector2(.52, .11), false, 40.0)
-	var h = Vector3(.95, 0, L + .05) if absf(sin(yaw)) < .5 else Vector3(L + .05, 0, .95); _dicht(v, p - h, p + h + Vector3(0, 1.45 if t < 2 else 1.95, 0)); var nd = []
+	var n0: int = v.n.get_child_count() - 2; var b = Basis(Vector3.UP, yaw); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, M.kv.x, M.kv.y), yaw + PI, Vector2(.52, .11), false, 40.0); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, M.ka.x, M.ka.y), yaw, Vector2(.52, .11), false, 40.0)
+	var h = Vector3(.95, 0, L + .05) if absf(sin(yaw)) < .5 else Vector3(L + .05, 0, .95); _dicht(v, p - h, p + h + Vector3(0, M.h, 0)); var nd = []
 	for i in range(n0, v.n.get_child_count()): nd.append(v.n.get_child(i))
 	autos[v.d[-1]] = {"p": wp, "yaw": yaw, "t": t, "c": c, "k": k, "nodes": nd, "v": v, "box": v.d[-1]}
 var genomen = {}; var autos = {}

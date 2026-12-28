@@ -11,9 +11,9 @@ static func lagen(ty: int, z: float) -> Vector2:
 	## hoogte van middelste en bovenste laag op deze plek in de lengte
 	var p: Array = Auto.PROF[ty]; var M: Dictionary = Auto.MAAT[ty]; var top := .62
 	for i in p.size() - 2:
-		if z >= p[i].x and z <= p[i + 1].x: top = maxf(top, lerpf(p[i].y, p[i + 1].y, (z - p[i].x) / maxf(.001, p[i + 1].x - p[i].x)))
-	if z >= M.L - .02: top = .92 if ty < 2 else 1.88
-	var gord: float = .92 if ty < 2 else 1.12; return Vector2(minf(gord, .25 + (top - .25) * .56) if top < gord + .22 else gord, top)
+		if p[i + 1].x > p[i].x and z >= p[i].x and z <= p[i + 1].x: top = maxf(top, lerpf(p[i].y, p[i + 1].y, (z - p[i].x) / maxf(.001, p[i + 1].x - p[i].x)))
+	if z >= M.L - .02: top = M.gord if not M.bus else 1.86
+	var gord: float = M.gord; return Vector2(minf(gord, .25 + (top - .25) * .56) if top < gord + .22 else gord, top)
 static func stof(ty: int) -> Dictionary:
 	if _s.has(ty): return _s[ty]
 	var M: Dictionary = Auto.MAAT[ty]; var q := PackedVector3Array(); var rl := PackedVector2Array(); var rz := PackedFloat32Array(); var m := PackedFloat32Array()
@@ -21,7 +21,7 @@ static func stof(ty: int) -> Dictionary:
 		var z: float = GZ[k] * M.L; var l := lagen(ty, z); rl.append(l); rz.append(z)
 		for y in NY:
 			for x in NX: q.append(Vector3(GX[x] * M.W, [.25, l.x, l.y][y], z))
-	var tot: float = [1050.0, 1280.0, 1750.0][ty]; var som := 0.0
+	var tot: float = M.massa; var som := 0.0
 	for k in NZ:
 		for y in NY:
 			for x in NX:
@@ -31,7 +31,7 @@ static func stof(ty: int) -> Dictionary:
 				if y == 0 and k > 2 and k < 7: g += .45
 				m.append(g); som += g
 	for i in N: m[i] = som / (tot * m[i])      # inverse massa
-	var a := PackedInt32Array(); var b := PackedInt32Array(); var f := PackedFloat32Array(); var sf: float = [1.0, 1.08, 1.35][ty]
+	var a := PackedInt32Array(); var b := PackedInt32Array(); var f := PackedFloat32Array(); var sf: float = M.sf
 	var segz := [88e3, 250e3, 430e3, 900e3, 1100e3, 900e3, 400e3, 130e3]; var wx := [.13, .27, .20, .27, .13]; var wy := [[.36, .46, .18], [.52, .26, .22]]
 	for k in NZ:
 		var cab := k >= 3 and k <= 6
@@ -66,6 +66,7 @@ func begin() -> void:
 	wereldpunten(); actief = true; t = 0; rust = 0; v0 = w.vel; klapkracht = 0; var g: float = w.gw; var p: Vector2 = w.pos
 	for i in N: V[i] = Vector3(w.vel.x - (P[i].z - p.y) * g, 0, w.vel.y + (P[i].x - p.x) * g)
 # ------------------------------------------------------------------ een deelstap van ongeveer 2 ms
+const DUW := .030; const UIT := .95
 func voorspel(h: float) -> void:
 	for i in N: O[i] = P[i]; P[i] += V[i] * h
 func balken(h: float) -> void:
@@ -81,12 +82,12 @@ func balken(h: float) -> void:
 		d *= c / (l * ww[i] + .000001); p[ia] += d * iw[ia]; p[ib] -= d * iw[ib]
 	P = p; L0 = l0; F = f
 func snelheden(h: float) -> void:
-	var ih := 1.0 / h
+	var ih := 1.0 / h; var g := Vector3(w.vel.x, 0, w.vel.y)
 	for i in N:
-		var v := (P[i] - O[i]) * ih; v.y *= .96; P[i].y += (Q[i].y - P[i].y) * (.02 if i % 15 < 5 else .0); V[i] = v
+		var v := g + ((P[i] - O[i]) * ih - g).limit_length(45.0); v.y *= .96; P[i].y += (Q[i].y - P[i].y) * (.02 if i % 15 < 5 else .0); V[i] = v
 func _duw(i: int, n: Vector2, d: float, mu: float) -> void:
 	## punt uit iets hards duwen, met wrijving langs het vlak
-	var u := P[i] - O[i]; var tx := Vector2(u.x, u.z); tx -= n * tx.dot(n); var l := tx.length(); var k := minf(1.0, mu * d / l) if l > .00001 else 0.0; P[i] += Vector3(n.x * d - tx.x * k, 0, n.y * d - tx.y * k)
+	d = minf(d, DUW); var u := P[i] - O[i]; var tx := Vector2(u.x, u.z); tx -= n * tx.dot(n); var l := tx.length(); var k := minf(1.0, mu * d / l) if l > .00001 else 0.0; P[i] += Vector3(n.x * d - tx.x * k, 0, n.y * d - tx.y * k)
 func tegen_vast(x: Dictionary) -> void:
 	## muur of blok: punten eruit; paal of hoek: het lijnstuk van de omtrek ertegenaan
 	var iw: PackedFloat32Array = S.w
@@ -138,7 +139,7 @@ static func samen(a, b, n: Vector2, la: Array, lb: Array, echt := true) -> float
 				if bj < 0: continue
 				diepst = maxf(diepst, best)
 				if not echt: continue
-				var ia := lq[bj]; var ib := lq[bj + 1]; var wp: float = p.S.w[i]; var wa: float = (1 - bu) * q.S.w[ia]; var wb: float = bu * q.S.w[ib]; var som: float = wp + (1 - bu) * wa + bu * wb; var l := best / som
+				var ia := lq[bj]; var ib := lq[bj + 1]; var wp: float = p.S.w[i]; var wa: float = (1 - bu) * q.S.w[ia]; var wb: float = bu * q.S.w[ib]; var som: float = wp + (1 - bu) * wa + bu * wb; var l := minf(best, DUW) / som
 				p._duw(i, n * ri, l * wp, .25); q._duw(ia, -n * ri, l * wa, .25); q._duw(ib, -n * ri, l * wb, .25)
 	return diepst
 # ------------------------------------------------------------------ terug naar auto: stand uit de kooi, rest is vervorming
@@ -155,9 +156,11 @@ func pas() -> void:
 	for i in N: var m := 1.0 / im[i]; M += m; pv += Vector2(V[i].x, V[i].z) * m; pc += Vector2(P[i].x, P[i].z) * m
 	pv /= M; pc /= M; var Lz := 0.0; var Iz := 0.0; var ke := 0.0
 	for i in N: var m := 1.0 / im[i]; var a := Vector2(P[i].x, P[i].z) - pc; var v := Vector2(V[i].x, V[i].z) - pv; Lz += m * a.cross(v); Iz += m * a.length_squared()
-	var gw := Lz / Iz; w.gw = gw; w.vel = pv + Vector2(-(w.pos - pc).y, (w.pos - pc).x) * gw
+	var gw := clampf(Lz / Iz, -9.0, 9.0); w.gw = gw; w.vel = pv + Vector2(-(w.pos - pc).y, (w.pos - pc).x) * gw
 	for i in N:
-		var u := Vector2(P[i].x - w.pos.x, P[i].z - w.pos.y); D[i] = Vector3(u.dot(r), P[i].y, -u.dot(f)) - Q[i]; var a := Vector2(P[i].x, P[i].z) - pc; ke += (Vector2(V[i].x, V[i].z) - pv - Vector2(-a.y, a.x) * gw).length_squared() / N
+		var u := Vector2(P[i].x - w.pos.x, P[i].z - w.pos.y); D[i] = Vector3(u.dot(r), P[i].y, -u.dot(f)) - Q[i]
+		if D[i].length() > UIT: D[i] = D[i].normalized() * UIT; var l := Q[i] + D[i]; P[i] = Vector3(w.pos.x + r.x * l.x - f.x * l.z, l.y, w.pos.y + r.y * l.x - f.y * l.z)      # verder dan dit rekt plaatstaal niet
+		var a := Vector2(P[i].x, P[i].z) - pc; ke += (Vector2(V[i].x, V[i].z) - pv - Vector2(-a.y, a.x) * gw).length_squared() / N
 	rust = sqrt(ke)
 func bij(v: Vector3) -> Vector3:
 	## verplaatsing op een willekeurige plek in de auto

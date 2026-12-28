@@ -528,7 +528,7 @@ func _aanval(_dt: float) -> void:
 		clip = {}; zet(S.VRIJ)
 
 func _contact() -> void:
-	if clip_name in ["grond", "oprapen", "werp", "schop"]: game.contact_speciaal(self, clip_name); return
+	if clip_name in ["grond", "oprapen", "werp", "schop", "stamp"]: game.contact_speciaal(self, clip_name); return
 	if clip_name in ["knie", "kort"]:
 		if partner: _tref(partner)
 		return

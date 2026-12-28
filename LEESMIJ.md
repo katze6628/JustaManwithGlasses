@@ -33,9 +33,15 @@ Er rijdt verkeer dat voorrang geeft en voor je stopt, maar niet als je er vlak v
 | H / C / Z | toeter / camera / vertraagd beeld |
 | E | uitstappen (eerst stoppen) |
 
+**Auto stelen.** In elke rijdende auto zit iemand. Staat de auto stil (ga er even voor staan), loop dan naar het portier van de bestuurder en druk op `E`. Zit de deur op slot, sla dan eerst met de linkermuisknop de ruit in. Daarna kies je zelf: wegrijden, laten gaan of toetakelen (linkermuis slaan, rechtermuis trappen, mikken door te kijken). Ophouden en 112 bellen kan altijd.
+
 Na een aanrijding kies je zelf: `E` bij het slachtoffer belt 112, of je loopt weg.
 
 **Samen spelen.** `F2`. Uitleg over hosten en port forwarding staat in ONLINE.md.
+
+## Windows
+
+De eerste Windows-versie maak je met `godot --headless --export-release Windows JustAManWithGlasses.exe`. De testlocatie start je daar met `JustAManWithGlasses.exe -- --wijk`.
 
 ## Besturing
 

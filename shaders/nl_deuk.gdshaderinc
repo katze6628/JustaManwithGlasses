@@ -31,23 +31,29 @@ float deuk(inout vec3 v,float plooi){
 float deukn(inout vec3 v,inout vec3 n,float plooi){
 	vec3 q=v; float s=deuk(v,plooi); if(s<.003) return s; vec3 a=normalize(abs(n.y)<.8?cross(n,vec3(0.,1.,0.)):cross(n,vec3(1.,0.,0.))); vec3 b=cross(n,a); vec3 va=q+a*.018,vb=q+b*.018; deuk(va,plooi); deuk(vb,plooi); vec3 m=cross(va-v,vb-v); float l=length(m); if(l>1e-7){ m/=l; n=dot(cross(a,b),n)<0.?-m:m; } return s;
 }
-// welk los te trekken deel hoort bij dit punt: 1 motorkap 2 voorbumper 3 achterbumper 4/5 voorportier L/R 6/7 achterportier L/R 8 achterklep
-int deelvan(vec3 p,vec3 n,float mo){
-	float L=mo<.5?2.04:(mo<1.5?2.26:2.45); vec3 D=mo<.5?vec3(-.78,.20,1.02):(mo<1.5?vec3(-.80,.20,1.05):vec3(-1.42,-.44,.62)); float gl=mo<1.5?.93:1.12;
-	if(p.z<-L+.40&&p.y<.60) return 2; if(p.z>L-.34&&p.y<.60) return 3;
-	if(abs(p.x)>.55&&p.y>.345&&p.z>D.x&&p.z<D.z&&abs(n.x)>.35&&p.y<(mo<1.5?1.36:1.80)){ return (p.z<D.y?4:6)+(p.x<0.?0:1); }
-	float kz=mo<1.5?-.96:-1.66; if(p.z<kz&&p.z>-L+.09&&n.y>.45&&abs(p.x)<.70-.05*p.z*-1.+.05) return 1;
-	if(p.z>L-.62&&n.z>.15&&p.y>.60&&abs(p.x)<(mo<1.5?.66:.80)) return 8;
-	return 0;
+// ---------------- maten per model: hatch, station, bus, suv, mini (zie nl_autodata.gd)
+const vec4 M1[5]={vec4(2.04,.95,.27,-1.02),vec4(2.27,.94,.27,-1.08),vec4(2.45,1.10,.30,-1.66),vec4(2.21,1.07,.36,-1.02),vec4(1.78,.97,.27,-1.02)};      // halve lengte, gordellijn, dorpel, begin voorruit
+const vec4 M2[5]={vec4(-.79,.235,1.10,1.40),vec4(-.82,.225,1.13,1.40),vec4(-1.42,-.42,.60,1.75),vec4(-.80,.225,1.14,1.54),vec4(-.78,.24,1.02,1.44)};      // deurnaden, bovenkant deur
+const vec4 M3[5]={vec4(-1.27,1.29,.315,.55),vec4(-1.37,1.40,.32,.53),vec4(-1.50,1.48,.325,.66),vec4(-1.33,1.35,.35,.62),vec4(-1.16,1.18,.29,.60)};      // assen, wielstraal, bovenkant bumper
+const vec4 M4[5]={vec4(.89,1.78,.70,.86),vec4(.905,1.87,.70,.86),vec4(.955,1.05,.80,1.02),vec4(.93,1.52,.76,.95),vec4(.82,1.38,.66,.80)};      // halve breedte, helling voorstijl, halve breedte klep, -
+int mnr(float mo){ return clamp(int(mo+.5),0,4); }
+// losse delen: 1 motorkap 2 voorbumper 3 achterbumper 4/5 voorportier L/R 6/7 achterportier L/R 8 achterklep. naad = afstand tot de naad in meters
+float rechth(vec2 p,vec2 a,vec2 b,float r){ vec2 c=(a+b)*.5,h=(b-a)*.5-r,q=abs(p-c)-h; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+int delen(vec3 p,vec3 n,float mo,out float naad){
+	int i=mnr(mo); vec4 a=M1[i],b=M2[i],c=M3[i],d=M4[i]; float ax=abs(p.x),L=a.x; naad=1.; bool bus=i==2; int id=0;
+	bool zij=abs(n.x)>.42&&ax>.40;
+	// bumpers: lopen door om de hoek tot de wielkast
+	float vb=max(p.y-c.w-.05*smoothstep(-L+.35,-L+.75,p.z),p.z-(c.x-c.z-.035)); if(p.z<0.){ naad=min(naad,abs(vb)); if(vb<0.) return 2; }
+	float ab=max(p.y-c.w-.02,(c.y+c.z+.035)-p.z); if(p.z>0.){ naad=min(naad,abs(ab)); if(ab<0.) return 3; }
+	if(zij){
+		float up=max(p.y-a.y,0.); float zv=b.x+up*d.y; float r=c.z+.075;
+		float dv=rechth(vec2(p.z,p.y),vec2(b.x,a.z),vec2(b.y,b.w+.3),.06); dv=max(dv,(zv-p.z)*.62); dv=max(dv,p.y-b.w); naad=min(naad,abs(dv)); if(dv<0.) return p.x<0.?4:5;
+		float da=rechth(vec2(p.z,p.y),vec2(b.y+.006,a.z),vec2(b.z,b.w+.3),.06); if(!bus) da=max(da,r-length(vec2(p.z-c.y,p.y-c.z))); da=max(da,p.y-b.w); da=max(da,p.z-(b.z-max(p.y-a.y-.12,0.)*.35)); naad=min(naad,abs(da)); if(da<0.) return p.x<0.?6:7;
+	}
+	if(p.z<a.w+.10&&n.y>.12){ float k=max(ax-(.735-.12*smoothstep(a.w-.1,-L,p.z)),max(p.z-(a.w+.02),-L+.055-p.z)); naad=min(naad,abs(k)); if(k<0.) return 1; }
+	if(p.z>L-.75&&!zij){ float k=max(ax-d.z,max(c.w+.045-p.y,p.y-b.w+.02)); if(bus) naad=min(naad,ax); naad=min(naad,abs(k)); if(k<0.) return 8; }
+	return id;
 }
-
-// welke ruit zit hier: 1 links 2 rechts 3 voor 4 achter (zelfde maten als de carrosserie zelf)
-int raam(vec3 p,float mo){
-	const vec2 A[8]={vec2(-.86,.965),vec2(-.16,1.385),vec2(.15,1.425),vec2(.62,1.43),vec2(1.10,1.375),vec2(1.32,1.30),vec2(1.50,1.03),vec2(1.42,.985)};
-	const vec2 B[8]={vec2(-.90,.95),vec2(-.14,1.375),vec2(.15,1.415),vec2(.90,1.42),vec2(1.55,1.375),vec2(1.80,1.31),vec2(1.92,1.02),vec2(1.80,.975)};
-	const vec2 C[8]={vec2(-1.56,1.13),vec2(-1.12,1.60),vec2(-.98,1.70),vec2(-.52,1.70),vec2(-.52,1.10),vec2(-.52,1.10),vec2(-.52,1.10),vec2(-.52,1.10)};
-	float x=abs(p.x); if(x>.45){ bool in_=false; vec2 q=p.zy; for(int i=0;i<8;i++){ int j=(i+7)%8; vec2 a=mo<.5?A[i]:(mo<1.5?B[i]:C[i]),b=mo<.5?A[j]:(mo<1.5?B[j]:C[j]); if((a.y>q.y)!=(b.y>q.y)&&q.x<(b.x-a.x)*(q.y-a.y)/(b.y-a.y)+a.x) in_=!in_; }
-		if(in_){ if(mo<1.5){ float s2=mo<.5?1.05:1.085; if(abs(p.z-.1925)<.0225||abs(p.z-s2)<.022) return 0; } return p.x<0.?1:2; } }
-	float b=mo<.5?.94:(mo<1.5?.93:1.08); vec2 f=mo<.5?vec2(-1.02,-.20):(mo<1.5?vec2(-1.06,-.18):vec2(-1.78,-.96)); vec2 r=mo<.5?vec2(1.44,1.90):(mo<1.5?vec2(1.92,2.18):vec2(2.0,2.6)); vec2 ry=mo<.5?vec2(.98,1.36):(mo<1.5?vec2(.98,1.37):vec2(1.15,1.72)); float w=(mo<.5?.84:(mo<1.5?.86:.92))-clamp(p.y-b,0.,1.)*(mo<1.5?.34:.10);
-	if(p.z>f.x&&p.z<f.y&&p.y>b+.03&&x<w-.085) return 3; if(p.z>r.x&&p.z<r.y&&p.y>ry.x&&p.y<ry.y&&x<w-.10) return 4; return 0;
-}
+int deelvan(vec3 p,vec3 n,float mo){ float q; return delen(p,n,mo,q); }
+// welke ruit: 0 lampglas 1 links 2 rechts 3 voor 4 achter (alleen op glas gebruiken)
+int raam(vec3 p,vec3 n,float mo){ int i=mnr(mo); if(p.y<M1[i].y-.03&&p.z<0.) return 0; if(abs(n.x)>.55) return p.x<0.?1:2; return p.z<0.?3:4; }

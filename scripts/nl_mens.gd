@@ -38,6 +38,13 @@ func maak(n: String, jas: Color, soort: float, broek: Color) -> void:
 	hand[1].visible = false
 	for q in [mi, ver_]: q.set_instance_shader_parameter("jas", Vector4(jas.r, jas.g, jas.b, soort)); q.set_instance_shader_parameter("broek", Vector4(broek.r, broek.g, broek.b, 1)); q.set_instance_shader_parameter("uitdr", Vector4.ZERO)
 	heup = J[0]
+func leen(j: PackedVector3Array, m: float) -> void:
+	## alleen rekenen, zonder eigen lijf: voor Jebbe achter het stuur
+	J = j; maat = m; loc.resize(17); F0.resize(17); B.resize(17); HB.resize(12)
+	for i in 17: B[i] = Basis()
+	for i in 12: HB[i] = Basis()
+	for q in [[5, 6, -1], [6, 7, -1], [8, 9, -1], [9, 10, -1], [11, 12, 1], [12, 13, 1], [14, 15, 1], [15, 16, 1]]:
+		var d: Vector3 = (J[q[1]] - J[q[0]]).normalized(); F0[q[0]] = _frame(d, d.cross(Vector3(0, 0, q[2])).normalized()).transposed()
 func _deel(m: ArrayMesh, delen: Array, bron: ArrayMesh) -> MeshInstance3D:
 	var x := MeshInstance3D.new(); x.mesh = m; skel.add_child(x)
 	if mi: x.skin = mi.skin
@@ -79,7 +86,9 @@ func klaar() -> void:
 		elif i in [13, 16] and breuk[(i - 13) / 3] != Vector3.ZERO:      # gebroken scheenbeen: eerst tot de breuk, dan verder in een andere richting
 			var bk := (i - 13) / 3; var d_: Vector3 = J[i] - J[i - 1]; loc[i] = loc[i - 1] + B[i - 1] * d_ * BREUKPLEK + Bb[bk] * d_ * (1.0 - BREUKPLEK)
 		else: loc[i] = loc[F.PARENT[i]] + B[F.PARENT[i]] * (J[i] - J[F.PARENT[i]])
+		if not skel: continue
 		var pb: Basis = B[F.PARENT[i]] if F.PARENT[i] >= 0 else Basis(); skel.set_bone_pose_rotation(i, (pb.transposed() * B[i]).get_rotation_quaternion())
+	if not skel: return
 	skel.set_bone_pose_position(0, heup)
 	for s in 2:
 		var a := 5 + s * 3; var o := s * 4; var d0 := (J[a + 1] - J[a]).normalized(); var d := (B[2].transposed() * (B[a] * d0)).normalized(); var arc := Quaternion(d0, d) if d0.dot(d) > -.999 else Quaternion.IDENTITY; var qa := B[a].get_rotation_quaternion(); var qf := B[a + 1].get_rotation_quaternion(); var qs := (B[2].get_rotation_quaternion() * arc).normalized()
@@ -141,7 +150,7 @@ static func _vlak(r: Vector3, up: Vector3) -> Basis: var x := (r - up * r.dot(up
 func _buiten(i: int, r: float) -> void:
 	## knieen, voeten en handen kunnen niet door de romp
 	var a := P[0]; var b := P[1]; var ab := b - a; var u := clampf((P[i] - a).dot(ab) / maxf(ab.length_squared(), .001), .12, 1.0); var d := P[i] - a - ab * u; var l := d.length(); r *= maat
-	if l < r and l > .001: d *= (r - l) / l; P[i] += d * .7; P[0] -= d * .3 * (1 - u); P[1] -= d * .3 * u
+	if l < r and l > .001: d *= (r - l) / l; P[i] += d * .7; Q[i] += d * .7; P[0] -= d * .3 * (1 - u); P[1] -= d * .3 * u
 func stap(raak: Callable, demp: float) -> void:
 	## een honderdtwintigste seconde. raak(i, punt, straal, snelheid) -> nieuw punt
 	for i in 15:
