@@ -1,6 +1,6 @@
 # Just a Man with Glasses
+<img width="1199" height="1312" alt="Untitled" src="https://github.com/user-attachments/assets/790ab19e-38e7-449a-a1f1-ee6491b4f631" />
 
-![Title screen](docs/title.jpg)
 
 You are not a superhero and not a master criminal. You are Jebbe, 25, and you are full.
 
