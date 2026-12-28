@@ -143,3 +143,42 @@ Crash and injury model based on: K. Campbell (1974), crush energy as speed at im
 - Sound, locations and props are generated for this game
 
 The voices of the neighbours are made with [eSpeak NG](https://github.com/espeak-ng/espeak-ng) and heavily processed.
+## 📚 Credits, bronnen en dankbetuigingen
+
+### Botsings- en letselmodel
+
+Het botsings- en letselmodel is gebaseerd op verschillende wetenschappelijke onderzoeken en publicaties:
+
+- **K. Campbell (1974):** relatie tussen energieabsorptie bij vervorming (crush energy) en de impactsnelheid, volgens de formule `b0 + b1 × crush`.
+- **Otte & Haasper:** onderzoek naar onderbeenfracturen veroorzaakt door autobumpers. [Publicatie](https://pmc.ncbi.nlm.nih.gov/articles/PMC3217507/)
+- **AAA Foundation for Traffic Safety (2011)** en **Rosén & Sander (2009):** onderzoek naar het risico op letsel bij verschillende botssnelheden.
+- **Injury Severity Score (ISS), Baker (1974):** gebruikt als basis voor de benadering van de ernst van letsel.
+
+Dit model is vereenvoudigd en aangepast voor gebruik in een videogame. Het is uitsluitend bedoeld voor simulatie en entertainment en is nadrukkelijk geen forensisch, medisch of wetenschappelijk beoordelingsinstrument.
+
+### Gebruikte assets en databronnen
+
+- **Baksteen-, beton-, metaal- en nachtluchttexturen:** afkomstig van [ambientCG](https://ambientcg.com) (CC0). Deze materialen zijn bewerkt en aangepast om bij de Nederlandse omgeving van de game te passen.
+- **Personages, kleding, haar en huid:** gegenereerd met [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0). De gebruikte texturen zijn afkomstig van ara3d-data (CC0) en vervolgens aangepast.
+- **Bewegingsdata (motion capture):** afkomstig van de [Carnegie Mellon University Motion Capture Database](http://mocap.cs.cmu.edu). De database is ontwikkeld met financiële ondersteuning van NSF-subsidie EIA-0196217. De BVH-conversie is uitgevoerd door Bruce Hahne / cgspeed.
+
+### Wetenschappelijke bronnen voor letselsimulatie
+
+De volgende publicaties zijn gebruikt als referentie voor de ontwikkeling van verschillende letsel- en fractuursimulaties:
+
+- **Letsellocaties:** Fliotsos et al. (2021), PMC8240847, en Ngai et al. (2008).
+- **Fractuurpatronen:** Cirignaco et al. (2025), *Medicina*, 61, 1443.
+- **Onderarmfracturen:** Pintar et al. (1998), Begeman et al. (1999) en Duma et al. Deze onderzoeken zijn gebruikt als referentie voor buigsterkte en de volgorde waarin botten kunnen breken.
+- **Vingerletsel:** *Journal of Hand Surgery American* (1981), met betrekking tot volaire plaatletsels, en StatPearls NBK545182 en PMC6081790 voor informatie over vingerkootjesfracturen.
+
+### Geluid en stemmen
+
+- **Schreeuwgeluiden:** gebaseerd op het onderzoek van Arnal et al. (2015) naar de ruwheid en akoestische eigenschappen van menselijke schreeuwen.
+- **Omgevingsgeluiden, locaties en props:** speciaal gegenereerd voor dit gameproject.
+- **Stemmen van buurtbewoners:** gegenereerd met [eSpeak NG](https://github.com/espeak-ng/espeak-ng) en vervolgens uitgebreid bewerkt en verwerkt voor gebruik in de game.
+
+### Licenties en gebruik
+
+De genoemde externe bronnen en assets blijven onder hun respectievelijke licenties vallen. De licentievoorwaarden van afzonderlijke bronnen en eventuele aanvullende assets zijn van toepassing.
+
+Wetenschappelijke publicaties worden vermeld als inspiratie en referentiemateriaal voor vereenvoudigde gamesimulaties. De aanwezigheid van deze bronnen betekent niet dat de game wetenschappelijk gevalideerd is.
