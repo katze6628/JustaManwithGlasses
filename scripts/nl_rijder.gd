@@ -120,6 +120,7 @@ func _gebruik() -> bool:
 	if auto: uitstappen(); return true
 	if mee: mee_uit(); return true
 	if g.roof.bezig: return true
+	if g.spel and g.spel.e(): return true
 	var ad = g.roof.aan_deur()
 	if ad: g.roof.e(ad); return true
 	var q := _dichtste()
@@ -237,10 +238,13 @@ func na(dt: float) -> void:
 		var q := _dichtste(); var ad = g.roof.aan_deur() if g.roof else null
 		if g.roof and g.roof.bezig: pass
 		elif ad: h = g.roof.hint(ad)
+		elif g.spel and g.spel.hint().begins_with("E"): h = g.spel.hint()
 		elif q.get("wat") == "auto": h = "E   instappen"
 		elif q.get("wat") == "mee": h = "E   instappen bij %s" % q.s.naam
 		elif q.get("wat") == "mens":
 			bij = q.s; paneel.visible = bij.klaar_; tekst.text = bij.rapport(); g.roof._mik(bij); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen\nlinkermuis  slaan     rechtermuis  trappen  (%s)          ophouden kan altijd" % g.roof.deelnaam() if bij.gebeld <= 0 else ("De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
+	if h == "" and g.spel and not auto and not mee and not g.jebbe.ligt(): h = g.spel.hint()
+	if g.spel and g.spel.film.bezig: h = ""
 	hint.text = h; var ge := 0.0
 	for s in U.slacht: ge = maxf(ge, s.gebeld)
 	sirene = lerpf(sirene, clampf((ge - 9.0) / 16.0, 0, 1) * .34 * float(ge > 9.0 and ge < 27.0), 1 - exp(-dt)); g.sfx.zet("sirene", sirene, dt)

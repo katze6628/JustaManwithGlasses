@@ -90,9 +90,72 @@ De speler krijgt de vrijheid om de wereld te verkennen, voertuigen te gebruiken 
 - **Voertuiginteractie:** Auto's besturen, deuren openen, ruiten inslaan en andere voertuiggerelateerde handelingen.
 - **Een levende omgeving:** NPC's, verkeer en alledaagse activiteiten die de wereld minder statisch moeten maken.
 
+### 🍽️ De Uitbuiter
+
+Restaurant De Uitbuiter staat op het bedrijventerrein. Juan werkt er, Jebbe komt er op bezoek. Klagen kost 5 euro.
+
+Speel je Juan, dan haal je een bord in de keuken en krijg je onderweg vreemde appjes van Jebbe. *"Zijn glas is halfleeg. Doe er iets aan."* Doe je het, dan zie je in een scène precies wat er gebeurt, en wat de klant er daarna van vindt. Doe je het niet, dan serveer je gewoon een gehaktbal en krijg je fooi. Dat kan ook.
+
+![De Uitbuiter](docs/de-uitbuiter.jpg)
+
+### 🦜 Eerste missie: de parkieten van Ruby
+
+Ruby woont in een stacaravan en heeft een volière. Jebbe en Juan hebben honger. Steel drie parkieten zonder dat Ruby je ziet, en gooi ze op de barbecue. Of doe je jas open en laat ze vliegen.
+
+En dan is er nog Pietje, de gele parkiet op haar schouder.
+
+![Zo, nu heb je een chocoladevogel](docs/chocoladevogel.jpg)
+
+### 🗺️ De kaart
+
+Met `M` open je de kaart, met alle plekken, je missie en de andere speler. Je kunt vanaf de kaart ook een taxi nemen.
+
+![De kaart](docs/kaart.jpg)
+
+### 👥 Samen spelen
+
+Speel met z'n tweeën: de een is Jebbe, de ander Juan. Je kunt bij elkaar in de auto stappen, elkaar van de weg rijden en elkaar via het vraagmenu (`G`) voorstellen om samen een voorbijganger onder te pissen. Dat gebeurt alleen als jullie allebei ja zeggen. Speel je alleen, dan heb je niemand nodig om toestemming te vragen.
+
+Hoe je samen speelt over internet of thuis staat in [ONLINE.md](ONLINE.md).
+
 De bedoeling is niet om een traditionele held te spelen. Je krijgt vrijheid, en de wereld reageert op de keuzes die je maakt.
 
 **Jij bepaalt hoe je dag verloopt. De gevolgen zijn voor eigen rekening.**
+
+## 🕹️ Zelf spelen
+
+**Windows**
+
+1. Download de zip bij [Releases](https://github.com/katze6628/de-man-met-de-bril/releases) en pak hem helemaal uit.
+2. Start `DeManMetDeBril.exe`. Windows kan waarschuwen dat de maker onbekend is, omdat het bestand niet ondertekend is.
+
+**Linux**
+
+1. Download [Godot 4.8](https://godotengine.org/download/linux/) (de gewone versie, niet .NET).
+2. Download dit project en zet `Godot_v4.8-stable_linux.x86_64` in de map.
+3. Start het spel met `./spelen.sh`
+
+Heeft je videokaart het zwaar? Gebruik `./spelen.sh --licht`, of op Windows `Lichte versie.bat`.
+
+Samen spelen uitproberen op één computer: `./samen_test.sh`, of op Windows `Samen testen.bat`.
+
+### Besturing
+
+| Toets | Wat het doet |
+|---|---|
+| `W` `A` `S` `D` + muis | lopen en rondkijken, of rijden |
+| `Shift` | rennen |
+| `E` | in- en uitstappen, deur opentrekken, iets pakken, 112 bellen |
+| `G` | vragen en doen: het menu bij een voorbijganger of een medespeler |
+| `1` `2` `3` | kiezen in een menu, of een opdracht van Jebbe doen of weigeren |
+| `M` | kaart en taxi |
+| muisknoppen | slaan en trappen, ruit inslaan |
+| `T` / `R` | middag, schemer, avond / motregen |
+| `F2` | samen spelen |
+| `Esc` | menu met karakter, beeld, geluid en besturing |
+| `Spatie` | scène overslaan, of handrem in de auto |
+| `H` `C` `B` `Z` | in de auto: toeter, camera, automaat of schakelen, vertraagd |
+| `-` `+` | richting aangeven |
 
 ## 🇳🇱 De wereld
 
@@ -158,7 +221,12 @@ Geen enkele garantie op een normale spelervaring, verstandige beslissingen of ee
 
 Alle gebeurtenissen en personages behoren tot een fictieve gamewereld.
 
+Niet geschikt voor kinderen: het spel is grof, met geweld, letsel, poep, pis en kots. Dat is altijd jouw keuze. Je kunt stoppen, loslaten, weigeren of 112 bellen.
+
+Zit je er zelf doorheen? Praten helpt: [113.nl](https://www.113.nl) of bel gratis 0800-0113.
+
 **De Man met de Bril – omdat sommige ideeën beter nooit uitgevoerd hadden kunnen worden.**
+
 ## 📚 Credits, bronnen en dankbetuigingen
 
 ### Botsings- en letselmodel

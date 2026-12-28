@@ -79,3 +79,7 @@ func zitten() -> void:
 	for c in a.lijf.get_children(): if c is MeshInstance3D: c.visible = false
 	foto("zit_" + k, w3(a.pos + Vector2(.75, 1.25), 1.35), w3(a.pos + Vector2(-.05, -.35), .95)); print(k, " armen ", g.roof.calc.loc[6], g.roof.calc.loc[7], g.roof.calc.loc[9], g.roof.calc.loc[10])
 	if zit_k.size(): keus.push_front("zitten")
+const Pl := preload("res://scripts/nl_plekken.gd")
+func plekken() -> void:
+	g.nat = 0.0; g._licht(0.0); ruim(); g.wereld.tik(Pl.O, true); g.jebbe.plaats(Pl.O + Vector3(12, 0, -4.4), -PI / 2); g.jebbe.visible = true; var o: Vector3 = Pl.O
+	foto("pl_voor", o + Vector3(4, 2.2, -14), o + Vector3(18, 1.2, -3)); foto("pl_zaal", o + Vector3(17.0, 1.9, -13.0), o + Vector3(22, .9, 2)); foto("pl_keuken", o + Vector3(25.4, 1.9, 5.2), o + Vector3(28, .9, -5)); foto("pl_erf", o + Vector3(-13.5, 2.6, 6.5), o + Vector3(-24, .8, -6)); foto("pl_volire", o + Vector3(-20.6, 1.6, -5.2), o + Vector3(-26, 1.0, -10.5)); foto("pl_bbq", o + Vector3(17.5, 1.9, 13.6), o + Vector3(22, .8, 8.5))

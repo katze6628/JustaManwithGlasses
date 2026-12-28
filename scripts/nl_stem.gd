@@ -10,6 +10,20 @@ const Z := {
 	"mehmet": ["Wie de paal verplaatst, verplaatst de wereld.", "Ik heb een koelkast, maar zij heeft mij niet.", "Dit is geen regen. Dit is overleg.", "De snackbar weet wat ik bedoel.", "Op een dag ben jij ook een stoeptegel."],
 	"daan": ["Bro, die boom kijkt al de hele dag naar mij.", "Mijn fiets is vegetarisch.", "Ik heb een acht voor zwijgen.", "Mijn moeder is een spreadsheet.", "Ik ben eigenlijk een podcast."],
 }
+## vaste zinnen in filmscenes: film_<wie>_<id>
+const FILM := {
+	"juan": {"smakelijk": "Eet smakelijk. Speciaaltje van de chef.", "zit": "Zo. Dat zit erin.", "persen": "Hou je vast, gehaktbal.", "pis": "Appelsap van het huis.", "sorry": "Sorry meneer. Dat was de soep.", "kip": "Smaakt naar kip.", "choco": "Zo, nu heb je een chocoladevogel.", "plas": "Even de plantjes water geven.", "nee": "Nee joh. Gewoon normaal doen.", "dienst": "Welkom bij De Uitbuiter.", "boer": "Boer. Lekker mals.", "brand": "Mooi bruin moeten ze worden."},
+	"jebbe": {"plas": "Sorry. Het moest eruit.", "kip": "Het is bijna kip.", "choco": "Zo, nu heb je een chocoladevogel.", "lach": "Ha. Ha. Ha. Vijf sterren.", "boer": "Boer. Pardon.", "brand": "Mooi bruin moeten ze worden.", "smakelijk": "Eet smakelijk."},
+	"ruby": {"kwetter": "Kwetteren jullie lekker, schatjes?", "af": "Blijf van mijn parkieten af!", "pietje": "Pietje? Karel? Ans? Waar zijn jullie?", "hee": "Hee! Mijn Pietje! Geef terug!", "choco": "Dat is geen chocola!", "hoi": "Ze zijn zo geel, hè. Als kleine citroentjes."},
+	"henk": {"kaneel": "Hmm. Apart. Zit hier kaneel in?", "bal": "Dit is geen gehaktbal.", "sap": "Lekker warm, dat sap.", "bio": "Is dit troebel, of is dit van u?", "rekening": "Mag ik de rekening?", "waarom": "Ik had de soep niet besteld.", "bestel": "Een gehaktbal met friet. En een glas appelsap.", "nat": "Wat krijgen we nou? Warm water?"},
+	"truus": {"goor": "Ik zei toch dat we thuis moesten eten!", "nat": "Het regent van onderen!"},
+	"anja": {"nat": "Hallo! Dat was een nieuwe jas!"},
+	"sanne": {"nat": "Mijn schoenen huilen!"},
+	"naomi": {"nat": "Dit staat niet in mijn agenda!"},
+	"mei": {"nat": "Zeg, ik ben geen wc!"},
+	"mehmet": {"nat": "Een mens is geen boom!"},
+	"daan": {"nat": "Bro! Serieus?"},
+}
 static var _s := {}; static var laatst := {}
 static func st(n: String): 
 	if not _s.has(n): var p := "res://assets/geluid/stem/%s.res" % n; _s[n] = load(p) if ResourceLoader.exists(p) else null

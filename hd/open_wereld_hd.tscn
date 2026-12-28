@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://hd/open_wereld_hd.gd" id="1"]
 
-[node name="OpenWereldHD" type="Node3D"]
+[node name="Wereld" type="Node3D"]
 script = ExtResource("1")

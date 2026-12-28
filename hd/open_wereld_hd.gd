@@ -1,5 +1,5 @@
 extends "res://scripts/open_wereld.gd"
-## HD-testscene: dezelfde wijk en dezelfde regels, met nieuw licht, materialen, regen en vier kwaliteitsstanden.
+## De wereld met het mooiste beeld: nieuw licht, materialen, regen en vier kwaliteitsstanden. Dit start standaard.
 ## Alles wordt tijdens het starten ingesteld. De gewone wereld (scenes/open_wereld.tscn) blijft zoals hij is.
 const STAND := ["LAAG", "MIDDEN", "HOOG", "ULTRA"]
 const KR := 18; const KL := 19      # eigen lagen: gebouwen voor de hoogtekaart, en het omzetvlak
@@ -155,7 +155,7 @@ func na_foto(p: Vector3) -> void:
 	## voor vaste beelden: alles in een keer klaarzetten
 	plaatje = true; _verwerk(true); hvuil = true; hklok = 9; pplek = Vector3(1e6, 0, 0); pfase = 0; hplek = Vector2(1e6, 0)
 func _uitleg() -> void:
-	super(); tekst.text = tekst.text.replace("TESTLOCATIE: open Nederlandse wijk", "HD-TESTSCENE: dezelfde wijk, nieuw beeld")
+	super(); pass
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and not net.paneel.visible:
 		if e.physical_keycode == KEY_F4: _meet(); return

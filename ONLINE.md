@@ -1,10 +1,10 @@
-# Samen spelen (eerste opzet)
+# Samen spelen
 
-Twee spelers in de testlocatie. Een van jullie host, de ander verbindt. Er is geen aparte server nodig.
+Twee spelers in dezelfde wijk. Een van jullie host, de ander verbindt. Er is geen aparte server nodig.
 
 ## Hosten
 
-1. Start `./openwereld.sh`, druk op `F2`, kies **Zelf hosten**. Of direct: `./openwereld.sh --host`
+1. Start `./spelen.sh`, druk op `F2`, kies **Zelf hosten**. Of direct: `./spelen.sh --host`
 2. Zit de ander op hetzelfde thuisnetwerk? Geef het adres dat in het menu staat (bijvoorbeeld 192.168.1.20). Klaar.
 3. Zit de ander ergens anders? Stuur in je router deze poort door:
    - protocol: **UDP** (niet TCP)
@@ -16,7 +16,7 @@ Gebruik je een firewall op Debian, open dan ook daar UDP 24565. Met ufw: `sudo u
 
 ## Verbinden
 
-`F2`, IP-adres invullen, **Verbinden**. Of: `./openwereld.sh --verbind=IP-adres` (andere poort: `--verbind=IP-adres:poort`)
+`F2`, IP-adres invullen, **Verbinden**. Of: `./spelen.sh --verbind=IP-adres` (andere poort: `--verbind=IP-adres:poort`)
 
 Lukt het niet, controleer dan:
 - hebben jullie allebei dezelfde versie?
@@ -27,9 +27,9 @@ Deel je IP-adres alleen met iemand die je vertrouwt, en zet het doorsturen uit a
 
 ## Wat jullie delen
 
-Wel: elkaar zien lopen en rijden, deuken en losse onderdelen, auto's die van hun plek zijn, dagdeel en regen (de host regelt die).
+Wel: elkaar zien lopen en rijden, deuken en losse onderdelen, auto's die van hun plek zijn, dagdeel en regen (de host regelt die), bij elkaar in de auto stappen, de dienst in De Uitbuiter, de missies en de scenes.
 
-Nog niet: rijdend verkeer, fietsers, buurtbewoners en slachtoffers. Die ziet ieder voor zich. Elkaar aanrijden te voet doet ook nog niets.
+Nog niet: rijdend verkeer, fietsers, buurtbewoners en slachtoffers. Die ziet ieder voor zich.
 
 ## Voor later: meer spelers
 
