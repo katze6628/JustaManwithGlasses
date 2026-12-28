@@ -21,7 +21,7 @@ func _meter() -> void:
 	var gn: int = w.naar; meter.draw_string(f, c + Vector2(-60, 88), ("D%d" % maxi(gn, 1) if gn > -1 else "R") if bakstand == 0 else ("N" if gn == 0 else ("R" if gn < 0 else str(gn))), HORIZONTAL_ALIGNMENT_CENTER, 120, 22, Color(1, .82, .45))
 	if auto.knip_e != 0 and fmod(auto.knip_t, .72) < .40: var kx: float = c.x + auto.knip_e * 62; var kp_ := PackedVector2Array([Vector2(kx + auto.knip_e * 13, c.y - 34), Vector2(kx, c.y - 45), Vector2(kx, c.y - 23)]); meter.draw_colored_polygon(kp_, Color(.25, .95, .35))
 	if bakstand == 2: meter.draw_rect(Rect2(-14, 40, 8, 130), Color(0, 0, 0, .5)); meter.draw_rect(Rect2(-14, 40 + 130 * kopp, 8, 130 * (1 - kopp)), Color(.35, .65, .9))
-func _lus(n: String) -> AudioStreamPlayer: var p := AudioStreamPlayer.new(); p.stream = load("res://assets/geluid/%s.res" % n); p.volume_db = -70; p.bus = "Buiten"; add_child(p); p.play(); return p
+func _lus(n: String) -> AudioStreamPlayer: var p := AudioStreamPlayer.new(); p.stream = load("res://assets/geluid/%s.res" % n); p.volume_db = -70; p.bus = "Voertuigen"; add_child(p); p.play(); return p
 func _label(o: Node, m: int) -> Label: var l := Label.new(); l.add_theme_font_size_override("font_size", m); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8)); o.add_child(l); return l
 func zeg(s: String, d := 5.0) -> void: midden.text = s; midden_t = d
 # ------------------------------------------------------------------ toetsen
@@ -81,6 +81,9 @@ func knop(b: int) -> bool:      # controller
 			if bakstand == 1: schakel(maxi(auto.naar - 1, -1)); return true
 			return bakstand == 2
 	return false
+func kies_bak(i: int) -> void:
+	if auto: zet_bak(i)
+	else: bakstand = i; var c := ConfigFile.new(); c.set_value("rijden", "bak", i); c.save("user://rijden.cfg")
 func zet_bak(i: int) -> void:
 	bakstand = i; auto.stand = i; var c := ConfigFile.new(); c.set_value("rijden", "bak", i); c.save("user://rijden.cfg")
 	if i == 0 and not auto.draait: starten()
@@ -187,7 +190,7 @@ func camera(dt: float) -> bool:
 		w.romp.visible = true; w.remn.visible = true; ky = lerp_angle(ky, yw if w.v > -1.0 else yw, 1 - exp(-dt * clampf(sp * .28, .15, 3.2))); var af := [5.3, 8.2][stand] as float; var b := Basis(Vector3.UP, ky) * Basis(Vector3.RIGHT, clampf(kp - .10, -1.0, .25)); var d := Vector3(w.pos.x, .95 + w.y, w.pos.y); var e := d + b.z * af + Vector3(0, .45, 0); e.y = maxf(e.y, .45); var f: float = g.wereld.straal(d + Vector3(0, .5, 0), e); e = (d + Vector3(0, .5, 0)).lerp(e, clampf(f + .03, .25, 1)); ck = e if ck.distance_to(e) > 14.0 else ck.lerp(e, 1 - exp(-dt * 13)); c.global_position = ck; c.look_at(d + Vector3(w.fwd.x, 0, w.fwd.y) * .8); c.fov = lerpf(c.fov, 62 + clampf(sp * .55, 0, 16), 1 - exp(-dt * 3))
 	schud = maxf(0, schud - dt * 1.6); var s := schud * schud * .14; c.global_position += Vector3(randf() - .5, randf() - .5, randf() - .5) * s; c.rotate_object_local(Vector3.BACK, (randf() - .5) * s * .7); g.cpos = d_(w); return true
 func d_(w) -> Vector3: return Vector3(w.pos.x, 1.45, w.pos.y)
-func muis(r: Vector2) -> void: ky -= r.x * .0026; kp = clampf(kp - r.y * .0021, -1.0, .5)
+func muis(r: Vector2) -> void: r *= g.Inst.D.get("muis", 1.0); ky -= r.x * .0026; kp = clampf(kp - r.y * .0021, -1.0, .5)
 func na(dt: float) -> void:
 	var jp: Vector3 = g.jebbe.position; midden_t -= dt; midden.modulate.a = clampf(midden_t, 0, 1); snel.visible = auto != null; duizel = maxf(0, duizel - dt * .22); wit.color.a = maxf(0, wit.color.a - dt * 1.8) if fade_doel == 0 and fade == 0 else wit.color.a
 	if auto:
@@ -196,6 +199,7 @@ func na(dt: float) -> void:
 		motor_g.pitch_scale = clampf(w.toeren / 1400.0, .3, 4.6); motor_g.volume_db = lerpf(motor_g.volume_db, linear_to_db(.10 + .24 * absf(w.gas) + .05 * w.toeren / 3000.0) if loopt else -70.0, 1 - exp(-dt * 14)); slip_g.volume_db = lerpf(slip_g.volume_db, linear_to_db(clampf(maxf((w.slip - .13) * 2.2, (w.spin - .8) * .12), .0003, .45) * (1.0 - .55 * V.nat)), 1 - exp(-dt * 14)); slip_g.pitch_scale = clampf(.8 + sp * .012, .8, 1.3)
 	else:
 		meter.visible = false; motor_g.volume_db = -70; slip_g.volume_db = lerpf(slip_g.volume_db, -70, .2)
+	_nasleep(dt)
 	# stoom uit een kapotte radiateur
 	for w in V.wagens:
 		if w.stoom and not stoom.has(w):
@@ -237,6 +241,17 @@ func _knal(w, p: Vector3, n: Vector2, dv: float, wat: String) -> void:
 func _scherven(w, l: Vector3) -> void:
 	var p: Vector3 = w.lijf.global_transform * l; g.sfx.speel("ruit", p, -4); glas.global_position = p; (glas.process_material as ParticleProcessMaterial).direction = Vector3(0, .6, 0); glas.restart()
 func _overreden(s, i: int, sn: float) -> void:
-	schud = maxf(schud, .55 if i in [0, 1, 2] else .32)
+	schud = maxf(schud, .55 if i in [0, 1, 2] else .32); schok = maxf(schok, .9)
+var schok := 0.0; var schok_zeg := 0.0; var gemeld := {}
+func _nasleep(dt: float) -> void:
+	## na een aanrijding met iemand: het straatgeluid valt weg, je hoort je eigen hart en adem. Daarna komt alles terug
+	schok = maxf(0.0, schok - dt * .085); g.sfx.zet("hart", schok * .55, dt); g.sfx.zet("adem", schok * .30, dt); g.sfx.dof_doel = lerpf(20000.0, 900.0, smoothstep(.05, .7, schok))
+	if schok_zeg > 0.0:
+		schok_zeg -= dt
+		if schok_zeg <= 0.0:
+			for s in U.slacht:
+				if gemeld.has(s) or s.af > 60.0: continue
+				gemeld[s] = 1; zeg("Achter je ligt iemand op straat." if auto and auto.vel.length() > 4.0 else ("Er beweegt niets op de weg." if s.bewust < .5 else "Je hoort iemand kermen."), 5.0); break
 func _gevallen(s, a) -> void:
+	if a == auto: schok = 1.0; schok_zeg = 1.8
 	if a == auto: schud = maxf(schud, clampf(s.auto_v * .05, .2, .8))

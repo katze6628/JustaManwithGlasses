@@ -138,6 +138,7 @@ func _klap(i: int, v: float, vlak: String, w, l: Vector3) -> void:
 			if u > 5.0: _zet("pols" + str(kant), 2, "Pols " + zijde, "gebroken, opgevangen met de hand" if vlak == "straat" else "gebroken", vlak, v)
 		2:
 			if vlak in ["voorruit", "kaprand", "motorkap", "dak"] and v > 3.5 and w:
+				if vlak == "voorruit" and v > 5.0: V.botsen.ruitbloed(w, l, clampf(.03 + v * .006, .05, .16))
 				if vlak == "voorruit": V.botsen.ster(w, l, clampf(.16 + v * .035, .2, .65)); if sfx: sfx.speel("ruit", mens.P[2], clampf(-10 + v, -8, 2))
 				else: V.botsen.deuk(w, l, Vector3(0, -.03 - v * .004, .02), .24)
 				V.botsen.verf(w)

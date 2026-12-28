@@ -107,7 +107,7 @@ func autos() -> void:
 				if keer < 2: var d: Vector2 = (b.pos - a.pos).normalized(); a.pos = b.pos - d * 7.0; a.fwd = d; a.vel = d * v * .7; a.gw = 0; V.botsen._na(a); for i in 4: a.wp[i] = V._wielpunt(a, i)
 			zeg(st.slecht == "", "auto tegen auto %d km/u, drie keer achter elkaar, %d beelden/s: %s" % [v * 3.6, roundi(1 / dt), st.slecht if st.slecht else "beide staan er nog"])
 func slacht_op(p: Vector2, naam: String) -> Variant:
-	var U = g.buurt; var w = U._maak_loper(naam, 3, ""); w.p = p; w.dir = Vector2(0, -1); w.vast = true; U.lopers.append(w); U._houding(w, .016); w.n.position = Vector3(p.x, 0, p.y); return w
+	var U = g.buurt; var w = U._maak_loper(naam, 3, "armen"); w.p = p; w.dir = Vector2(0, -1); w.vast = true; U.lopers.append(w); U._houding(w, .016); w.n.position = Vector3(p.x, 0, p.y); return w
 func mens() -> void:
 	for q in [[4.0, 0.0], [9.0, .5], [14.0, -.5], [22.0, 0.0], [32.0, .4]]:
 		ruim(); auto_op(Vector2(300, 61.65), Vector2(1, 0), q[0]); slacht_op(Vector2(309, 61.65 + q[1]), ["daan", "sanne", "mehmet"][randi() % 3]); inv = [0.0, 0.0, false]; sim(6.0); var S = g.buurt.slacht

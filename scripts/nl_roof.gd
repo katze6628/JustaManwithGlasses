@@ -95,7 +95,7 @@ func raak(soort: String) -> void:
 	if not s or not s in U.slacht or mik < 0: return
 	var p: Vector3 = s.mens.P[mik]; var j = g.jebbe
 	if Vector2(p.x - j.position.x, p.z - j.position.z).length() > 1.25: g.sfx.speel("zwiep0", p, -6); return
-	klappen += 1; var v := {"grond": 7.5, "schop": 10.5, "stamp": 9.0}[soort] as float * randf_range(.85, 1.1); var ri: Vector3 = -Basis(Vector3.UP, j.yaw).z * (1.0 if soort == "schop" else .25) + Vector3(0, .12 if soort == "schop" else -1.0, 0); var u: Dictionary = s.klop(mik, v, soort, ri.normalized()); R.schud = maxf(R.schud, .10 + v * .012); smeek_t = randf_range(.8, 2.0)
+	klappen += 1; U.geweld(Vector2(p.x, p.z)); var v := {"grond": 7.5, "schop": 10.5, "stamp": 9.0}[soort] as float * randf_range(.85, 1.1); var ri: Vector3 = -Basis(Vector3.UP, j.yaw).z * (1.0 if soort == "schop" else .25) + Vector3(0, .12 if soort == "schop" else -1.0, 0); var u: Dictionary = s.klop(mik, v, soort, ri.normalized()); R.schud = maxf(R.schud, .10 + v * .012); smeek_t = randf_range(.8, 2.0)
 	if u.get("bloed", 0) > 0: bloed.global_position = p + Vector3(0, .05, 0); (bloed.process_material as ParticleProcessMaterial).direction = Vector3(ri.x, .8, ri.z); bloed.amount_ratio = clampf(u.bloed, .1, 1); bloed.restart()
 	if u.has("tand"): _tand(p, ri)
 	if u.has("tekst"): R.zeg(u.tekst, 3.5)
@@ -129,7 +129,15 @@ func voor(dt: float) -> void:
 			if t > 2.5: _klaar()
 func _hand(i: int, p: Vector3, k: float) -> void: var j = g.jebbe; j.hand_doel[i] = p; j.hand_w = maxf(k, .001)
 func _klaar() -> void: bezig = null; var j = g.jebbe; j.hand_w = 0.0; j.hand_doel[0] = Vector3.ZERO; j.hand_doel[1] = Vector3.ZERO
+const Interieur := preload("res://scripts/nl_interieur.gd")
+func _binnenwerk(dt: float) -> void:
+	for w in V.wagens:
+		var ik: bool = w == R.auto; var nodig: bool = ik or (w.af < 11.0 and w.los or w.af < 8.0) and not w.op_afstand
+		if w.binnen and (not nodig and w.af > 15.0 or w.binnen.eigen != ik): w.binnen.queue_free(); w.binnen = null
+		if nodig and not w.binnen: w.binnen = Interieur.new(); w.binnen.maak(w, g, ik)
+		if w.binnen: w.binnen.tik(dt, ik and R.stand == 2)
 func na(dt: float) -> void:
+	_binnenwerk(dt)
 	_chauffeurs(dt); _deuren(dt); smeek_t -= dt
 	if R.auto: jebbe_zit(R.auto)
 	for w in V.wagens: if w.houd > 0: w.houd -= dt; if w.houd <= 0 and w.los and w.chauf and not w.zacht and not w.speler: w.kapot_t = maxf(w.kapot_t, 1.0)

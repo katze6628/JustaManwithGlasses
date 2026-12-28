@@ -321,6 +321,13 @@ func _materiaal(o: Dictionary, mesh: ArrayMesh, stijl: Dictionary) -> Material:
 var stuw_oud := 0.0
 func zet_gips(k: int) -> void:
 	for m in huid_m: m.set_shader_parameter("gips", Vector2(1 if k == 0 else 0, 1 if k == 1 else 0))
+var blik_v := Vector2.ZERO; var blik_d := Vector2.ZERO; var blik_t := 0.0
+func _blik(dt: float) -> void:
+	if state == S.NEER or in_gevecht: blik_d = Vector2.ZERO
+	else:
+		blik_t -= dt
+		if blik_t <= 0.0: blik_t = randf_range(.4, 2.2); blik_d = Vector2(clampf(gier * .12, -.4, .4) + randf_range(-.22, .22) * randf(), randf_range(-.15, .06))
+	blik_v = blik_v.move_toward(blik_d, dt * 9.0); var q := B[4].get_rotation_quaternion(); mi.set_instance_shader_parameter("blik", Vector4(blik_v.x, blik_v.y, 0, 0)); mi.set_instance_shader_parameter("kopq", Vector4(q.x, q.y, q.z, q.w))
 func _gezicht(dt: float) -> void:
 	## knipperen, dichte ogen, pijn. Een oog dat vaak geraakt is zwelt dicht
 	knip_t -= dt
@@ -338,7 +345,7 @@ func _gezicht(dt: float) -> void:
 	uitdr = Vector4(maxf(basis_, zw[0]), maxf(basis_, zw[1]), lerpf(uitdr.z, minf(pijn, 1.0), 1.0 - exp(-dt * 12.0)), 0)
 	if stuw > 0.0 or stuw_oud > 0.0:
 		stuw_oud = stuw; huid_m[0].set_shader_parameter("stuw", stuw)
-	mi.set_instance_shader_parameter("uitdr", uitdr)
+	mi.set_instance_shader_parameter("uitdr", uitdr); _blik(dt)
 	var vuist := in_gevecht and state != S.NEER or state == S.AANVAL or clip_name in ["grond", "knie", "breekarm"] or plank > 0 or mes
 	if garde == M.BUIKVAST and not mes and state != S.AANVAL: vuist = false
 	handen[0].visible = not vuist and mi.visible; handen[1].visible = vuist and mi.visible

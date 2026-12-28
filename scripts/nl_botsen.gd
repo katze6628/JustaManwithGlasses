@@ -307,6 +307,9 @@ func deuk(w, p: Vector3, k: Vector3, r: float) -> void:
 func ster(w, p: Vector3, r: float) -> void:
 	if w.sterren.size() < 5: w.sterren.append(Vector4(p.x, p.y, p.z, r))
 	else: w.sterren[randi() % 5] = Vector4(p.x, p.y, p.z, r)
+func ruitbloed(w, p: Vector3, r: float) -> void:
+	if w.bloed.size() < 4: w.bloed.append(Vector4(p.x, p.y, p.z, r))
+	else: w.bloed[randi() % 4] = Vector4(p.x, p.y, p.z, r)
 static func verschuif(w, p: Vector3) -> Vector3:
 	## waar zit dit punt van de auto na alle klappen
 	var u := p
@@ -326,7 +329,7 @@ func verf(w) -> void:
 		for m in w.mats + w.schaduwen: m.set_shader_parameter("rl", rl); m.set_shader_parameter("rz", rz); m.set_shader_parameter("rw", w.M.W); m.set_shader_parameter("rk", leeg); if m != lak: m.set_shader_parameter("model", float(w.t))
 	var a := PackedVector4Array(w.dp); var b := PackedVector4Array(w.dk); a.resize(12); b.resize(12)
 	for m in w.mats + w.schaduwen: m.set_shader_parameter("dp", a); m.set_shader_parameter("dk", b); m.set_shader_parameter("deuk_n", w.dp.size()); m.set_shader_parameter("klep", w.klep if not (w.weg >> 1) & 1 else 0.0); m.set_shader_parameter("weg", w.weg)
-	var s := PackedVector4Array(w.sterren); s.resize(5); w.mats[1].set_shader_parameter("ster", s); var rw_ := Vector4(w.ruit[0], w.ruit[1], w.ruit[2], 0); w.mats[0].set_shader_parameter("ruitweg", rw_); w.mats[1].set_shader_parameter("ruitweg", rw_); w.mats[3].set_shader_parameter("gloed_e", 0.0 if w.licht_kapot[0] and w.licht_kapot[1] else .8); beeld(w)
+	var s := PackedVector4Array(w.sterren); s.resize(5); w.mats[1].set_shader_parameter("ster", s); var bb := PackedVector4Array(w.bloed); bb.resize(4); w.mats[1].set_shader_parameter("bloed", bb); var rw_ := Vector4(w.ruit[0], w.ruit[1], w.ruit[2], 0); w.mats[0].set_shader_parameter("ruitweg", rw_); w.mats[1].set_shader_parameter("ruitweg", rw_); w.mats[3].set_shader_parameter("gloed_e", 0.0 if w.licht_kapot[0] and w.licht_kapot[1] else .8); beeld(w)
 func beeld(w) -> void:
 	if not w.romp: return
 	if w.mats.is_empty(): verf(w); return

@@ -20,7 +20,7 @@ static func _materiaal(o: Dictionary, mesh: ArrayMesh, n: String) -> Material:
 		"stof", "schoen":
 			m.shader = load("res://shaders/nl_broek.gdshader"); m.set_shader_parameter("schoen", 1.0 if o.mat == "schoen" else 0.0); var nn = F.tx(o.get("norm", "-"))
 			if nn: m.set_shader_parameter("reli", nn); m.set_shader_parameter("relief", 1.0)
-		"oog": m.shader = load("res://shaders/oog.gdshader"); m.set_shader_parameter("oog_y", mesh.get_meta("oog").y); m.set_shader_parameter("rood", .1)
+		"oog": m.shader = load("res://shaders/oog.gdshader"); var om_: Vector3 = mesh.get_meta("oog"); m.set_shader_parameter("oogp", Vector3(absf(om_.x), om_.y, -.0791)); m.set_shader_parameter("oog_y", mesh.get_meta("oog").y); m.set_shader_parameter("rood", .1)
 		"haar": m.shader = load("res://shaders/haar.gdshader"); var q: Array = o.kl; m.set_shader_parameter("kl", Vector3(q[0], q[1], q[2])); m.set_shader_parameter("grens", .8 if o.has("wimper") else .45); m.set_shader_parameter("kap", 1.0 if o.has("kap") else 0.0)
 	m.set_shader_parameter("kleur", t); _mat[k] = m; return m
 func maak(n: String, jas: Color, soort: float, broek: Color) -> void:
@@ -172,7 +172,23 @@ func _scharnier(s: int, rechts: Vector3, zin: float) -> void:
 	var a := P[s + 1] - P[s]; var b := P[s + 2] - P[s + 1]; var h := a.cross(b).dot(rechts) * zin
 	if h >= 0: return
 	var naar := rechts.cross(a).normalized() * -zin * minf(-h * 1.2, .015); P[s + 1] += naar; Q[s + 1] += naar; P[s + 2] -= naar * .6; Q[s + 2] -= naar * .6
-func ogen(dt: float) -> void:
+var blik := Vector2.ZERO; var blik_doel := Vector2.ZERO; var blik_t := 0.0; var knip_n := 0
+func ogen(dt: float, naar = null) -> void:
+	## knipperen en kijken. Ogen bewegen in sprongetjes, niet vloeiend, en lopen altijd voor op het hoofd. naar = punt in de ruimte van deze node, of niets
 	knip -= dt
-	if knip < .15 and dichtbij: mi.set_instance_shader_parameter("uitdr", Vector4(1, 1, 0, 0) * clampf(1.0 - absf(knip) / .08, 0, 1))
-	if knip < -.1: knip = randf_range(1.8, 6.0)
+	if not dichtbij: return
+	blik_t -= dt
+	if blik_t <= 0.0:
+		var oud := blik_doel; var d := Vector2.ZERO
+		if naar != null:
+			var h: Vector3 = loc[4] * maat; var v: Vector3 = B[4].transposed() * ((naar as Vector3) - h - B[4] * Vector3(0, .09, -.07)); d = Vector2(atan2(-v.x, -v.z), atan2(v.y, Vector2(v.x, v.z).length()))
+			if absf(d.x) > 1.3: d = Vector2.ZERO
+			d += Vector2(randf_range(-.05, .05), randf_range(-.03, .03)); blik_t = randf_range(.18, .7)      # van oog naar oog, naar de mond en terug
+		else: d = Vector2(randf_range(-.32, .32) * randf(), randf_range(-.16, .07)); blik_t = randf_range(.5, 2.6)
+		blik_doel = Vector2(clampf(d.x, -.55, .55), clampf(d.y, -.32, .26))
+		if blik_doel.distance_to(oud) > .35 and randf() < .6 and knip > .3: knip = .08      # grote blikwissel: vaak een knipper
+	blik = blik.move_toward(blik_doel, dt * 9.0); var q := B[4].get_rotation_quaternion(); mi.set_instance_shader_parameter("blik", Vector4(blik.x, blik.y, 0, 0)); mi.set_instance_shader_parameter("kopq", Vector4(q.x, q.y, q.z, q.w))
+	var dicht_ := 0.0
+	if knip < .08: dicht_ = smoothstep(.08, .0, knip) if knip > 0 else 1.0 - smoothstep(.0, -.17, knip)      # snel dicht, trager open
+	var lid := clampf(-blik.y * .55, 0.0, .22); mi.set_instance_shader_parameter("uitdr", Vector4(maxf(dicht_, lid), maxf(dicht_, lid), 0, 0))
+	if knip < -.18: knip_n += 1; knip = .16 if randf() < .12 else randf_range(1.6, 6.5)

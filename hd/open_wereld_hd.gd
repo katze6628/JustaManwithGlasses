@@ -19,6 +19,7 @@ func _ready() -> void:
 	_stoffen(); super(); _hoogtekaart(); _spiegels(); _regen_hd(); wereld.child_entered_tree.connect(_vak_erbij)
 	for n in wereld.get_children(): _vak_erbij(n)
 	lucht.shader = load("res://hd/shaders/hd_lucht.gdshader"); _basis(); _kwaliteit(); _licht(1.0)
+	if tour == "" and not OS.has_environment("KWAL"): Inst.beeld(self)
 	# lens: heel lichte vignet en filmkorrel, zoals een echte camera
 	var vl := CanvasLayer.new(); vl.layer = -1; add_child(vl); var vr := ColorRect.new(); vr.set_anchors_preset(Control.PRESET_FULL_RECT); vr.mouse_filter = Control.MOUSE_FILTER_IGNORE; var vm := ShaderMaterial.new(); vm.shader = Shader.new(); vm.shader.code = "shader_type canvas_item; float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } void fragment(){ vec2 q=UV-.5; float v=smoothstep(.25,.95,dot(q,q)*2.); float g=h(floor(FRAGCOORD.xy)+fract(TIME)*91.)-.5; COLOR=vec4(vec3(g>0.?.7*(1.-v):0.),v*.22+abs(g)*.018); }"; vr.material = vm; vl.add_child(vr)
 	for a in OS.get_cmdline_user_args(): if a == "--meting": _meet()
@@ -124,10 +125,11 @@ func _basis() -> void:
 	env.tonemap_agx_contrast = 1.32; env.adjustment_contrast = 1.0; env.fog_aerial_perspective = .85; env.fog_height = 3.0; env.fog_height_density = .012; env.fog_sky_affect = .12; env.glow_intensity = .5; env.glow_hdr_threshold = 1.15; env.glow_bloom = .02; env.ssr_fade_in = .12; env.ssr_fade_out = 1.5; env.ssr_depth_tolerance = .35
 	var g := Gradient.new(); g.offsets = PackedFloat32Array([0, .22, .55, .85, 1]); g.colors = PackedColorArray([Color(.004, .008, .014), Color(.207, .220, .230), Color(.552, .550, .542), Color(.862, .850, .832), Color(1, .992, .978)]); var t := GradientTexture1D.new(); t.gradient = g; t.width = 256; env.adjustment_color_correction = t      # schaduw iets koeler, licht iets warmer
 	zon.directional_shadow_max_distance = 85; zon.shadow_blur = 1.6; zon.light_angular_distance = 2.5; zon.shadow_normal_bias = 1.2; RenderingServer.screen_space_roughness_limiter_set_active(true, .25, .18)
+const STANDEN := [{"zicht": true, "probe": false, "ssao": false, "ssr": false, "ssil": false, "sdfgi": false, "mist3d": false, "msaa": 0, "smaa": true, "aniso": 2, "schaduw": 0, "occ": true, "ver": .8, "gras": 20.0, "regen": 2000, "schaal": .77}, {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": false, "sdfgi": false, "mist3d": false, "msaa": 1, "smaa": true, "aniso": 4, "schaduw": 1, "occ": true, "ver": 1.0, "gras": 30.0, "regen": 4200, "schaal": 1.0}, {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": true, "sdfgi": false, "mist3d": true, "msaa": 2, "smaa": true, "aniso": 4, "schaduw": 2, "occ": true, "ver": 1.6, "gras": 45.0, "regen": 7000, "schaal": 1.0}, {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": true, "sdfgi": true, "mist3d": true, "msaa": 2, "smaa": true, "aniso": 4, "schaduw": 3, "occ": true, "ver": 2.4, "gras": 60.0, "regen": 9000, "schaal": 1.0}]
 func _kwaliteit() -> void:
 	if not hk: return
 	kwal = clampi(kwal, 0, 3); var k := kwal
-	o = [{"zicht": true, "probe": false, "ssao": false, "ssr": false, "ssil": false, "sdfgi": false, "mist3d": false, "msaa": 0, "smaa": true, "aniso": 2, "schaduw": 0, "occ": true, "ver": .8, "gras": 20.0, "regen": 2000, "schaal": .77}, {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": false, "sdfgi": false, "mist3d": false, "msaa": 1, "smaa": true, "aniso": 4, "schaduw": 1, "occ": true, "ver": 1.0, "gras": 30.0, "regen": 4200, "schaal": 1.0}, {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": true, "sdfgi": false, "mist3d": true, "msaa": 2, "smaa": true, "aniso": 4, "schaduw": 2, "occ": true, "ver": 1.6, "gras": 45.0, "regen": 7000, "schaal": 1.0}, {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": true, "sdfgi": true, "mist3d": true, "msaa": 2, "smaa": true, "aniso": 4, "schaduw": 3, "occ": true, "ver": 2.4, "gras": 60.0, "regen": 9000, "schaal": 1.0}][k]; toepassen()
+	o = STANDEN[k].duplicate(); toepassen()
 func toepassen() -> void:
 	## alle keuzes uit o doorvoeren; geldt alleen voor dit venster
 	var v := get_viewport(); var s: int = o.schaduw; v.msaa_3d = o.msaa; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if o.smaa else Viewport.SCREEN_SPACE_AA_DISABLED; v.anisotropic_filtering_level = o.aniso; v.use_occlusion_culling = o.occ; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if o.schaal < 1 else Viewport.SCALING_3D_MODE_BILINEAR; v.scaling_3d_scale = o.schaal; v.fsr_sharpness = 1.0; v.mesh_lod_threshold = [2.0, 1.2, 1.0, .5][s]; v.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][s]
@@ -153,10 +155,9 @@ func na_foto(p: Vector3) -> void:
 	## voor vaste beelden: alles in een keer klaarzetten
 	plaatje = true; _verwerk(true); hvuil = true; hklok = 9; pplek = Vector3(1e6, 0, 0); pfase = 0; hplek = Vector2(1e6, 0)
 func _uitleg() -> void:
-	super(); tekst.text = tekst.text.replace("TESTLOCATIE: open Nederlandse wijk", "HD-TESTSCENE: dezelfde wijk, nieuw beeld").replace("F1  kwaliteit ", "F1  laag / midden / hoog / ultra     F4  meting (ongeveer 2 minuten) ")
+	super(); tekst.text = tekst.text.replace("TESTLOCATIE: open Nederlandse wijk", "HD-TESTSCENE: dezelfde wijk, nieuw beeld")
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and not net.paneel.visible:
-		if e.physical_keycode == KEY_F1: kwal = (kwal + 1) % 4; _kwaliteit(); tekst.text = "Kwaliteit: " + STAND[kwal]; tekst_t = 2.5; return
 		if e.physical_keycode == KEY_F4: _meet(); return
 	super(e)
 func _meet() -> void:

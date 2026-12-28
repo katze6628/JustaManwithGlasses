@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.7-test
+- Fixed: damaged cars could turn invisible on some graphics cards, also after breaking a window. They are now drawn in a way that does not depend on exact depth equality, and the game checks at start-up which method works (`schadetest.txt`)
+- Fixed: bodies and bicycles became non-solid once they lay still. Wheels now climb over them, with injuries, bent frames and tyre marks
+- Fixed: cars could pass through poles and trees at speed. Signs and lamp posts shear off and fall in the direction of the impact. Trees stay up
+- Fixed: a victim could shoot metres across the ground when hit again
+- Fixed: opening a car door could push Jebbe through a block of houses into another street
+- Fixed: a flat sheet covered the whole cabin of every car. Interiors are visible now, with working gauges, a centre screen, gear lever, pedals, door panels and a real rear-view mirror
+- Automatic gearbox shifts at full throttle without lifting, for every wheel size, and no longer bogs down when pulling away
+- Turn signals with `-` and `+` (or D-pad), self-cancelling, with clicking relay and dashboard arrows
+- New menu (`Esc`): graphics with Apply, Cancel and Defaults, and separate volumes with mute. Settings are saved
+- Jebbe turns, starts and stops with weight, and running is a real run instead of a fast walk
+- Bystanders move their eyes, blink, look at cars and people, step back from violence, react to accidents and sometimes jump aside
+- After hitting someone the street goes quiet and you hear your own heart. Blood on the windscreen, no slow motion, no score
+
 ## 0.8.6-test
 - The open world starts dry. `R` turns the drizzle on and off
 - No more birdsong
