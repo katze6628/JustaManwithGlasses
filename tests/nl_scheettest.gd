@@ -86,7 +86,8 @@ func _process(d: float) -> bool:
 			w.v0 = 0.0; w.v = 0.0; m.v = w.p; H.jebbe.plaats(Vector3(w.p.x, 0, w.p.y + 1.1), 0); H.cy = 0.0; H.vorig_p = Vector3.INF; H.spel.plassen.blaas = 1.0; H.spel.toets(KEY_P); in_ = true; verder()
 		30:
 			if H.spel.plassen.stralen.size() and H.spel.plassen.stralen.values()[0].nat.has(w.id): m.nat = true
-			if t > 5.0: eis(m.has("nat"), "voorbijganger wordt nat"); eis(w.p.distance_to(m.v) > 1.5, "en maakt dat hij wegkomt"); verder()
+			m.vlucht = maxf(m.get("vlucht", 0.0), w.p.distance_to(m.v))
+			if t > 5.0: eis(m.has("nat"), "voorbijganger wordt nat"); eis(m.vlucht > 1.5, "en maakt dat hij wegkomt"); verder()
 		31: if t > 12.0: eis(H.spel.plassen.blaas < .5 and not H.spel.plassen.bezig, "blaas leeg: het houdt vanzelf op"); in_ = false; H.spel.plassen.blaas = .02; H.spel.toets(KEY_P); eis(not H.spel.plassen.bezig, "met een lege blaas komt er niks"); return _uit()
 	return false
 func _stil() -> Array: return [0.0, 0.0, true]

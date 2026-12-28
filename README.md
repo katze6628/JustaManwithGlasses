@@ -106,6 +106,22 @@ En dan is er nog Pietje, de gele parkiet op haar schouder.
 
 ![Zo, nu heb je een chocoladevogel](docs/chocoladevogel.jpg)
 
+### 🥩 Slagerij Het Lieve Mensje
+
+Een parodie op de vleesindustrie, maar dan omgedraaid. De koe, het varken, het schaap en de eend zijn de klant. De mens ligt in de toonbank.
+
+*"Al onze mensen hebben een naam gehad."*
+
+Pak het bedrijfsbusje, haal iemand van straat en breng hem naar de scharrelruimte. Daarna kies je: slachten of loslaten. Loslaten kan tot het laatste moment. Een oor, een oog, een half hoofd of een been verkoop je aan de balie, en van het geld breid je uit:
+
+- een gehaktmolen
+- een grotere bedrijfsauto voor vier mensen
+- de Mensomaat 3000, een automatische slachtmachine
+- De Vleesmarkt, een geheime website waar dieren heel bijzondere wensen hebben
+- heilig slachten, voor de Kerk van het Heilige Pizzapiraatje
+
+![Slagerij Het Lieve Mensje](docs/slagerij.jpg)
+
 ### 💨 Scheten en plassen
 
 Met `X` laat je een scheet. Hoe langer je perst, hoe verder de buurt vlucht. Wie er te dichtbij staat, gaat over zijn nek. In de auto zitten jullie allebei in de walm. En ja, je kunt te lang persen.

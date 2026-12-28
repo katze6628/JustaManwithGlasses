@@ -12,17 +12,21 @@ const Z := {
 }
 ## vaste zinnen in filmscenes: film_<wie>_<id>
 const FILM := {
-	"juan": {"scheet": "Zo. Van het huis.", "ruik": "Jezus Jebbe. Ben je dood van binnen?", "oeps": "O. Dat was geen scheet.", "smakelijk": "Eet smakelijk. Speciaaltje van de chef.", "zit": "Zo. Dat zit erin.", "persen": "Hou je vast, gehaktbal.", "pis": "Appelsap van het huis.", "sorry": "Sorry meneer. Dat was de soep.", "kip": "Smaakt naar kip.", "choco": "Zo, nu heb je een chocoladevogel.", "plas": "Even de plantjes water geven.", "nee": "Nee joh. Gewoon normaal doen.", "dienst": "Welkom bij De Uitbuiter.", "boer": "Boer. Lekker mals.", "brand": "Mooi bruin moeten ze worden."},
-	"jebbe": {"scheet": "Pardon. Dat was de stoel.", "ruik": "Juan! Doe een raam open!", "oeps": "O nee. Er kwam iets mee.", "plas": "Sorry. Het moest eruit.", "kip": "Het is bijna kip.", "choco": "Zo, nu heb je een chocoladevogel.", "lach": "Ha. Ha. Ha. Vijf sterren.", "boer": "Boer. Pardon.", "brand": "Mooi bruin moeten ze worden.", "smakelijk": "Eet smakelijk."},
+	"schaap": {"a": "Is dit met keurmerk?", "b": "Ik neem wat de rest neemt.", "c": "Mag ik eerst even ruiken?"},
+	"eend": {"a": "Een oog. Om even naar te kijken.", "b": "Heeft u ook iets voor op brood?", "c": "Kwak. Pardon."},
+	"varken": {"a": "Doe mij maar een oortje voor onderweg.", "b": "Er zit toch geen ham in?", "c": "Mijn dochter is vegetariër. Zij krijgt alleen een teen."},
+	"koe": {"a": "Een halve kilo mens, graag.", "b": "Is hij wel buiten geweest?", "c": "Vroeger at ik gras. Vroeger was ik dom."},
+	"juan": {"slacht": "Het is niks persoonlijks. Het is de markt.", "heilig": "In naam van het Heilige Pizzapiraatje.", "klant": "Mag het een onsje meer zijn?", "scheet": "Zo. Van het huis.", "ruik": "Jezus Jebbe. Ben je dood van binnen?", "oeps": "O. Dat was geen scheet.", "smakelijk": "Eet smakelijk. Speciaaltje van de chef.", "zit": "Zo. Dat zit erin.", "persen": "Hou je vast, gehaktbal.", "pis": "Appelsap van het huis.", "sorry": "Sorry meneer. Dat was de soep.", "kip": "Smaakt naar kip.", "choco": "Zo, nu heb je een chocoladevogel.", "plas": "Even de plantjes water geven.", "nee": "Nee joh. Gewoon normaal doen.", "dienst": "Welkom bij De Uitbuiter.", "boer": "Boer. Lekker mals.", "brand": "Mooi bruin moeten ze worden."},
+	"jebbe": {"slacht": "Het is niks persoonlijks. Het is de markt.", "heilig": "In naam van het Heilige Pizzapiraatje.", "klant": "Mag het een onsje meer zijn?", "scheet": "Pardon. Dat was de stoel.", "ruik": "Juan! Doe een raam open!", "oeps": "O nee. Er kwam iets mee.", "plas": "Sorry. Het moest eruit.", "kip": "Het is bijna kip.", "choco": "Zo, nu heb je een chocoladevogel.", "lach": "Ha. Ha. Ha. Vijf sterren.", "boer": "Boer. Pardon.", "brand": "Mooi bruin moeten ze worden.", "smakelijk": "Eet smakelijk."},
 	"ruby": {"stink": "Getver! Zijn dat mijn parkieten?", "kwetter": "Kwetteren jullie lekker, schatjes?", "af": "Blijf van mijn parkieten af!", "pietje": "Pietje? Karel? Ans? Waar zijn jullie?", "hee": "Hee! Mijn Pietje! Geef terug!", "choco": "Dat is geen chocola!", "hoi": "Ze zijn zo geel, hè. Als kleine citroentjes."},
-	"henk": {"stink": "Is er iemand overleden?", "kaneel": "Hmm. Apart. Zit hier kaneel in?", "bal": "Dit is geen gehaktbal.", "sap": "Lekker warm, dat sap.", "bio": "Is dit troebel, of is dit van u?", "rekening": "Mag ik de rekening?", "waarom": "Ik had de soep niet besteld.", "bestel": "Een gehaktbal met friet. En een glas appelsap.", "nat": "Wat krijgen we nou? Warm water?"},
-	"truus": {"stink": "Dat ruikt naar mijn eerste man!", "goor": "Ik zei toch dat we thuis moesten eten!", "nat": "Het regent van onderen!"},
-	"anja": {"stink": "Wie heeft hier een ei begraven?", "nat": "Hallo! Dat was een nieuwe jas!"},
-	"sanne": {"stink": "Mijn neus wil naar huis!", "nat": "Mijn schoenen huilen!"},
-	"naomi": {"stink": "Ik proef het. Ik proef het!", "nat": "Dit staat niet in mijn agenda!"},
-	"mei": {"stink": "Dat was een zesde versnelling.", "nat": "Zeg, ik ben geen wc!"},
-	"mehmet": {"stink": "De wind heeft gesproken.", "nat": "Een mens is geen boom!"},
-	"daan": {"stink": "Bro. Dat is een misdrijf.", "nat": "Bro! Serieus?"},
+	"henk": {"vang": "Is dit de bus?", "stink": "Is er iemand overleden?", "kaneel": "Hmm. Apart. Zit hier kaneel in?", "bal": "Dit is geen gehaktbal.", "sap": "Lekker warm, dat sap.", "bio": "Is dit troebel, of is dit van u?", "rekening": "Mag ik de rekening?", "waarom": "Ik had de soep niet besteld.", "bestel": "Een gehaktbal met friet. En een glas appelsap.", "nat": "Wat krijgen we nou? Warm water?"},
+	"truus": {"vang": "Blijf van mijn tas af!", "stink": "Dat ruikt naar mijn eerste man!", "goor": "Ik zei toch dat we thuis moesten eten!", "nat": "Het regent van onderen!"},
+	"anja": {"vang": "Ik bel de consumentenbond!", "stink": "Wie heeft hier een ei begraven?", "nat": "Hallo! Dat was een nieuwe jas!"},
+	"sanne": {"vang": "Ik ben vegan! Ik smaak nergens naar!", "stink": "Mijn neus wil naar huis!", "nat": "Mijn schoenen huilen!"},
+	"naomi": {"vang": "Dit stond ook al niet in mijn agenda!", "stink": "Ik proef het. Ik proef het!", "nat": "Dit staat niet in mijn agenda!"},
+	"mei": {"vang": "Zet me terug! Ik was aan het wandelen!", "stink": "Dat was een zesde versnelling.", "nat": "Zeg, ik ben geen wc!"},
+	"mehmet": {"vang": "De mens is geen koopwaar!", "stink": "De wind heeft gesproken.", "nat": "Een mens is geen boom!"},
+	"daan": {"vang": "Bro, ik heb zo een tandarts!", "stink": "Bro. Dat is een misdrijf.", "nat": "Bro! Serieus?"},
 }
 static var _s := {}; static var laatst := {}
 static func st(n: String): 

@@ -1,5 +1,14 @@
 # Wat is er nieuw
 
+## 0.12.0-test
+- Slagerij Het Lieve Mensje, ten noorden van De Uitbuiter. Een parodie op de vleesindustrie: dieren zijn de klant, mensen het product
+- Bedrijfsbusje pakken, iemand van straat halen, uitladen, slachten en verkopen. Loslaten kan altijd
+- Grove slachtscène met stroomstoot, haak en hakblok. Overslaan kan met spatie
+- Koeien, varkens, schapen en eenden aan de balie, met eigen stemmen en eigen eisen
+- Vijf uitbreidingen: gehaktmolen, grotere bus, slachtmachine, De Vleesmarkt en heilig slachten voor het Pizzapiraatje
+- De Vleesmarkt heeft acht vreemde bestellingen, zoals slachten in een disco of met een feesthoedje op
+- Samen spelen: een gezamenlijke kas, voorraad en scène. Je zaak wordt bewaard
+
 ## 0.11.0-test
 - Scheten met `X`: van een kleintje tot een ramp. De buurt loopt weg, roept iets of moet kokhalzen. De klant in De Uitbuiter moet ervan kotsen en Ruby is er even door afgeleid
 - Te lang persen kan verkeerd aflopen, en dat zie je aan je broek

@@ -1,8 +1,8 @@
 extends Control
 ## Kaart. Klein in de hoek, groot met M. Tekent uit dezelfde regels als de wereld zelf, dus hij klopt altijd. Ook de pijl naar je doel zit hier.
-const Wereld := preload("res://scripts/nl_wereld.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
+const Wereld := preload("res://scripts/nl_wereld.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Sl := preload("res://scripts/nl_slagerij.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
 const KL := {"70": Color(.23, .25, .24), "30": Color(.25, .24, .23), "nieuw": Color(.22, .25, .27), "hoofd": Color(.24, .26, .22), "laan": Color(.17, .24, .15), "polder": Color(.13, .21, .11), "bedrijf": Color(.25, .25, .29)}
-const PLEK := [["De Uitbuiter", "restaurant", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter De Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)]]
+const PLEK := [["De Uitbuiter", "restaurant", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter De Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij", Sl.O + Vector3(13.6, 0, 4.4), "S", Color(.55, .05, .20)]]
 var g; var groot := false; var zoom := 2.6; var mid := Vector2.ZERO; var ft: Font; var vet: Font; var sleep := false
 func start(m) -> void: g = m; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; ft = O_.letter(); vet = O_.letter(true)
 func ik() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
@@ -35,6 +35,7 @@ func _tegels(r: Rect2, c: Vector2, z: float) -> void:
 				"hoofd": B.call(x - 39, y - 25, x - 27, y + 32.4, Color(.36, .46, .36)); B.call(x + 15.1, y - 36.5, x + 26.2, y - 5.3, hs); B.call(x + 15.1, y + 3.5, x + 26.2, y + 34.7, hs)
 				"bedrijf":
 					for i in 3:
+						if cx == Sl.VAK.x and cz == Sl.VAK.y and i == 1: B.call(x + 16, y - 14, x + 30, y + 6, Color(.50, .06, .18)); B.call(x - 30, y - 14, x - 16, y + 10, hs); continue
 						if cx == Pl.VAK.x and cz == Pl.VAK.y and i == 1: B.call(x + 16, y - 14, x + 30, y + 6, Color(.62, .20, .15)); B.call(x - 30, y - 14, x - 16, y + 10, Color(.20, .32, .12)); B.call(x - 28.5, y - 12.5, x - 22, y - 7.5, Color(.75, .60, .15)); continue
 						for t in [-1, 1]: B.call(x + (16.0 if t > 0 else -30.0), y - 44 + i * 30, x + (30.0 if t > 0 else -16.0), y - 20 + i * 30, hs)
 				"laan": pass

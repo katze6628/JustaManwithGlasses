@@ -96,11 +96,13 @@ func spuit(k: String, van: Vector3, naar: Vector3, d: float) -> void:
 			"brok": br[k] = V.brokken(Color(.44, .17, .035), 26)
 			"brok2": br[k] = V.brokken(Color(.15, .22, .05), 16)
 			"dun": br[k] = V.bron(Color(.17, .085, .03), .0045, 140, 9.0)
+			"bloed": br[k] = V.bron(BLOED, .0045, 150, 8.0)
 			"vet": br[k] = V.bron(Color(.75, .50, .12, .8), .004, 24, 6.0)
 		match k:
 			"plas", "plas2": bs[k] = V.buisstraal(Vies.PIS, Vies.PIS, .0046, .8, .16, .25, 34.0, .06)
 			"kots": bs[k] = V.buisstraal(Vies.KOTS, Vies.KOTS.darkened(.45), .017, 2.7, .34, .42, 26.0, .28)
 			"kots2": bs[k] = V.buisstraal(Vies.KOTS, Vies.KOTS.darkened(.45), .015, 2.3, .34, .42, 26.0, .28)
+			"bloed": bs[k] = V.buisstraal(BLOED, BLOED.darkened(.5), .008, 1.5, .24, .30, 30.0, .08)
 			"dun": bs[k] = V.buisstraal(Color(.17, .085, .03), Color(.09, .04, .015), .010, 1.6, .32, .35, 32.0, .2)
 	Vies.straal(br[k], van, naar, d)
 	if bs.has(k): Vies.stuur(bs[k], van, naar, d)
@@ -108,7 +110,7 @@ func klodder(n: int, k := Vies.KOTS) -> void: for q in n: lenzen.append([randf()
 func _lens() -> void:
 	var r := lens.size
 	for l in lenzen:
-		var R: float = l[2] * r.y * 2.6; var k: Color = Color.WHITE.lerp(Color(.5, .5, .5), float(l[3])); lens.draw_set_transform(Vector2(l[0] * r.x, l[1] * r.y), sin(l[4]) * .35, Vector2.ONE); lens.draw_texture_rect(Vies._smeer(0, int(l[7]) % 4)[0], Rect2(-R * .5, -R * .42, R, R * 1.15), false, k)
+		var R: float = l[2] * r.y * 2.6; var k: Color = Color.WHITE.lerp(Color(.5, .5, .5), float(l[3])); lens.draw_set_transform(Vector2(l[0] * r.x, l[1] * r.y), sin(l[4]) * .35, Vector2.ONE); lens.draw_texture_rect(Vies._smeer(2 if l[6].r > l[6].g * 6.0 else 0, int(l[7]) % 4)[0], Rect2(-R * .5, -R * .42, R, R * 1.15), false, k)
 	lens.draw_set_transform(Vector2.ZERO)
 # ------------------------------------------------------------------ De Uitbuiter
 func _opdracht(o: String, zin: String) -> void:
@@ -339,3 +341,85 @@ func _choco(d: Dictionary) -> void:
 	shot(duur("ruby_choco", 3.4), R + Vector3(-1.3, 1.6, 1.8), R + Vector3(-1.5, 1.8, 2.1), R + Vector3(.5, 1.4, 0), R + Vector3(.6, 1.9, 0), 46, func(): zeg(ru, "ruby_choco"); ru.schrik = 1.0; ru.knik = 0.0; m.vp = hand(a); stemgeluid("vogel_krijs", v, 4), func(x: float, dt: float):
 		v.vliegt = 1.0; v.tik(dt); m.vp += Vector3(-.35 + sin(x * 3) * .8, .75, cos(x * 2.4) * .5) * dt; v.global_position = m.vp; v.rotation = Vector3(0, x * 2.0, 0); spuit("dun", v.global_position, R + Vector3(.05, 1.6, 0), .35); _sp(randf() < .3, R + Vector3(0, 1.62, 0), Vies.STRONT, 9, 1.4, .005)
 	, func(): ru.schrik = 0.0; ru.knik = 0.0; ru.kijk = 0.0)
+
+# ------------------------------------------------------------------ Slagerij Het Lieve Mensje
+const BLOED := Color(.19, .004, .004); const Sl := preload("res://scripts/nl_slagerij.gd"); const Slager := preload("res://scripts/nl_slager.gd")
+func _mes(l: float, h: float) -> Node3D:
+	var n := Node3D.new(); V.add_child(n); los.append(n); Vies.ding(n, Vies.blok(Vector3(.008, h, l)), Vector3(0, 0, -l * .5 - .05), Vies.stof(Color(.55, .55, .57), .12)); Vies.ding(n, Vies.blok(Vector3(.022, .030, .13)), Vector3(0, h * .25, .02), Vies.stof(Color(.10, .05, .03), .5)); return n
+func _vastpak(n: Node3D, a: Fighter, helling: float) -> void: n.global_position = hand(a); n.global_basis = a.global_basis * Basis(Vector3.RIGHT, helling)
+func _hoed(o: Node3D, p: Vector3) -> void: Vies.ding(o, Vies.buis(.002, .075, .20, 20), p, Vies.stof(Color(.85, .12, .35), .5)); Vies.ding(o, Vies.bol(.022), p + Vector3(0, .11, 0), Vies.stof(Color(.95, .80, .15), .7)); for i in 3: Vies.ding(o, Vies.buis(.026 + i * .020, .034 + i * .020, .012, 20), p + Vector3(0, .055 - i * .052, 0), Vies.stof(Color(.95, .80, .15), .6))
+func _bloeden(van: Vector3, naar: Vector3, d: float, st: String, n := 6) -> void:
+	## bloed, of op verzoek confetti
+	if st == "confetti":
+		if randf() < .35: V.veren(van, Color.from_hsv(randf(), .85, .95), 9)
+	else: spuit("bloed", van, naar, d); _sp(randf() < .25, naar, BLOED, n, 1.1, .004)
+func _slacht(d: Dictionary) -> void:
+	var st := str(d.get("stijl", "")); var heilig: bool = str(d.get("wijze", "")) == "heilig"; var K := Sl.STROOM; var H := Sl.HAAK; var B := Sl.BLOK; var wie: Array = d.kar; var kar: String = wie[0]; m.n = 0
+	var f = Vies.Figurant.new(); V.add_child(f); los.append(f); f.start(d.wie, d.kl[0], float(d.kl[1]), d.kl[2]); f.tafel = false; f.global_position = K; f.rotation.y = 0.0; m.f = f; var nek := func() -> Vector3: return f.global_transform * ((f.mens.loc[4] + f.mens.B[4] * Vector3(0, -.03, -.055)) * f.mens.maat)
+	var J := acteur(kar, K + Vector3(.10, 0, -1.02), K); if wie.size() > 1: acteur(wie[1], K + Vector3(1.6, 0, -1.6), K)
+	if st == "hoed": var at := BoneAttachment3D.new(); at.bone_name = "head"; f.mens.skel.add_child(at); los.append(at); _hoed(at, Vector3(0, .30, .02))
+	var li: Array = []
+	if st == "disco":
+		for i in 3: var l := OmniLight3D.new(); l.omni_range = 7.0; l.light_energy = 3.0; V.add_child(l); l.global_position = K + Vector3(-1 + i, 2.7, -1.5 - i); los.append(l); li.append(l)
+	var sfeer := func() -> void: for i in li.size(): li[i].light_color = Color.from_hsv(fmod(tt * .9 + i * .33, 1.0), .9, 1.0); li[i].light_energy = 4.0 if fmod(tt * 2.0 + i * .3, 1.0) < .5 else .6
+	var bek := K + Vector3(0, 1.52, -.02); var pl_: Array = []
+	# 1. oog in oog
+	shot(maxf(3.4, duur(kar + ("_heilig" if heilig else "_slacht"))), K + Vector3(1.55, 1.75, -2.1), K + Vector3(1.10, 1.62, -1.55), K + Vector3(0, 1.35, -.2), K + Vector3(0, 1.42, -.1), 42, func(): zeg(J, kar + ("_heilig" if heilig else "_slacht")); _roep_als(st == "disco", K), func(x: float, _dt: float): sfeer.call(); f.kijk = sin(x * 3.0) * 22.0; f.schrik = 1.0 if x > 1.6 else 0.0)
+	if heilig:
+		if not is_instance_valid(spel.slager.altaar): var al := Slager.pizza(); V.add_child(al); al.global_position = Sl.ALTAAR; al.rotation.y = PI / 2; los.append(al)
+		# 2. het altaar, dan een snelle haal
+		shot(2.0, Sl.ALTAAR + Vector3(1.5, .15, -.4), Sl.ALTAAR + Vector3(1.0, .05, -.1), Sl.ALTAAR, Sl.ALTAAR, 40, func(): geluid("klok", Sl.ALTAAR, 0, .6), func(_x: float, _dt: float): sfeer.call())
+		shot(3.4, K + Vector3(-1.35, 1.72, -1.35), K + Vector3(-.95, 1.62, -.95), bek + Vector3(0, -.08, 0), bek + Vector3(0, -.12, 0), 38, func(): m.mes = _mes(.24, .035); J.plaats(K + Vector3(.16, 0, -.62), PI); doe(J, "snijdt"); m.n = 0; geluid("messchuif", K, 0), func(x: float, dt: float):
+			sfeer.call(); _vastpak(m.mes, J, .1); f.schrik = 1.0 if x < 1.0 else 0.0
+			if x > .72 and m.n == 0: m.n = 1; geluid("snij0", bek, 6, .8); schud = .5; V.spat(nek.call(), BLOED, 50, 2.2, .005) if st != "confetti" else V.veren(nek.call(), Color(.9, .2, .5), 30); klodder(5, BLOED)
+			if x > .74: _bloeden(nek.call(), K + Vector3(sin(x * 9) * .25, .9, -.75 + x * .06), .22, st, 9); f.buig = clampf((x - 1.2) * .9, 0, 1.0); f.knik = -18.0 * clampf(x - 1.0, 0, 1); f.position.y = -.05 * clampf(x - 1.6, 0, 1); pl_ = _bloedplas(pl_, K + Vector3(0, .06, -.55), dt * .5, .8, st)
+		, func(): f.buig = 0.0; f.schrik = 0.0; f.knik = 0.0; f.position.y = 0.0)
+	else:
+		# 2. de tang tegen de slapen, een klap stroom, en weg is hij
+		shot(3.2, K + Vector3(-1.05, 1.78, -1.15), K + Vector3(-.72, 1.66, -.82), bek, bek + Vector3(0, -.03, 0), 34, func():
+			J.plaats(K + Vector3(.14, 0, -.78), PI); doe(J, "stoot"); m.n = 0; m.tang = _tang(); var l := OmniLight3D.new(); l.light_color = Color(.55, .75, 1.0); l.omni_range = 4.0; l.light_energy = 0.0; V.add_child(l); l.global_position = bek + Vector3(.12, .05, -.22); los.append(l); m.vonk = l
+		, func(x: float, _dt: float):
+			sfeer.call(); _vastpak(m.tang, J, 0.0); var aan: bool = x > .85 and x < 1.95; m.vonk.light_energy = (randf_range(.5, 2.2) if aan else 0.0)
+			if aan and m.n == 0: m.n = 1; stemgeluid("stroom", f, 4.0); geluid("piep", bek, -18, .5)
+			if aan: f.position = K + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * .012; f.schrik = 1.0 if fmod(x, .09) < .05 else .75; f.kijk = randf_range(-14, 14); schud = .35; _sp(randf() < .4, bek + Vector3(.08, .06, -.12), Color(1.0, .85, .4), 4, 2.6, .0022)
+			elif x >= 1.95: f.position = K + Vector3(0, -.75 * smoothstep(1.95, 2.7, x), .10); f.schrik = 0.0; f.buig = smoothstep(1.95, 2.5, x); f.knik = -20.0; f.kijk = 0.0
+			if x > 1.95 and m.n == 1: m.n = 2; geluid("val", K, 2, .8); Vies.damp(f, Vector3(0, 1.6, 0), Color(.6, .6, .6, .12), 12)
+		, func(): f.position = K; f.buig = 0.0; f.knik = 0.0; f.schrik = 0.0; f.kijk = 0.0)
+	# 3. aan de haak: leegbloeden boven de emmer
+	shot(4.6, H + Vector3(-1.9, 1.45, -2.0), H + Vector3(-1.35, 1.10, -1.35), H + Vector3(0, 1.4, 0), H + Vector3(0, .95, 0), 46, func():
+		m.n = 0; for q in ["tang", "mes"]: if m.has(q) and is_instance_valid(m[q]): m[q].visible = false
+		m.m2 = _mes(.22, .032); J.plaats(H + Vector3(.10, 0, -.80), PI); doe(J, "snijdt"); f.slap = 1.0; f.global_transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, PI), H + Vector3(0, 2.55, 0)); geluid("metaal", H, -2, .7); pl_ = []; _bebloed(f, st), func(x: float, dt: float):
+		sfeer.call(); _vastpak(m.m2, J, .1); f.rotation.z = PI + sin(x * 1.7) * .05; f.knik = 14.0
+		if x > .72 and m.n == 0: m.n = 1; geluid("snij1", H, 6, .85); schud = .3; V.spat(nek.call(), BLOED, 40, 1.6, .005) if st != "confetti" else V.veren(nek.call(), Color(.2, .6, .9), 30)
+		if x > .74: _bloeden(nek.call(), H + Vector3(sin(x * 4) * .05, .30, cos(x * 3) * .05), .32, st, 5); pl_ = _bloedplas(pl_, H + Vector3(.18, .025, .1), dt * .28, .75, st); _gl(Engine.get_process_frames() % 26 == 0, "plas", H, -6, .7)
+	)
+	# 4. het hakblok
+	shot(5.8, B + Vector3(-1.85, 1.95, 1.35), B + Vector3(-1.25, 1.62, .95), B + Vector3(0, .98, 0), B + Vector3(0, .95, 0), 46, func():
+		f.visible = false; m.n = 0; m.st = []; if is_instance_valid(m.get("m2")): m.m2.visible = false
+		m.bijl = _mes(.20, .11); J.plaats(B + Vector3(-.86, 0, 0), -PI / 2); m.klap = -1, func(x: float, dt: float):
+		sfeer.call(); var i := int(x / .72); var u := fmod(x, .72)
+		if i != m.klap: m.klap = i; doe(J, "hakt")
+		_vastpak(m.bijl, J, lerpf(.9, -.25, smoothstep(.24, .37, u)))
+		if u > .36 and m.n == i and i < 8:
+			m.n = i + 1; geluid("krak", B, 2, randf_range(.7, 1.0)); stemgeluid("hak", J, 5.0, randf_range(.9, 1.1)); schud = .45; var p := B + Vector3(-.1, .93, -.1); if st == "confetti": V.veren(p, Color.from_hsv(randf(), .9, .95), 22)
+			else: V.spat(p, BLOED, 60, 2.6, .006); klodder(2, BLOED); m.st.append(V.plas(B + Vector3(randf_range(-.4, .3), .885, randf_range(-.7, .7)), BLOED))
+			_stuk(["been", "been", "arm", "arm", "ribben", "hoofd", "hart", "oor"][i], i, B)
+		for q in m.st: Vies.groei(q, dt * .5, .24)
+	)
+	# 5. netjes in de toonbank
+	shot(3.6, Sl.TOON + Vector3(-1.35, .75, -1.9), Sl.TOON + Vector3(-1.05, .55, 1.2), Sl.TOON + Vector3(0, .05, -1.5), Sl.TOON + Vector3(0, .05, 1.6), 44, func(): lenzen = []; J.visible = false; geluid("kassa", Sl.TOON, -2); onder.text = "Vers van het mes. %s heeft een goed leven gehad." % str(d.wie).capitalize(), func(_x: float, _dt: float): sfeer.call())
+func _bebloed(f, st: String) -> void:
+	if st == "confetti": return
+	for q in [["head", Vector3(0, .06, -.10), Vector3(0, 0, 1), .22], ["head", Vector3(-.06, .15, -.06), Vector3(1, 0, .8), .20], ["chest", Vector3(0, .10, -.13), Vector3(0, 0, 1), .34]]: var at := BoneAttachment3D.new(); at.bone_name = q[0]; f.mens.skel.add_child(at); los.append(at); Vies.smeer(at, q[1], q[2], q[3], 2, randi() % 4, PI).modulate.a = 1.0
+func _roep_als(ja: bool, p: Vector3) -> void: if ja: geluid("gevecht", p, -4, 1.3)
+func _tang() -> Node3D:
+	var n := Node3D.new(); V.add_child(n); los.append(n); var z := Vies.stof(Color(.03, .03, .03), .5); Vies.ding(n, Vies.blok(Vector3(.045, .05, .20)), Vector3(0, 0, .0), z); Vies.ding(n, Vies.blok(Vector3(.05, .055, .07)), Vector3(0, 0, -.12), Vies.stof(Color(.75, .55, .05), .5))
+	for s in [-1, 1]: Vies.ding(n, Vies.buis(.005, .005, .10, 8), Vector3(s * .018, 0, -.20), Vies.stof(Color(.6, .6, .62), .15), Vector3(PI / 2, 0, 0))
+	Vies.ding(n, Vies.buis(.008, .008, .9, 8), Vector3(0, -.42, .12), z, Vector3(.12, 0, 0)); return n
+func _bloedplas(l: Array, p: Vector3, d: float, mx: float, st: String) -> Array:
+	if st == "confetti": return l
+	if l.is_empty(): l = [V.plas(p, BLOED), V.plas(p + Vector3(.22, .002, -.12), BLOED)]
+	Vies.groei(l[0], d, mx); Vies.groei(l[1], d * .6, mx * .6); return l
+func _stuk(k: String, i: int, B: Vector3) -> void:
+	var pos: Vector3 = [Vector3(.28, .96, -.62), Vector3(.12, .97, -.60), Vector3(.30, .95, .10), Vector3(.14, .95, .14), Vector3(-.10, .90, .52), Vector3(.24, .995, .62), Vector3(-.26, .90, .20), Vector3(-.30, .90, -.05)][i]; var r: Vector3 = [Vector3(0, .10, 1.4), Vector3(0, -.12, 1.5), Vector3(0, .15, 0), Vector3(0, -.2, 0), Vector3(0, .4, 0), Vector3(0, .6, 0), Vector3(0, 1, 0), Vector3(0, 2, 0)][i]
+	var n := Vies.ding(V, Slager.stuk(k), Vector3.ZERO, Slager.huid(), r); n.global_position = B + pos + Vector3(0, .10, 0); los.append(n); var tw := n.create_tween(); tw.tween_property(n, "global_position:y", B.y + pos.y, .12)

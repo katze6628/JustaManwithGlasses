@@ -42,7 +42,7 @@ static func _smeer(soort: int, zaad: int) -> Array:
 	var s := soort * 10 + zaad
 	if _dt.has(s): return _dt[s]
 	var N := 192; var a := Image.create(N, N, false, Image.FORMAT_RGBA8); var h := Image.create(N, N, false, Image.FORMAT_L8); var f := FastNoiseLite.new(); f.seed = s; f.frequency = .022; var f2 := FastNoiseLite.new(); f.fractal_octaves = 3; f2.seed = s + 50; f2.frequency = .038; f2.fractal_octaves = 2
-	var k: Color = KOTS if soort == 0 else Color(.115, .055, .022); var dr: Array = []
+	var k: Color = KOTS if soort == 0 else (Color(.115, .055, .022) if soort == 1 else Color(.17, .004, .004)); var dr: Array = []
 	for i in 7: dr.append([.18 + i * .107 + fmod(i * .37 + zaad * .23, .06), .55 + fmod(i * .61 + zaad * .37, .40), .014 + fmod(i * .013, .012)])
 	for y in N: for x in N:
 		var u := x / float(N); var v := y / float(N); var e := (Vector2(u - .5, (v - .40) * 1.15)).length() * 2.0 + f.get_noise_2d(x, y) * .75 + f2.get_noise_2d(x, y) * .22; var dk := smoothstep(.70, .52, e)
@@ -123,7 +123,7 @@ class Vogel extends Node3D:
 # ------------------------------------------------------------------ figuranten
 class Figurant extends Node3D:
 	## iemand met een vaste plek: staan, zitten, eten, kotsen, schrikken. Alles loopt vloeiend in elkaar over
-	var mens; var klok := randf() * 9.0; var naam := ""; var zit := 0.0; var hap := 0.0; var kots := 0.0; var schrik := 0.0; var buig := 0.0; var kijk := 0.0; var knik := 0.0; var wijs := 0.0; var telefoon := 0.0; var lach := 0.0; var tafel := true
+	var mens; var klok := randf() * 9.0; var naam := ""; var zit := 0.0; var hap := 0.0; var kots := 0.0; var schrik := 0.0; var buig := 0.0; var kijk := 0.0; var knik := 0.0; var wijs := 0.0; var telefoon := 0.0; var lach := 0.0; var tafel := true; var slap := 0.0
 	var _h := {}
 	func start(n: String, jas: Color, soort := 0.0, broek := Color(.5, .5, .55)) -> void: naam = n; mens = Mens.new(); add_child(mens); mens.maak(n, jas, soort, broek)
 	func mond() -> Vector3: return global_transform * (mens.loc[4] * mens.maat + mens.B[4] * Vector3(0, .045, -.11) * mens.maat)
@@ -146,6 +146,7 @@ class Figurant extends Node3D:
 				elif wi > .4: hb = Mens.handstand(1, Vector3(0, .1, -1), Vector3(0, -1, 0))
 				elif te > .4: hb = Mens.handstand(1, Vector3(-.35, .5, -.8), Vector3(-.1, .8, .6))
 			h = h.lerp(rust + Vector3(s * .12, .0, .02), ko); h = h.lerp(m.schouder(i) + Vector3(s * .16, .16, -.26), sc)
+			if slap > 0.0: h = m.schouder(i) + Vector3(s * (.03 + .05 * sin(klok * 1.1 + i)), .52, -.10 + .05 * sin(klok * 1.7)); hb = Mens.handstand(i, Vector3(0, 1, 0), Vector3(-s, 0, 0)); pl = Vector3(s, .2, .3)
 			if sc > .5: hb = Mens.handstand(i, Vector3(0, 1, -.15), Vector3(0, .1, -1))
 			m.arm(i, h, pl, hb)
 		m.klaar(); m.ogen(dt)
