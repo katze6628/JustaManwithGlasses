@@ -122,6 +122,22 @@ Pak het bedrijfsbusje, haal iemand van straat en breng hem naar de scharrelruimt
 
 ![Slagerij Het Lieve Mensje](docs/slagerij.jpg)
 
+### 🛒 Winkelwagens en de dijk
+
+Bij de supermarkt en boven op de dijk staan winkelwagens. Je kunt er zelf in gaan zitten, je medespeler naar beneden duwen of een voorbijganger inladen. Onderaan staan tien kliko's opgesteld als kegels, met een mesthoop erachter voor wie doorschiet.
+
+Bedenk je je? Dan help je hem er gewoon weer uit.
+
+![Juan in een winkelwagen](docs/winkelwagen.jpg)
+
+### 🅿️ De parkeerruzie
+
+Cor (74) staat elke dag op dezelfde parkeerplaats, en vandaag sta jij daar. Je kunt sorry zeggen, en dan drinken jullie koffie. Je kunt ook zeggen dat er geen naam op staat. Dan vliegen de tuinkabouters en de kliko's over het parkeerterrein.
+
+Geeft Cor op, dan bepaal jij of het klaar is.
+
+![Ruzie met Cor](docs/parkeerruzie.jpg)
+
 ### 💨 Scheten en plassen
 
 Met `X` laat je een scheet. Hoe langer je perst, hoe verder de buurt vlucht. Wie er te dichtbij staat, gaat over zijn nek. In de auto zitten jullie allebei in de walm. En ja, je kunt te lang persen.
@@ -175,7 +191,7 @@ Samen spelen uitproberen op één computer: `./samen_test.sh`, of op Windows `Sa
 | `X` | scheet. Tikken is een kleintje, inhouden is persen. Te lang persen is een risico |
 | `P` | plassen, ingedrukt houden en mikken met de muis |
 | `M` | kaart en taxi |
-| muisknoppen | slaan en trappen, ruit inslaan |
+| muisknoppen | slaan en trappen, ruit inslaan, winkelwagen wegduwen, kliko of kabouter gooien (links), opzij duiken (rechts) |
 | `T` / `R` | middag, schemer, avond / motregen |
 | `F2` | samen spelen |
 | `Esc` | menu met karakter, beeld, geluid en besturing |

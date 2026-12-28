@@ -446,6 +446,7 @@ func _houding(w: Loper, dt: float) -> void:
 				0: if i == 1: h = h.lerp(mond + m.B[4] * Vector3(.015, -.005, -.155) * ma, re); pl = Vector3(.6, -1, .1); hb = Mens.handstand(1, Vector3(-.75, .62, .1), Vector3(-.1, .1, 1)) if re > .5 else null
 				1: if i == 1: h = h.lerp(mond + m.B[4] * Vector3(.115, .035, -.045) * ma, re); pl = Vector3(.8, -.8, .2); hb = Mens.handstand(1, Vector3(-.15, .95, .15), Vector3(-1, 0, 0)) if re > .5 else null
 				2: h = h.lerp(m.heupkop(i) + Vector3(s * .10, .12, -.02) * ma, re); pl = Vector3(s, -.1, .5)
+		if w.deel.get("hef", 0.0) > 0.0 and (i == 1 or w.deel.get("hef2", false)): var hf: float = smoothstep(0.0, 1.0, w.deel.hef); h = h.lerp(m.schouder(i) + (Vector3(.16, .30, .10) if not w.deel.hef2 else Vector3(s * .06, .46, -.10)) * ma, hf); pl = Vector3(s, -.3, .2); hb = Mens.handstand(i, Vector3(0, 1, 0), Vector3(0, 0, -1)) if hf > .5 else hb
 		if w.deel.get("schrik", 0.0) > 0.0: h = h.lerp(m.schouder(i) + Vector3(s * .06, .02, -.34) * ma, smoothstep(0.0, .5, w.deel.schrik)); hb = Mens.handstand(i, Vector3(0, 1, -.2), Vector3(0, .1, -1)) if w.deel.schrik > .5 else hb
 		m.arm(i, h, pl, hb)
 	if w.deel.has("schrik"): w.deel.schrik = maxf(0.0, w.deel.schrik - dt * .55)

@@ -2,7 +2,7 @@ extends Node3D
 ## Open Nederlandse wijk. Vakken van 60 x 120 meter worden gemaakt terwijl je loopt en opgeruimd als je weg bent.
 ## Zelfde plek = zelfde huizen: alles volgt uit de coordinaten.
 const Bw := preload("res://scripts/nl_bouw.gd"); const Borden := preload("res://scripts/nl_borden.gd"); const Auto := preload("res://scripts/nl_auto.gd")
-const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const CX := 60.0; const CZ := 120.0
+const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const Dijk := preload("res://scripts/nl_dijk.gd"); const CX := 60.0; const CZ := 120.0
 const STEEN := [Color(.30, .165, .115), Color(.36, .255, .165), Color(.40, .33, .22), Color(.255, .150, .125), Color(.33, .215, .155), Color(.44, .40, .33)]      # partijen baksteen: rood, geelbruin, geel, paarsrood, bruin, grijsgeel
 const STEEN30 := [Color(.33, .150, .095), Color(.29, .135, .095), Color(.36, .18, .11)]; const STEENN := [Color(.155, .125, .115), Color(.24, .19, .165), Color(.40, .37, .33)]
 const PAN := [Color(.120, .110, .108), Color(.165, .085, .060), Color(.095, .095, .105), Color(.27, .115, .060)]
@@ -50,7 +50,7 @@ func _nieuw(k: Vector2i) -> void:
 			rij.append([k, _bedrijf.bind(k, v)])
 			if k == Plekken.VAK: rij.append([k, Plekken.bouw.bind(self, v)])
 			if k == Slagerij.VAK: rij.append([k, Slagerij.bouw.bind(self, v)])
-		"polder": rij.append([k, _polder.bind(k, v)])
+		"polder": rij.append([k, _polder.bind(k, v) if k != Dijk.VAK else Dijk.bouw.bind(self, v)])
 		"laan": rij.append([k, _laan.bind(k, v)])
 		_:
 			for z in [-1, 1]:
@@ -383,6 +383,7 @@ static func hoogte(p: Vector3) -> float:
 		if ax < 3.25: return -.07
 		return -.07 if ax < 14.26 and 60 - az < rotrand(ax) else 0.0
 	if az > 56.8: return -.07
+	if c == Dijk.VAK and s == "polder": return maxf(Dijk.h(x, z), -.45 if az < 43 else (0.0 if az > 48.4 or ax > 2.2 else lerpf(-.45, 0.0, clampf((az - 43) / 3.0, 0, 1))))
 	if s == "polder": return -.45 if az < 43 else (0.0 if az > 48.4 or ax > 2.2 else lerpf(-.45, 0.0, clampf((az - 43) / 3.0, 0, 1)))
 	var g = 3.0 if s == "bedrijf" else 2.5
 	if az > 53.4:
@@ -496,6 +497,9 @@ func _hoofd(k: Vector2i, v: Dictionary) -> void:
 	_dicht(v, Vector3(-30, 0, z), Vector3(x, 5, 32.4))
 	for i in 24:
 		var zz = -34.0 + i * 2.9
+		if k == Vector2i(1, 0) and zz > -6.0 and zz < 17.0:      # hier is de laatste vrije plek, en ruimte voor ruzie
+			if zz < 3.4 or zz > 9.6: _auto(v, Vector3(-20.6, -.02, zz), PI / 2, q)
+			continue
 		if q.randf() < .55: _auto(v, Vector3(-20.6, -.02, zz), PI / 2 * (1 if q.randf() < .7 else -1), q)
 		if q.randf() < .42: _auto(v, Vector3(-11.8, -.02, zz), PI / 2 * (1 if q.randf() < .7 else -1), q)
 	for i in 7:
@@ -504,6 +508,11 @@ func _hoofd(k: Vector2i, v: Dictionary) -> void:
 			_z(v, "fiets:%d" % (q.randi() % 3), Vector3(-24.0, 0, -7.7 + i * .8), PI / 2 + (PI if q.randf() < .4 else 0.0), {"verf_i": _kl([Color(.03, .03, .035), Color(.04, .08, .16), Color(.20, .03, .03)][q.randi() % 3])}, 55.0)
 	_dicht(v, Vector3(-24.9, 0, -8.4), Vector3(-23.1, 1, -2.4)); _paal(v, Vector3(-9.6, 0, 34.5), PI / 2, 1); _paal(v, Vector3(-9.6, 0, -34.5), PI / 2, 1)
 	for zz in [-28, -4, 22]: _lamp(v, Vector3(-16.3, 0, zz), true, 0)
+	if k == Vector2i(1, 0): _kabouterkraam(v)
+func _kabouterkraam(v: Dictionary) -> void:
+	## uitstalling voor de supermarkt en een bord bij de parkeerplek
+	var b = Bw.Bouw.new(); Plekken._stof(); b.doos("hout", Vector3(-25.45, .21, 13.44), Vector3(.44, .42, 2.8)); b.doos("hout", Vector3(-25.03, .10, 13.44), Vector3(.42, .20, 2.8)); b.doos("hout", Vector3(-25.2, .62, 15.3), Vector3(.06, 1.24, .06)); b.doos("wit", Vector3(-25.16, 1.2, 15.3), Vector3(.05, .42, .74)); _i(v.n, b.klaar(), Vector3.ZERO, 0)
+	Plekken._bord(v, "TUINKABOUTERS", Vector3(-25.13, 1.29, 15.3), PI / 2, 20, Color(.45, .02, .03)); Plekken._bord(v, "2 voor 5 euro", Vector3(-25.13, 1.16, 15.3), PI / 2, 24, Color(.05, .05, .05)); _dicht(v, Vector3(-25.68, 0, 12.0), Vector3(-24.82, .42, 14.85))
 func _hoofd2(k: Vector2i, v: Dictionary) -> void:
 	## rechts: portiekflats in het gras, bushalte
 	var q = _rng(k, 2); var st = STEEN[2 if q.randf() < .5 else 4] as Color; var pl: Color = [Color(.20, .28, .32), Color(.52, .40, .20), Color(.60, .59, .55)][q.randi() % 3]

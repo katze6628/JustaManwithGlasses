@@ -1,5 +1,15 @@
 # Wat is er nieuw
 
+## 0.13.0-test
+- Winkelwagens, bij de supermarkt en boven op de nieuwe dijk. Zelf duwen, iemand erin zetten of er zelf in gaan zitten en naar beneden
+- De dijk: acht meter hoog, met tien kliko's als kegels en een mesthoop onderaan
+- Loslaten kan altijd: wie in de kar zit, kun je er ook gewoon weer uit helpen
+- Parkeerruzie met Cor (74) bij de supermarkt. Sorry zeggen eindigt met koffie, bekvechten eindigt met vliegende tuinkabouters en kliko's
+- Geeft Cor op, dan kies jij: laten gaan of doorgaan. Weglopen kan ook
+- Taxi naar de dijk en naar de parkeerplaats
+- Alles werkt ook bij samen spelen
+- Opgelost: bij opnieuw openen van de mooie wereld gingen enkele materialen stuk
+
 ## 0.12.0-test
 - Slagerij Het Lieve Mensje, ten noorden van De Uitbuiter. Een parodie op de vleesindustrie: dieren zijn de klant, mensen het product
 - Bedrijfsbusje pakken, iemand van straat halen, uitladen, slachten en verkopen. Loslaten kan altijd

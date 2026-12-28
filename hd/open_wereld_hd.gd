@@ -43,6 +43,7 @@ func _stoffen() -> void:
 	Bw.mat("halm").set_shader_parameter("eind", 30.0); Bw.mat("riet").set_shader_parameter("eind", 80.0)
 func _met_licht(c: String) -> String:
 	## achteraan in fragment(): hoeveel hemel ziet dit punt
+	if c.contains("hd_lib.gdshaderinc") or c.contains("hd_kern.gdshaderinc"): return c      # al gedaan: de wereld is voor de tweede keer geopend
 	var i := c.rfind("}"); var inc := "#include \"res://shaders/nl_tex.gdshaderinc\""; var hd := "#include \"res://hd/shaders/hd_lib.gdshaderinc\""; var x := "\n\t{ vec3 w_=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz; vec3 n_=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz); float o_=hd_open(w_,n_); AO=AO*o_; AO_LIGHT_AFFECT=.35*(1.-nl_avond*.7); EMISSION+=hd_kaats(ALBEDO,o_)*(1.-METALLIC); }\n"
 	if c.contains(inc): return c.substr(0, i).replace(inc, hd) + x + "}\n"
 	var kop := c.find(";", c.find("render_mode")) if c.contains("render_mode") else c.find(";"); return c.substr(0, kop + 1) + ("\n" if c.contains("float nl_avond") else "\nglobal uniform float nl_avond;\n") + "#include \"res://hd/shaders/hd_kern.gdshaderinc\"\n" + c.substr(kop + 1, i - kop - 1) + x + "}\n"

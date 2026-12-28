@@ -11,9 +11,9 @@ var missie := 0; var vangst := 0; var uitkomst := ""; var ruby_t := 0.0; var rub
 # pietje: 0 op haar schouder, 1 in iemands hand, 2 bruin in iemands hand, 3 weggevlogen
 var piet_s := 0; var piet_van := 0; var piet_t := 0.0
 var paneel: PanelContainer; var p_kop: Label; var p_tekst: Label; var gsm: PanelContainer; var gsm_wie: Label; var gsm_t: Label; var gsm_tijd := 0.0; var lijst: PanelContainer; var l_box: VBoxContainer; var keuzes: Array = []; var vraag_t := 0.0; var gevraagd := {}; var stand_naar := {}
-const Scheet := preload("res://scripts/nl_scheet.gd"); var scheet; const Plas := preload("res://scripts/nl_plas.gd"); var plassen; const Slager := preload("res://scripts/nl_slager.gd"); var slager; var overal      # overal: viezigheid die buiten het bedrijventerrein ook zichtbaar is
+const Scheet := preload("res://scripts/nl_scheet.gd"); var scheet; const Plas := preload("res://scripts/nl_plas.gd"); var plassen; const Slager := preload("res://scripts/nl_slager.gd"); var slager; const KarS := preload("res://scripts/nl_kar.gd"); var kar; const Ruzie := preload("res://scripts/nl_ruzie.gd"); var ruzie; var overal      # overal: viezigheid die buiten het bedrijventerrein ook zichtbaar is
 func start(m) -> void:
-	g = m; name = "spel"; vies = Vies.new(); g.add_child(vies); overal = Vies.new(); g.add_child(overal); film = Film.new(); add_child(film); film.start(g, self); _hud(); var c := CanvasLayer.new(); c.layer = 7; add_child(c); kaart = Kaart.new(); c.add_child(kaart); kaart.start(g); scheet = Scheet.new(); c.add_child(scheet); scheet.start(g, self); plassen = Plas.new(); c.add_child(plassen); plassen.start(g, self); slager = Slager.new(); add_child(slager); slager.start(g, self)
+	g = m; name = "spel"; vies = Vies.new(); g.add_child(vies); overal = Vies.new(); g.add_child(overal); film = Film.new(); add_child(film); film.start(g, self); _hud(); var c := CanvasLayer.new(); c.layer = 7; add_child(c); kaart = Kaart.new(); c.add_child(kaart); kaart.start(g); scheet = Scheet.new(); c.add_child(scheet); scheet.start(g, self); plassen = Plas.new(); c.add_child(plassen); plassen.start(g, self); slager = Slager.new(); add_child(slager); slager.start(g, self); kar = KarS.new(); add_child(kar); kar.start(g, self); ruzie = Ruzie.new(); ruzie.name = "ruzie"; c.add_child(ruzie); c.name = "beeld"; ruzie.start(g, self)
 	klant = _figuur("henk", Color(.16, .20, .13), Pl.KLANT, 0.0); klant.zit = 1.0; gast = _figuur("truus", Color(.24, .10, .16), Pl.GAST, 0.0); gast.zit = 1.0; knecht = _figuur("juan", Color(.2, .2, .2), Pl.KNECHT, PI / 2); bezoek = _figuur("jebbe", Color(.2, .2, .2), Pl.HOEK, 0.0); bezoek.zit = 1.0; bezoek.telefoon = 1.0; ruby = _figuur("sanne", Color(.62, .16, .30), Pl.RUBY, PI / 2); ruby.naam = "ruby"
 	for i in 5:
 		var v = Vies.Vogel.new(); vies.add_child(v); vogels.append({"n": v, "p": Vector3.ZERO, "naar": _stok(i), "t": randf() * 4.0, "weg": false}); vogels[i].p = vogels[i].naar
@@ -74,6 +74,8 @@ func _gebeurt(wat: String, d: Dictionary, wie: int) -> void:
 		"scheet": scheet.gebeurt(d, wie)
 		"plas": plassen.gebeurt(d, wie)
 		"slager": slager.gebeurt(d, wie)
+		"kar": kar.gebeurt(d, wie)
+		"ruzie": ruzie.gebeurt(d, wie)
 func _film(n: String, d: Dictionary, wie: int) -> void:
 	if not n in FILMS or not d.get("kar") is Array or d.kar.is_empty() or d.kar.size() > 2: return
 	for k in d.kar: if not Kar.L.has(k): return
@@ -121,7 +123,7 @@ func na(dt: float) -> void:
 	if dienst == 2 and kok == ik() and not film.bezig:      # zonder echte Jebbe komt het bericht vanzelf
 		wacht += dt
 		if wacht > (1.6 if _met("jebbe") == null else 14.0): meld("opdracht", {"o": OPDR[beurt % 3]})
-	film.na(dt); scheet.na(dt); plassen.na(dt); slager.na(dt); _toon(dt)
+	film.na(dt); scheet.na(dt); plassen.na(dt); slager.na(dt); kar.na(dt); ruzie.na(dt); _toon(dt)
 func _hand(id: int):
 	## waar is de rechterhand van deze speler nu
 	if id == ik(): return (g.houder.global_position + (g.jebbe.jp[10] + g.jebbe.jp[7]) * .5 + g.jebbe.global_basis * Vector3(0, .06, -.22)) if g.jebbe.visible else null
@@ -160,6 +162,7 @@ static func in_kooi(p: Vector3) -> bool: return Pl.VOLIERE.grow(.1).has_point(Ve
 func _wat() -> Array:
 	var sl: Array = slager.wat()
 	if sl.size(): return sl
+	for q in [kar.wat(), ruzie.wat()]: if q.size(): return q
 	## [wat, uitleg] van wat er met E kan, op deze plek
 	if not aanwezig or film.bezig or g.verkeer.rijdt: return []
 	var juan: bool = g.karakter == "juan"
@@ -198,6 +201,8 @@ func e() -> bool:
 	var q := _wat()
 	if q.is_empty() or q[0] == "": return false
 	if str(q[0]).begins_with("sl_"): slager.doe(q[0]); return true
+	if str(q[0]).begins_with("kar_"): kar.doe(q[0]); return true
+	if str(q[0]).begins_with("rz_"): ruzie.doe(q[0]); return true
 	match q[0]:
 		"dienst": meld("dienst"); Stem.speel("film_juan_dienst", g.jebbe, 1.6)
 		"bord": meld("bord")
@@ -229,7 +234,7 @@ func _wie():
 func menu_open() -> void:
 	if g.verkeer.rijdt: g.rijder.zeg("Stap eerst uit.", 1.5); return
 	var l := []; var w = _wie(); var m = maat()
-	slager.menu(l)
+	slager.menu(l); kar.menu(l)
 	if missie == 2 and _dichtbij(Pl.BBQ, 2.4): l.append(["De parkieten vrijlaten", func(): meld("vrij")]); l.append(["De parkieten braden", _braad])
 	if w:
 		var nm: String = w.mens.naam.capitalize()
@@ -287,8 +292,11 @@ func toets(k: int) -> bool:
 	if k == KEY_X: scheet.druk(); return true
 	if k == KEY_P: plassen.druk(); return true
 	return false
+func geluid_op(n: String, p: Vector3, vol := 0.0, toon := 1.0) -> void: var q := AudioStreamPlayer3D.new(); q.stream = Stem.st(n) if Stem.st(n) else load("res://assets/geluid/%s.res" % n); q.bus = "Omgeving"; q.unit_size = 6.0; q.max_distance = 80.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.92, 1.08); overal.add_child(q); q.position = p; q.finished.connect(q.queue_free); q.play()
+func geluid_stem(n: String, bij: Node3D) -> void: g.sfx.speel(n, bij.global_position + Vector3(0, 1.5, 0), -4, .62)
+func klik(knop: int) -> bool: return kar.klik(knop) or ruzie.klik(knop)
 func reis(p: Vector3) -> bool:
-	if film.bezig or g.verkeer.rijdt or g.jebbe.ligt(): g.rijder.zeg("Dat kan nu niet. Stap eerst uit.", 2.0); return false
+	if kar.rit() or film.bezig or g.verkeer.rijdt or g.jebbe.ligt(): g.rijder.zeg("Dat kan nu niet. Stap eerst uit.", 2.0); return false
 	g.wereld.tik(p, true); g.jebbe.plaats(g.wereld.duw_stil(Vector3(p.x, 0, p.z), .35), g.jebbe.yaw); g.vorig_p = Vector3.INF; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); return true
 func doel():
 	## waar moet je heen voor de missie

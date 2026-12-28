@@ -105,7 +105,7 @@ func _input(e: InputEvent) -> void:
 		cy -= e.relative.x * .0026 * Inst.D.get("muis", 1.0)
 		cp = clampf(cp - e.relative.y * .0021 * Inst.D.get("muis", 1.0), -1.0, .6)
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not verkeer.rijdt and roof.klik(e.button_index): return
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not verkeer.rijdt and (spel and spel.klik(e.button_index) or roof.klik(e.button_index)): return
 	elif (e is InputEventKey or e is InputEventJoypadButton) and rijder and rijder.actie(e): return
 	elif e is InputEventJoypadButton and e.pressed and rijder.knop(e.button_index): return
 	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y: tijd = (tijd + 1) % 3
@@ -135,5 +135,6 @@ func plank_valt(_f) -> void: pass
 func lijf_valt(_f, p: Vector3, k: float) -> void: sfx.speel("val", p, clampf(-16 + k * 3, -16, 0))
 func stap(_v, p: Vector3, sp: float) -> void: sfx.speel("stap%d" % (randi() % 3), p, -15 + sp * 1.5)
 func contact_speciaal(f, n) -> void:
-	if f == jebbe and roof: roof.raak(n)
+	if f == jebbe and n == "werp" and spel: spel.ruzie.geworpen(); return
+	if f == jebbe and roof and n in ["grond", "schop", "stamp"]: roof.raak(n)
 func drup(_a = null, _b = null, _c = null) -> void: pass
