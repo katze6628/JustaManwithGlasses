@@ -106,7 +106,7 @@ func _input(e: InputEvent) -> void:
 				info = not info
 				if not info:
 					_uitleg()
-			KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			KEY_F11: get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 			KEY_ESCAPE:
 				menu.open()
 func _aangereden(_w, v: Vector3, x: float) -> void:

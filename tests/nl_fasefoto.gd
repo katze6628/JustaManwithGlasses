@@ -8,7 +8,7 @@ func _process(_d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1
 	if f < 14: return false
-	if f == 14: V = g.verkeer; if OS.has_environment("MODUS"): V.botsen.modus = int(OS.get_environment("MODUS")); g.gepauzeerd = true; g.tour = "x"; g.tekst.visible = false; g.nat = 0.0; g._licht(1.0); g.rijder.invoer = _inv; V.aantal = 0; g.buurt.aantal_f = 0; g.buurt.aantal_l = 0; ruim(); keus = Array(OS.get_environment("WELKE").split(","))
+	if f == 14: V = g.verkeer; g.gepauzeerd = true; g.tour = "x"; g.tekst.visible = false; g.nat = 0.0; g._licht(1.0); g.rijder.invoer = _inv; V.aantal = 0; g.buurt.aantal_f = 0; g.buurt.aantal_l = 0; ruim(); keus = Array(OS.get_environment("WELKE").split(","))
 	if wacht > 0:
 		wacht -= 1; g.houder.position.y = 0
 		if naam.begins_with("binnen"): g.roof._binnenwerk(.016)
@@ -17,7 +17,9 @@ func _process(_d: float) -> bool:
 	if rijtje.is_empty():
 		if keus.is_empty(): OS.kill(OS.get_process_id()); return true
 		RenderingServer.render_loop_enabled = false; call(keus.pop_front()); RenderingServer.render_loop_enabled = true
-	var q: Array = rijtje.pop_front(); naam = q[0]; g.cam.global_position = q[1]; g.cam.look_at(q[2]); g.cam.fov = 60; wacht = 6
+	var q: Array = rijtje.pop_front(); naam = q[0]
+	if naam.begins_with("menu"): g.menu.open(int(naam[4])); paused = false
+	g.cam.global_position = q[1]; g.cam.look_at(q[2]); g.cam.fov = 60; wacht = 6
 	if g.has_method("na_foto"): g.na_foto(q[1]); wacht = 16
 	return false
 func paal() -> void:
@@ -37,7 +39,9 @@ func spoor2() -> void:
 	for i in 3: var w = U._maak_loper(["anja", "mehmet", "sanne"][i], i * 5 + 3, ""); w.p = p + Vector2(-.6 + i * 1.3, -2.6 + (i % 2) * .3); w.dir = Vector2(0, 1); w.vast = true; w.v = 0.0; w.id = i; U.lopers.append(w); w.deel["kijkt"] = s
 	for k in 80: for w in U.lopers: w.klok += .03; w.af = 3.0; if k % 10 == 0: U._aandacht(w); w.n.position = Vector3(w.p.x, 0, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); U._houding(w, .03)
 	foto("spoor", w3(p + Vector2(-2.6, 2.4), 1.9), w3(p + Vector2(.7, -.5), .55))
-func menu() -> void: g.menu.open(1); paused = false; foto("menu", Vector3(-3.4, 1.6, 33), Vector3(-1, 1.7, 0))
+func menu() -> void:
+	g._licht(0.0); paused = false
+	for i in 4: foto("menu%d" % i, Vector3(-3.4, 1.6, 33), Vector3(-1, 1.7, 0))
 func mensen() -> void:
 	g.nat = 0.0; ruim(); g.wereld.tik(Vector3(300, 0, 61), true); var U = g.buurt; g.jebbe.position = Vector3(300, 0, 63.4); var L := []
 	for i in 4: var w = U._maak_loper(["anja", "mehmet", "sanne", "henk"][i], i * 5 + 3, ""); w.p = Vector2(298.4 + i * 1.05, 61.2 - (i % 2) * .4); w.dir = Vector2(0, 1); w.vast = true; w.v = 0.0; w.id = i; U.lopers.append(w); L.append(w)

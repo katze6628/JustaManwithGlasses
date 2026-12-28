@@ -8,7 +8,7 @@ var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var 
 class Speler:
 	var id := 0; var naam := ""; var lijf = null; var bord: Label3D; var auto = null; var doel := {}; var p := Vector2.ZERO; var oud := 0.0; var klaar := false; var schade := {}
 func start(m) -> void:
-	name = "Net"; g = m; V = m.verkeer; U = m.buurt; multiplayer.peer_connected.connect(_erbij); multiplayer.peer_disconnected.connect(_weg); multiplayer.connected_to_server.connect(_verbonden); multiplayer.connection_failed.connect(func(): _los("Geen verbinding. Klopt het IP-adres, en staat UDP-poort %d open bij de host?" % poort)); multiplayer.server_disconnected.connect(func(): _los("De host is gestopt."))
+	name = "Net"; g = m; V = m.verkeer; U = m.buurt; multiplayer.peer_connected.connect(_erbij); multiplayer.peer_disconnected.connect(_weg); multiplayer.connected_to_server.connect(_verbonden); multiplayer.connection_failed.connect(_mislukt); multiplayer.server_disconnected.connect(func(): _los("De host is gestopt."))
 	_menu(); var cf := ConfigFile.new()
 	if cf.load("user://online.cfg") == OK: mij = _net_naam(str(cf.get_value("online", "naam", mij))); veld_naam.text = mij; veld_ip.text = str(cf.get_value("online", "ip", ""))
 	for a in OS.get_cmdline_user_args():
@@ -17,7 +17,7 @@ func start(m) -> void:
 		elif a.begins_with("--naam="): mij = _net_naam(a.get_slice("=", 1)); veld_naam.text = mij
 	for a in OS.get_cmdline_user_args():
 		if a == "--host": host()
-		elif a.begins_with("--verbind="): verbind(a.get_slice("=", 1))
+		elif a.begins_with("--verbind="): opnieuw = 10; opnieuw_ip = a.get_slice("=", 1); verbind(opnieuw_ip)
 func aan() -> bool: return multiplayer.multiplayer_peer is ENetMultiplayerPeer and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 func is_host() -> bool: return aan() and multiplayer.is_server()
 static func _net_naam(s: String) -> String:
@@ -36,7 +36,12 @@ func verbind(adres: String) -> bool:
 	var p := ENetMultiplayerPeer.new(); var f := p.create_client(adres, po)
 	if f != OK: _zeg("Dit adres werkt niet."); return false
 	multiplayer.multiplayer_peer = p; _zeg("Verbinden met %s ..." % adres); veld_ip.text = adres; _bewaar(); return true
-func stop() -> void: _los("Niet verbonden.")
+var opnieuw := 0; var opnieuw_ip := ""      # alleen bij starten met --verbind: de host kan dan nog aan het laden zijn
+func _mislukt() -> void:
+	if opnieuw > 0:
+		opnieuw -= 1; g.rijder.zeg("De host is er nog niet, ik probeer het opnieuw ...", 4.0); get_tree().create_timer(1.5, true).timeout.connect(func(): if not aan(): verbind(opnieuw_ip)); return
+	_los("Geen verbinding. Klopt het IP-adres, en staat UDP-poort %d open bij de host?" % poort)
+func stop() -> void: opnieuw = 0; _los("Niet verbonden.")
 func _los(s: String) -> void: _sluit(); _zeg(s); g.rijder.zeg(s.get_slice("\n", 0), 4.0)
 func _sluit() -> void:
 	for i in spelers.keys(): _ruim(i)
@@ -46,7 +51,9 @@ func _adressen() -> Array:
 	var u := []
 	for a in IP.get_local_addresses(): if a.begins_with("192.168.") or a.begins_with("10.") or (a.begins_with("172.") and int(a.get_slice(".", 1)) in range(16, 32)): u.append(a)
 	return u if u.size() else ["onbekend"]
-func _bewaar() -> void: var c := ConfigFile.new(); c.set_value("online", "naam", mij); c.set_value("online", "ip", veld_ip.text); c.save("user://online.cfg")
+func _bewaar() -> void:
+	if preload("res://scripts/instellingen.gd").helft() >= 0: return      # proef op 1 pc: je eigen naam en IP blijven staan
+	var c := ConfigFile.new(); c.set_value("online", "naam", mij); c.set_value("online", "ip", veld_ip.text); c.save("user://online.cfg")
 func _verbonden() -> void: hallo.rpc_id(1, VERSIE, mij)
 func _erbij(id: int) -> void:
 	if multiplayer.is_server():      # wie zich niet binnen 5 seconden netjes meldt, gaat eruit

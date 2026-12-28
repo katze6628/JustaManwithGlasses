@@ -36,11 +36,15 @@ If something in it is close to home, talking helps. In the Netherlands: [113.nl]
 3. Put `Godot_v4.8-stable_linux.x86_64` in the project folder
 4. Run `bash spelen.sh`
 
-On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` and press **F5**. This has not been tested yet.
+**Windows:** download the zip from the [releases page](https://github.com/katze6628/JustaManwithGlasses/releases) and unpack it. No Godot needed. It has only been tested without graphics, under Wine. Windows may warn about an unknown publisher, because the file is not signed.
+
+On macOS: open Godot 4.8, choose **Import**, select `project.godot` and press **F5**. This has not been tested.
 
 ## Test location: an open Dutch neighbourhood
 
 A first look at the new visual direction, separate from the game. Start it with `./openwereld.sh`.
+
+**Multiplayer on one computer:** `./samen_test.sh` opens two connected windows, host on the left and guest on the right. Add `--hd` for the HD version, which is heavy when run twice.
 
 **HD version** of the same neighbourhood: `./openwereld_hd.sh`. `Esc` opens the menu with graphics and sound settings. `F4` measures what each effect costs on your graphics card and saves a table in the game folder. `./openwereld_hd.sh --oud-meten` measures the original scene for comparison.
 

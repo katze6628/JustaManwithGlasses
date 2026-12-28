@@ -1,71 +1,105 @@
 extends CanvasLayer
-## Het menu van de open wereld (Esc): verder, beeld, geluid, besturing. Wijzigingen in beeld gaan pas in na Toepassen; geluid hoor je meteen.
-const I := preload("res://scripts/instellingen.gd")
-var g; var vak: Control; var tabs: TabContainer; var W: Dictionary; var velden := {}; var open_ := false; var bezig := false; var proef: AudioStreamPlayer; var proef_t := 0.0; var was_muis := Input.MOUSE_MODE_CAPTURED; var zeker: ConfirmationDialog; var terug := {}; var terug_t := 0.0; var knopen := {}
+## Het menu van de open wereld (Esc). Links de hoofdstukken, rechts de instellingen, onderin uitleg bij wat je aanwijst.
+## Wijzigingen in beeld gaan pas in na Toepassen; geluid hoor je meteen. Werkt met muis, toetsenbord en controller.
+const I := preload("res://scripts/instellingen.gd"); const O := preload("res://scripts/nl_menudelen.gd")
+var g; var W: Dictionary; var velden := {}; var open_ := false; var bezig := false; var proef: AudioStreamPlayer; var tikker: AudioStreamPlayer; var proef_t := 0.0; var terug := {}; var terug_t := 0.0; var knopen := {}
+var wortel: Control; var nav: Array = []; var bladen: Array = []; var blad := 0; var uitleg: Label; var balk: Control; var zeker: Control; var zeker_t: Label; var status: Label; var gewijzigd := false; var tw: Tween
 const VOORBEELD := {"Master": "deur", "Muziek": "spanning", "Omgeving": "stap0", "Voertuigen": "toeter", "Stemmen": "pers0", "Interface": "tik"}
+const TITELS := ["Spel", "Beeld", "Geluid", "Besturing"]
 func start(m) -> void:
-	g = m; layer = 40; process_mode = Node.PROCESS_MODE_ALWAYS; proef = AudioStreamPlayer.new(); add_child(proef); _bouw(); visible = false
+	g = m; layer = 40; process_mode = Node.PROCESS_MODE_ALWAYS; proef = AudioStreamPlayer.new(); add_child(proef); tikker = AudioStreamPlayer.new(); tikker.volume_db = -10; tikker.bus = "Interface"; add_child(tikker); _bouw(); visible = false
 func hd() -> bool: return g.get("o") != null
 func open(tab := 0) -> void:
-	if open_: tabs.current_tab = tab; return
-	open_ = true; visible = true; W = I.D.duplicate(true); was_muis = Input.mouse_mode; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; tabs.current_tab = tab; _vul(); knopen.verder.grab_focus()
+	if open_: _naar(tab); nav[tab].grab_focus(); return
+	open_ = true; visible = true; W = I.D.duplicate(true); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; _naar(tab, true); _vul(); _gewijzigd(false); nav[tab].grab_focus()
 	if not g.net.aan(): get_tree().paused = true      # samen spelen kun je niet stilzetten
+	wortel.modulate.a = 0.0; _tween().tween_property(wortel, "modulate:a", 1.0, .16)
 func dicht() -> void:
 	if not open_: return
-	open_ = false; visible = false; I.lees(); I.geluid(); get_tree().paused = false; if g.tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	open_ = false; visible = false; I.lees(); I.geluid(); g.env.adjustment_brightness = I.D.helder; get_tree().paused = false; if g.tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+func _tween() -> Tween:
+	if tw: tw.kill()
+	tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); return tw
 func _input(e: InputEvent) -> void:
 	if not open_: return
 	if e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if terug_t > 0.0: _terugdraaien()
 		else: dicht()
+	elif e is InputEventJoypadButton and e.pressed and terug_t <= 0.0 and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		get_viewport().set_input_as_handled(); _naar(posmod(blad + (1 if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), 4)); nav[blad].grab_focus()
 func _process(d: float) -> void:
 	proef_t -= d
+	if not open_: return
+	status.text = "%s\n%d beelden per seconde" % [RenderingServer.get_video_adapter_name(), Engine.get_frames_per_second()]
 	if terug_t > 0.0:
-		terug_t -= d; zeker.dialog_text = "Is het beeld goed?\nAnders gaat het over %d seconden vanzelf terug." % ceili(terug_t)
+		terug_t -= d; zeker_t.text = "Anders gaat het over %d seconden vanzelf terug." % ceili(terug_t)
 		if terug_t <= 0.0: _terugdraaien()
 # ------------------------------------------------------------------ opbouw
 func _bouw() -> void:
-	var th := Theme.new(); th.default_font_size = 17; var don := ColorRect.new(); don.color = Color(.02, .025, .03, .72); don.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(don); vak = PanelContainer.new(); vak.theme = th; var sb := StyleBoxFlat.new(); sb.bg_color = Color(.075, .085, .095, .97); sb.set_content_margin_all(22); sb.set_corner_radius_all(6); sb.border_color = Color(.78, .60, .28); sb.border_width_top = 3; vak.add_theme_stylebox_override("panel", sb); don.add_child(vak); vak.custom_minimum_size = Vector2(820, 600); vak.set_anchors_and_offsets_preset(Control.PRESET_CENTER); vak.grow_horizontal = Control.GROW_DIRECTION_BOTH; vak.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); vak.add_child(v); tabs = TabContainer.new(); tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(tabs)
-	var a := _blad("Spel"); knopen["verder"] = _knop(a, "Verder spelen", dicht); _kop(a, "Wereld"); _keus(a, "dagdeel", "Dagdeel", ["Middag", "Schemer", "Avond"]); _vink(a, "regen_aan", "Motregen"); _schuif(a, "muis", "Muisgevoeligheid", .2, 3.0, .05, func(x): return "%d%%" % roundi(x * 100)); _keus(a, "bak", "Versnellingsbak", ["Automaat", "Schakelen zonder koppeling", "Schakelen met koppeling"]); _kop(a, ""); _knop(a, "Samen spelen", func(): dicht(); g.net.open()); _knop(a, "Spel afsluiten", func(): get_tree().quit())
-	var b := _blad("Beeld"); _kop(b, "Scherm"); _keus(b, "scherm", "Weergave", ["Venster", "Volledig scherm (randloos)", "Volledig scherm (exclusief)"]); _keus(b, "maat", "Venstergrootte", ["1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3840 x 2160"]); _keus(b, "vsync", "V-sync", ["Uit", "Aan", "Adaptief"]); _keus(b, "fps", "Hoogste beeldsnelheid", ["Onbeperkt", "30", "60", "120", "144", "165", "240"]); _schuif(b, "helder", "Helderheid", .7, 1.4, .01, func(x): return "%d%%" % roundi(x * 100))
-	_kop(b, "Kwaliteit"); _keus(b, "kwal", "Stand", ["Laag", "Midden", "Hoog", "Ultra", "Aangepast"])
+	wortel = Control.new(); wortel.set_anchors_preset(Control.PRESET_FULL_RECT); wortel.theme = O.thema(); add_child(wortel)
+	var waas := ColorRect.new(); waas.set_anchors_preset(Control.PRESET_FULL_RECT); waas.material = O.waas(); wortel.add_child(waas)
+	# links
+	var li := VBoxContainer.new(); li.anchor_bottom = 1.0; li.offset_left = 72; li.offset_right = 332; li.offset_top = 64; li.offset_bottom = -52; li.add_theme_constant_override("separation", 6); wortel.add_child(li)
+	var bril := O.Bril.new(); bril.custom_minimum_size = Vector2(64, 30); li.add_child(bril); var ti := O.tekst(li, "Just a Man\nwith Glasses", 30, O.WIT, true); ti.add_theme_constant_override("line_spacing", -4); var r0 := Control.new(); r0.custom_minimum_size.y = 34; li.add_child(r0)
+	knopen["verder"] = O.Nav.new(); knopen.verder.zet("Verder spelen", true); li.add_child(knopen.verder); knopen.verder.pressed.connect(func(): _klik(); dicht()); var r1 := Control.new(); r1.custom_minimum_size.y = 14; li.add_child(r1)
+	for i in 4: var k := O.Nav.new(); k.zet(TITELS[i]); li.add_child(k); nav.append(k); k.pressed.connect(func(): _klik(); _naar(i))
+	var veer := Control.new(); veer.size_flags_vertical = Control.SIZE_EXPAND_FILL; li.add_child(veer); var st := O.Nav.new(); st.zet("Spel afsluiten"); li.add_child(st); st.pressed.connect(func(): get_tree().quit()); var r2 := Control.new(); r2.custom_minimum_size.y = 8; li.add_child(r2); status = O.tekst(li, "", 13, O.STIL); status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# rechts
+	for i in 4:
+		var b := Control.new(); b.anchor_right = 1.0; b.anchor_bottom = 1.0; b.offset_left = 420; b.offset_right = -72; b.offset_top = 60; b.offset_bottom = -124; wortel.add_child(b); O.tekst(b, TITELS[i], 44, O.WIT, true); var s := ScrollContainer.new(); s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); s.offset_top = 78; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.follow_focus = true; b.add_child(s)
+		var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.custom_minimum_size.x = 640; v.add_theme_constant_override("separation", 0); s.add_child(v); var rm := MarginContainer.new(); bladen.append([b, v])
+	uitleg = O.tekst(wortel, "", 16, O.ZACHT); uitleg.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); uitleg.offset_left = 420; uitleg.offset_right = -520; uitleg.offset_top = -100; uitleg.offset_bottom = -44; uitleg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; uitleg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	balk = HBoxContainer.new(); balk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); balk.offset_left = -500; balk.offset_right = -72; balk.offset_top = -96; balk.offset_bottom = -48; balk.alignment = BoxContainer.ALIGNMENT_END; balk.add_theme_constant_override("separation", 10); wortel.add_child(balk)
+	_knop(balk, "Standaard", _std_beeld); knopen["annuleren"] = _knop(balk, "Annuleren", _annuleer); knopen["toepassen"] = _knop(balk, "Toepassen", _toepassen, true)
+	# spel
+	var a: VBoxContainer = bladen[0][1]; O.kop(a, "Wereld"); _keus(a, "dagdeel", "Dagdeel", ["Middag", "Schemer", "Avond"], "Hoe laat het is in de wijk. Werkt meteen."); _vink(a, "regen_aan", "Motregen", "Nat wegdek, plassen en minder grip."); O.kop(a, "Rijden en kijken"); _keus(a, "bak", "Versnellingsbak", ["Automaat", "Schakelen", "Schakelen met koppeling"], "Bij de automaat hoef je alleen gas te geven. Bij schakelen gaat Shift omhoog en Ctrl omlaag."); _schuif(a, "muis", "Muisgevoeligheid", .2, 3.0, .05, func(x): return "%d%%" % roundi(x * 100), "Hoe snel de camera met je muis meedraait."); O.kop(a, "Samen"); _actie(a, "Samen spelen", "Openen", func(): dicht(); g.net.open(), "Een wijk openzetten of bij iemand meedoen.")
+	# beeld
+	var b: VBoxContainer = bladen[1][1]; O.kop(b, "Kwaliteit"); _keus(b, "kwal", "Stand", ["Laag", "Midden", "Hoog", "Ultra", "Aangepast"], "Zet alles hieronder in een keer goed. Midden is bedoeld voor een gewone videokaart, Ultra voor een zware."); O.kop(b, "Scherm"); _keus(b, "scherm", "Weergave", ["Venster", "Randloos", "Volledig scherm"], "Randloos wisselt het makkelijkst met andere programma's."); _keus(b, "maat", "Venstergrootte", ["1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3840 x 2160"], "Alleen van belang in een venster."); _keus(b, "vsync", "V-sync", ["Uit", "Aan", "Adaptief"], "Voorkomt scheuren in het beeld. Uit geeft de kortste reactietijd."); _keus(b, "fps", "Hoogste beeldsnelheid", ["Onbeperkt", "30", "60", "120", "144", "165", "240"], "Een grens houdt je videokaart koeler en stiller."); _schuif(b, "helder", "Helderheid", .7, 1.4, .01, func(x): return "%d%%" % roundi(x * 100), "Je ziet het verschil meteen achter dit menu.")
 	if hd():
-		_kop(b, "Geavanceerd"); _schuif(b, "schaal", "Renderschaal (onder 100% met FSR)", .5, 1.5, .01, func(x): return "%d%%" % roundi(x * 100)); _keus(b, "aa", "Randen gladmaken", ["Uit", "SMAA", "SMAA + MSAA 2x", "SMAA + MSAA 4x"]); _keus(b, "aniso", "Textuurscherpte schuin gezien", ["Uit", "2x", "4x", "8x", "16x"]); _keus(b, "schaduw", "Schaduwen", ["Laag", "Midden", "Hoog", "Ultra"]); _keus(b, "ao", "Schaduw in hoeken en kieren", ["Uit", "SSAO", "SSAO en kaatslicht (SSIL)"]); _keus(b, "spiegel", "Spiegelingen", ["Uit", "Schermspiegeling (SSR)", "SSR en omgeving"]); _vink(b, "sdfgi", "Rondkaatsend licht (SDFGI, zwaar)"); _vink(b, "mist3d", "Mist met diepte"); _schuif(b, "ver", "Zichtafstand van details", .6, 2.5, .1, func(x): return "x %.1f" % x); _schuif(b, "gras", "Gras tot", 15, 70, 1, func(x): return "%d m" % x); _schuif(b, "regen", "Regendruppels", 1000, 10000, 500, func(x): return "%d" % x); _knop(b, "Meten wat elk effect kost op deze videokaart (2 minuten)", func(): dicht(); g._meet())
-	var rb := HBoxContainer.new(); rb.alignment = BoxContainer.ALIGNMENT_END; rb.add_theme_constant_override("separation", 10); b.get_parent().get_parent().add_child(rb); knopen["toepassen"] = _knop(rb, "Toepassen", _toepassen); _knop(rb, "Annuleren", func(): W = I.D.duplicate(true); _vul()); _knop(rb, "Standaard", _std_beeld)
-	var c := _blad("Geluid")
+		O.kop(b, "Geavanceerd"); _schuif(b, "schaal", "Renderschaal", .5, 1.5, .01, func(x): return "%d%%" % roundi(x * 100), "Onder 100% rekent het spel kleiner en vergroot met FSR. Helpt het meest bij een laag aantal beelden."); _keus(b, "aa", "Randen gladmaken", ["Uit", "SMAA", "SMAA + MSAA 2x", "SMAA + MSAA 4x"], "MSAA maakt takken en daklijsten rustig, maar kost videogeheugen."); _keus(b, "aniso", "Textuurscherpte", ["Uit", "2x", "4x", "8x", "16x"], "Hoe scherp straat en gevels blijven als je er schuin op kijkt. Kost bijna niets."); _keus(b, "schaduw", "Schaduwen", ["Laag", "Midden", "Hoog", "Ultra"], "Scherpte en zachtheid van schaduwen."); _keus(b, "ao", "Schaduw in kieren", ["Uit", "SSAO", "SSAO + kaatslicht"], "Donkerder in hoeken en onder dingen, zodat alles echt op de grond staat."); _keus(b, "spiegel", "Spiegelingen", ["Uit", "Scherm", "Scherm en omgeving"], "Huizen en lucht in ruiten, lak en plassen."); _vink(b, "sdfgi", "Rondkaatsend licht", "Licht dat van muren en straat terugkomt (SDFGI). Het zwaarste onderdeel."); _vink(b, "mist3d", "Mist met diepte", "Lichtbundels en nevel tussen de huizen."); _schuif(b, "ver", "Zichtafstand", .6, 2.5, .1, func(x): return "x %.1f" % x, "Hoe ver kleine dingen als fietsen en containers zichtbaar blijven."); _schuif(b, "gras", "Gras tot", 15, 70, 1, func(x): return "%d m" % x, "Losse grassprieten tot deze afstand."); _schuif(b, "regen", "Regendruppels", 1000, 10000, 500, func(x): return "%d" % x, "Alleen van belang als het regent."); _actie(b, "Meten op deze videokaart", "Start", func(): dicht(); g._meet(), "Duurt ongeveer 2 minuten en laat zien wat elk effect kost.")
+	# geluid
+	var c: VBoxContainer = bladen[2][1]; O.kop(c, "Volume")
 	for q in I.BUSSEN: _volume(c, q[0], q[1])
-	_kop(c, ""); _knop(c, "Standaard geluid", _std_geluid)
-	var d := _blad("Besturing")
-	for q in [["Lopen", "W A S D, muis    Shift rennen"], ["Instappen, deur, 112", "E of F"], ["Slaan, trappen", "linker- en rechtermuisknop (alleen bij iemand die ligt)"], ["Rijden", "W A S D    spatie handrem    H toeter    C camera    Z vertraagd"], ["Richtingaanwijzer", "-  links      +  rechts      nog een keer is uit"], ["Schakelen", "B  soort bak    Shift en Ctrl, of 1 t/m 5    N vrij    R achteruit"], ["Weer en tijd", "T  dagdeel      R  regen (te voet)"], ["Overig", "Esc menu    F2 samen spelen    F3 beelden per seconde    F11 volledig scherm"]]: var h := HBoxContainer.new(); d.add_child(h); _lab(h, q[0], 210).modulate = Color(1, .85, .55); var t := _lab(h, q[1], 0); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	zeker = ConfirmationDialog.new(); zeker.title = "Beeld"; zeker.ok_button_text = "Houden"; zeker.cancel_button_text = "Terug"; add_child(zeker); zeker.confirmed.connect(func(): terug_t = 0.0; I.bewaar()); zeker.canceled.connect(_terugdraaien)
+	_actie(c, "Alles terug naar standaard", "Herstel", _std_geluid, "Zet alle volumes terug zoals bij de eerste start.")
+	# besturing
+	var d: VBoxContainer = bladen[3][1]
+	for bl in [["Te voet", [["Lopen", ["W", "A", "S", "D"]], ["Rennen", ["Shift"]], ["Instappen, deur opentrekken, 112", ["E", "F"]], ["Slaan of trappen bij iemand die ligt", ["Muis links", "Muis rechts"]]]], ["In de auto", [["Sturen, gas en rem", ["W", "A", "S", "D"]], ["Handrem", ["Spatie"]], ["Richtingaanwijzer links, rechts", ["-", "+"]], ["Toeter", ["H"]], ["Camera", ["C"]], ["Schakelen op, terug", ["Shift", "Ctrl"]], ["Vrij, achteruit", ["N", "R"]], ["Soort versnellingsbak", ["B"]], ["Vertraagd beeld", ["Z"]]]], ["Overig", [["Dagdeel", ["T"]], ["Regen (te voet)", ["R"]], ["Samen spelen", ["F2"]], ["Beelden per seconde", ["F3"]], ["Volledig scherm", ["F11"]], ["Menu", ["Esc"]]]]]:
+		O.kop(d, bl[0]); for q in bl[1]: var h := _rij(d, q[0], ""); h.add_child(O.toetsen(q[1]))
+	# beeld houden?
+	zeker = O.vraag("Is het beeld goed?"); wortel.add_child(zeker); zeker_t = zeker.get_meta("tekst"); var zr: HBoxContainer = zeker.get_meta("rij"); _knop(zr, "Terug", _terugdraaien); knopen["houden"] = _knop(zr, "Houden", _houden, true); zeker.visible = false
+func _houden() -> void: terug_t = 0.0; zeker.visible = false; terug = {}; I.bewaar(); nav[1].grab_focus()
+func _naar(i: int, direct := false) -> void:
+	blad = i; uitleg.text = ""; balk.visible = i == 1
+	for k in 4: nav[k].actief = k == i; nav[k].queue_redraw(); bladen[k][0].visible = k == i
+	var b: Control = bladen[i][0]
+	if direct: b.modulate.a = 1.0; b.offset_top = 60; return
+	b.modulate.a = 0.0; b.offset_top = 74; var t := _tween(); t.tween_property(wortel, "modulate:a", 1.0, .1); t.tween_property(b, "modulate:a", 1.0, .18); t.tween_property(b, "offset_top", 60.0, .22)
+func _gewijzigd(ja: bool) -> void:
+	gewijzigd = ja; knopen.toepassen.disabled = not ja; knopen.annuleren.disabled = not ja
+func _annuleer() -> void: W = I.D.duplicate(true); g.env.adjustment_brightness = W.helder; _vul(); _gewijzigd(false)
 func _std_beeld() -> void:
 	for k in ["scherm", "maat", "vsync", "fps", "kwal", "helder", "eigen"]: W[k] = {} if I.STANDAARD[k] is Dictionary else I.STANDAARD[k]
-	_vul()
+	_vul(); _gewijzigd(true)
 func _std_geluid() -> void:
 	for q in I.BUSSEN: W.geluid[q[0]] = q[2]; W.stil[q[0]] = false
 	_geluid_nu(""); _vul()
+func _knop(o: Node, t: String, f: Callable, vol := false) -> Button:
+	var k := O.knop(t, vol); k.pressed.connect(func(): _klik(); f.call()); o.add_child(k); return k
+func _rij(o: Node, t: String, u: String) -> O.Rij: var h := O.Rij.new(); h.zet(t); h.wijs.connect(func(): uitleg.text = u); o.add_child(h); return h
+func _keus(o: Node, k: String, t: String, l: Array, u: String) -> void: var x := O.Keuze.new(); x.zet(l); _rij(o, t, u).erbij(x); velden[k] = x; x.item_selected.connect(func(_i): _klik(); _veranderd(k))
+func _vink(o: Node, k: String, t: String, u: String) -> void: var x := O.Schakel.new(); _rij(o, t, u).erbij(x); velden[k] = x; x.toggled.connect(func(_b): _klik(); _veranderd(k))
+func _schuif(o: Node, k: String, t: String, a: float, b: float, s: float, toon: Callable, u: String) -> void:
+	var h := _rij(o, t, u); var x := O.schuif(a, b, s); h.erbij(x); var l := O.waarde(h); velden[k] = x; x.value_changed.connect(func(v): l.text = toon.call(v); _veranderd(k))
+func _actie(o: Node, t: String, kn: String, f: Callable, u: String) -> void: var h := _rij(o, t, u); var k := O.knop(kn); k.pressed.connect(func(): _klik(); f.call()); h.erbij(k)
+func _volume(o: Node, b: String, t: String) -> void:
+	var h := _rij(o, t, "Je hoort een voorbeeld terwijl je schuift. Klik op het luidsprekertje voor stil."); var m := O.Stil.new(); h.erbij(m); var x := O.schuif(0, 100, 1); h.erbij(x); var l := O.waarde(h); velden["v_" + b] = x; velden["m_" + b] = m
+	x.value_changed.connect(func(v): _vol_nu(b, v, l)); m.toggled.connect(func(s): _stil_nu(b, s))
 func _vol_nu(b: String, v: float, l: Label) -> void:
 	l.text = "%d%%" % v
 	if not bezig: W.geluid[b] = int(v); _geluid_nu(b)
 func _stil_nu(b: String, s: bool) -> void:
 	if not bezig: W.stil[b] = s; _geluid_nu(b)
-func _blad(n: String) -> VBoxContainer:
-	var o := VBoxContainer.new(); o.name = n; tabs.add_child(o); var s := ScrollContainer.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.follow_focus = true; o.add_child(s); var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 8); s.add_child(v); return v
-func _lab(o: Node, t: String, b: float) -> Label: var l := Label.new(); l.text = t; l.custom_minimum_size.x = b; o.add_child(l); return l
-func _kop(o: Node, t: String) -> void: var l := _lab(o, t, 0); l.modulate = Color(1, .80, .45); l.add_theme_font_size_override("font_size", 19)
-func _knop(o: Node, t: String, f: Callable) -> Button: var k := Button.new(); k.text = t; k.pressed.connect(func(): _klik(); f.call()); o.add_child(k); return k
-func _rij(o: Node, t: String) -> HBoxContainer: var h := HBoxContainer.new(); o.add_child(h); _lab(h, t, 330); return h
-func _keus(o: Node, k: String, t: String, l: Array) -> void:
-	var x := OptionButton.new()
-	for q in l: x.add_item(q)
-	x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _rij(o, t).add_child(x); velden[k] = x; x.item_selected.connect(func(_i): _klik(); _veranderd(k))
-func _vink(o: Node, k: String, t: String) -> void: var x := CheckButton.new(); _rij(o, t).add_child(x); velden[k] = x; x.toggled.connect(func(_b): _veranderd(k))
-func _schuif(o: Node, k: String, t: String, a: float, b: float, s: float, toon: Callable) -> void: var h := _rij(o, t); var x := HSlider.new(); x.min_value = a; x.max_value = b; x.step = s; x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(x); var l := _lab(h, "", 78); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; velden[k] = x; x.value_changed.connect(func(v): l.text = toon.call(v); _veranderd(k))
-func _volume(o: Node, b: String, t: String) -> void:
-	var h := _rij(o, t); var x := HSlider.new(); x.max_value = 100; x.size_flags_horizontal = Control.SIZE_EXPAND_FILL; x.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(x); var l := _lab(h, "", 60); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; var m := CheckBox.new(); m.text = "stil"; h.add_child(m); velden["v_" + b] = x; velden["m_" + b] = m
-	x.value_changed.connect(func(v): _vol_nu(b, v, l)); m.toggled.connect(func(s): _stil_nu(b, s))
 # ------------------------------------------------------------------ waarden heen en weer
 const MATEN := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]; const FPS := [0, 30, 60, 120, 144, 165, 240]
 const LOS := ["schaal", "aa", "aniso", "schaduw", "ao", "spiegel", "sdfgi", "mist3d", "ver", "gras", "regen"]
@@ -83,12 +117,13 @@ func _vul_los(o: Dictionary) -> void:
 	var u := _uit_o(o)
 	for k in LOS:
 		var x = velden[k]
-		if x is OptionButton: x.selected = u[k]
-		elif x is CheckButton: x.set_pressed_no_signal(u[k])
+		if x is O.Keuze: x.selected = u[k]
+		elif x is O.Schakel: x.set_pressed_no_signal(u[k]); x.queue_redraw()
 		else: x.value = u[k]
 func _veranderd(k: String) -> void:
 	if bezig: return
 	var f := velden
+	if not k in ["dagdeel", "regen_aan", "muis", "bak"]: _gewijzigd(true)
 	match k:
 		"dagdeel": if not g.net.aan() or g.net.is_host(): g.tijd = f.dagdeel.selected
 		"regen_aan": if not g.net.aan() or g.net.is_host(): g.nat = 1.0 if f.regen_aan.button_pressed else 0.0
@@ -105,14 +140,14 @@ func _veranderd(k: String) -> void:
 			elif hd(): W.eigen = _naar_o()
 		_: if k in LOS: W.kwal = 4; f.kwal.selected = 4; W.eigen = _naar_o()
 func _toepassen() -> void:
-	var o := I.D; terug = o.duplicate(true); var ander: bool = o.scherm != W.scherm or (W.scherm == 0 and o.maat != W.maat); I.D = W.duplicate(true); I.scherm(); I.beeld(g); g.env.adjustment_brightness = I.D.helder
-	if ander: terug_t = 12.0; zeker.popup_centered(Vector2i(430, 150))      # nieuwe weergave: pas houden als je hem echt ziet
+	var o := I.D; _gewijzigd(false); terug = o.duplicate(true); var ander: bool = o.scherm != W.scherm or (W.scherm == 0 and o.maat != W.maat); I.D = W.duplicate(true); I.scherm(); I.beeld(g); g.env.adjustment_brightness = I.D.helder
+	if ander: terug_t = 12.0; zeker.visible = true; knopen.houden.grab_focus()      # nieuwe weergave: pas houden als je hem echt ziet
 	else: I.bewaar()
 func _terugdraaien() -> void:
 	if terug.is_empty(): return
-	terug_t = 0.0; zeker.hide(); I.D = terug.duplicate(true); terug = {}; W = I.D.duplicate(true); I.scherm(); I.beeld(g); I.bewaar(); _vul()
+	terug_t = 0.0; zeker.visible = false; nav[1].grab_focus(); I.D = terug.duplicate(true); terug = {}; W = I.D.duplicate(true); I.scherm(); I.beeld(g); I.bewaar(); _vul()
 func _geluid_nu(b: String) -> void:
 	I.D.geluid = W.geluid.duplicate(); I.D.stil = W.stil.duplicate(); I.geluid(); I.bewaar()
 	if b != "" and proef_t <= 0.0: proef_t = .35; proef.bus = b; proef.stream = g.sfx.st.get(VOORBEELD[b]) if g.sfx.st.has(VOORBEELD[b]) else load("res://assets/geluid/%s.res" % VOORBEELD[b]); proef.play(); get_tree().create_timer(1.2, true).timeout.connect(func(): if proef_t < -.8: proef.stop())
 func _klik() -> void:
-	if g.sfx.st.has("tik"): proef.bus = "Interface"; proef.stream = g.sfx.st.tik; proef.volume_db = -8; proef.play(); proef.volume_db = 0
+	if g.sfx.st.has("tik"): tikker.stream = g.sfx.st.tik; tikker.play()

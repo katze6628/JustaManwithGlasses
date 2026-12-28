@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.8-test
+- Fixed: cars in traffic vanished when you hit them or tried to steal them. The car was moved to the centre of the map at the moment it came loose from traffic. The explanation given in 0.8.7 (depth equality on some graphics cards) was wrong, and that workaround has been removed
+- Fixed: the automatic gearbox now shifts on engine speed instead of road speed, so the needle no longer sits in the red
+- Fixed: changing the window size from the menu cut off the picture instead of scaling it
+- Fixed: joining with `--verbind` gave up when the host was still loading. It now keeps trying
+- New look for the menu (`Esc`), with explanations for each option and support for keyboard and controller
+- `./samen_test.sh` opens two connected windows side by side to try multiplayer on one computer
+- Windows version with every release, on the GitHub releases page
+
 ## 0.8.7-test
 - Fixed: damaged cars could turn invisible on some graphics cards, also after breaking a window. They are now drawn in a way that does not depend on exact depth equality, and the game checks at start-up which method works (`schadetest.txt`)
 - Fixed: bodies and bicycles became non-solid once they lay still. Wheels now climb over them, with injuries, bent frames and tyre marks

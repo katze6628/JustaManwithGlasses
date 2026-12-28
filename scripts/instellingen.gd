@@ -25,11 +25,18 @@ static func geluid() -> void:
 	for b in BUSSEN:
 		var i := AudioServer.get_bus_index(b[0]); if i < 0: continue
 		var v: float = D.geluid[b[0]] / 100.0; AudioServer.set_bus_volume_db(i, linear_to_db(maxf(.0001, v * v))); AudioServer.set_bus_mute(i, D.stil[b[0]] or v <= 0.0)
+static func helft() -> int:
+	## samen_test.sh: twee vensters naast elkaar op 1 pc. 0 = links, 1 = rechts, -1 = gewoon spelen
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--helft="): return 1 if a.ends_with("rechts") else 0
+	return -1
 static func scherm() -> void:
 	if DisplayServer.get_name() == "headless": return
-	var m: int = [DisplayServer.WINDOW_MODE_WINDOWED, DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN][D.scherm]
-	if DisplayServer.window_get_mode() != m: DisplayServer.window_set_mode(m)
-	if D.scherm == 0 and DisplayServer.window_get_size() != D.maat: var s := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var w: Vector2i = D.maat.min(s.size); DisplayServer.window_set_size(w); DisplayServer.window_set_position(s.position + (s.size - w) / 2)
+	var r: Window = (Engine.get_main_loop() as SceneTree).root      # via het venster zelf: buiten DisplayServer om weet Godot niet dat het beeld mee moet schalen
+	if helft() >= 0:
+		var u := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var b := Vector2i(u.size.x / 2, mini(u.size.x * 9 / 32, u.size.y)); r.mode = Window.MODE_WINDOWED; r.size = b; r.position = u.position + Vector2i(b.x * helft(), (u.size.y - b.y) / 2); r.title = ("%s (%s)" % ["Host" if helft() == 0 else "Gast", "samen testen"]); Engine.max_fps = 60; return
+	var m: Window.Mode = [Window.MODE_WINDOWED, Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN][D.scherm]
+	if r.mode != m: r.mode = m
+	if D.scherm == 0 and r.size != D.maat: var s := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var w: Vector2i = D.maat.min(s.size); r.size = w; r.position = s.position + (s.size - w) / 2
 	DisplayServer.window_set_vsync_mode([DisplayServer.VSYNC_DISABLED, DisplayServer.VSYNC_ENABLED, DisplayServer.VSYNC_ADAPTIVE][D.vsync]); Engine.max_fps = D.fps
 static func beeld(g) -> void:
 	## kwaliteit van de wereld. In de HD-scene kunnen de onderdelen ook los

@@ -14,7 +14,8 @@ func warm(waar: Node3D) -> void:
 static func rechts(f: Vector2) -> Vector2: return Vector2(-f.y, f.x)
 func maak_los(w) -> void:
 	if w.los: return
-	w.los = true; w.vel = w.fwd * w.v; w.gw = w.gier; w.pos = w.midden(); w.massa = w.M.massa; w.traag = w.massa * (pow(w.M.L * 2, 2) + pow(w.M.W * 2, 2)) / 12.0 * .95; w.toegang = false; w.knip = 0
+	var m: Vector2 = w.midden()      # eerst de plek vragen: zodra los aan staat geeft midden() w.pos terug, en die is dan nog leeg
+	w.los = true; w.vel = w.fwd * w.v; w.gw = w.gier; w.pos = m; w.massa = w.M.massa; w.traag = w.massa * (pow(w.M.L * 2, 2) + pow(w.M.W * 2, 2)) / 12.0 * .95; w.toegang = false; w.knip = 0
 # ------------------------------------------------------------------ rijden met krachten
 func stap(w, dt: float) -> void:
 	var stil: bool = w.vel.length() < .04 and absf(w.gw) < .02 and w.gas == 0.0
@@ -322,45 +323,27 @@ func verf(w) -> void:
 	## schade naar het beeld: alle onderdelen krijgen hun eigen vervormbare materiaal
 	if not w.romp: return
 	if w.mats.is_empty():
-		var lak := ShaderMaterial.new(); lak.shader = _lak2(); lak.render_priority = -1 if modus == 1 else 0; var gl := ShaderMaterial.new(); gl.shader = load("res://shaders/nl_autoruit.gdshader"); var on := _deel(Color(.022, .022, .023), .58, 0, 0); var kop := _deel(Color(.8, .82, .84), .1, .2, 0, Color(1, .96, .90), .8); w.rood = _deel(Color(.36, .010, .012), .06, 0, 3, Color(1, .035, .015), .55); var ch := _deel(Color(.72, .73, .74), .16, 1.0, 0); var bi := _deel(Color.WHITE, .75, 0, 2); w.mats = [lak, gl, on, kop, w.rood, bi, ch]; w.remn.material_override = w.rood
-		w.romp.mesh = _fijn(w.t); w.hi = true; if modus == 1: schaduw_erbij(w, w.romp)
+		var lak := ShaderMaterial.new(); lak.shader = _lak2(); var gl := ShaderMaterial.new(); gl.shader = load("res://shaders/nl_autoruit.gdshader"); var on := _deel(Color(.022, .022, .023), .58, 0, 0); var kop := _deel(Color(.8, .82, .84), .1, .2, 0, Color(1, .96, .90), .8); w.rood = _deel(Color(.36, .010, .012), .06, 0, 3, Color(1, .035, .015), .55); var ch := _deel(Color(.72, .73, .74), .16, 1.0, 0); var bi := _deel(Color.WHITE, .75, 0, 2); w.mats = [lak, gl, on, kop, w.rood, bi, ch]; w.remn.material_override = w.rood
+		w.romp.mesh = _fijn(w.t); w.hi = true;
 		var rl: PackedVector2Array = Zacht.stof(w.t).rl; var rz: PackedFloat32Array = Zacht.stof(w.t).rz; var leeg := PackedVector3Array(); leeg.resize(135)
 		for i in 6: w.romp.set_surface_override_material(i, [lak, gl, on, ch, kop, bi][i])
-		for m in w.mats + w.schaduwen: m.set_shader_parameter("rl", rl); m.set_shader_parameter("rz", rz); m.set_shader_parameter("rw", w.M.W); m.set_shader_parameter("rk", leeg); if m != lak: m.set_shader_parameter("model", float(w.t))
+		for m in w.mats: m.set_shader_parameter("rl", rl); m.set_shader_parameter("rz", rz); m.set_shader_parameter("rw", w.M.W); m.set_shader_parameter("rk", leeg); if m != lak: m.set_shader_parameter("model", float(w.t))
 	var a := PackedVector4Array(w.dp); var b := PackedVector4Array(w.dk); a.resize(12); b.resize(12)
-	for m in w.mats + w.schaduwen: m.set_shader_parameter("dp", a); m.set_shader_parameter("dk", b); m.set_shader_parameter("deuk_n", w.dp.size()); m.set_shader_parameter("klep", w.klep if not (w.weg >> 1) & 1 else 0.0); m.set_shader_parameter("weg", w.weg)
+	for m in w.mats: m.set_shader_parameter("dp", a); m.set_shader_parameter("dk", b); m.set_shader_parameter("deuk_n", w.dp.size()); m.set_shader_parameter("klep", w.klep if not (w.weg >> 1) & 1 else 0.0); m.set_shader_parameter("weg", w.weg)
 	var s := PackedVector4Array(w.sterren); s.resize(5); w.mats[1].set_shader_parameter("ster", s); var bb := PackedVector4Array(w.bloed); bb.resize(4); w.mats[1].set_shader_parameter("bloed", bb); var rw_ := Vector4(w.ruit[0], w.ruit[1], w.ruit[2], 0); w.mats[0].set_shader_parameter("ruitweg", rw_); w.mats[1].set_shader_parameter("ruitweg", rw_); w.mats[3].set_shader_parameter("gloed_e", 0.0 if w.licht_kapot[0] and w.licht_kapot[1] else .8); beeld(w)
 func beeld(w) -> void:
 	if not w.romp: return
 	if w.mats.is_empty(): verf(w); return
-	if w.zacht: for m in w.mats + w.schaduwen: m.set_shader_parameter("rk", w.zacht.D)
+	if w.zacht: for m in w.mats: m.set_shader_parameter("rk", w.zacht.D)
 	for q in w.lijf.get_children():
 		if q.has_meta("plek"):
 			var p: Vector3 = q.get_meta("plek"); q.position = verschuif(w, p); q.visible = not ((w.weg >> (2 if p.z < 0 else 3)) & 1)
-# Godot tekent vaste dingen eerst als diepte en daarna in kleur, met de eis dat de diepte exact gelijk is (COMPARE_OP_EQUAL). Rekent een videokaart de vervorming
-# in die twee rondes een haar verschillend uit, dan valt elke pixel weg en is de auto "verdwenen". modus 1 tekent beschadigde auto's in een ronde, met eigen diepte.
-# nl_schadetest.gd kijkt bij het starten welke manier op deze videokaart klopt. modus 2 = noodoplossing: geen vervorming in beeld, wel een zichtbare auto
-static var modus := 0; static var _lak2s := {}; static var _deels := {}
-static func _om(code: String, m: int) -> String:
-	if m == 0: return code
-	if m == 2: return code.replace("deuk_n>0||klep>0.||rw>0.", "false").replace("kreuk_=deukn(VERTEX,nn,soort==2?0.:.4);", "kreuk_=0.;")
-	var i := code.rfind("}"); return code.substr(0, i).replace("cull_disabled", "cull_disabled, depth_draw_always") + " ALPHA=1.0; }\n"
-static func _lak2(m := modus) -> Shader:
-	if not _lak2s.has(m): var s := Shader.new(); s.code = _om((load("res://shaders/nl_lak.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial; render_mode cull_disabled;"), m); _lak2s[m] = s
-	return _lak2s[m]
-static var _weg_m: ShaderMaterial
-static func _onzichtbaar() -> ShaderMaterial:
-	if not _weg_m: _weg_m = ShaderMaterial.new(); _weg_m.shader = Shader.new(); _weg_m.shader.code = "shader_type spatial; render_mode shadows_disabled; void vertex(){ VERTEX=vec3(0.); }"
-	return _weg_m
-static func _deel_s(m := modus) -> Shader:
-	if m == 0: return load("res://shaders/nl_deel.gdshader")
-	if not _deels.has(m): var s := Shader.new(); s.code = _om((load("res://shaders/nl_deel.gdshader") as Shader).code, m); _deels[m] = s
-	return _deels[m]
-func schaduw_erbij(w, bij: MeshInstance3D) -> void:
-	## in modus 1 geeft de auto zelf geen schaduw; dit onzichtbare lijf met dezelfde vervorming doet dat
-	var q := MeshInstance3D.new(); q.mesh = deel_mesh(w.t, [0]); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; q.custom_aabb = AABB(Vector3(-3, -1, -4), Vector3(6, 4, 8)); bij.add_child(q); var m := ShaderMaterial.new(); m.shader = _lak2(0); q.set_surface_override_material(0, m); q.set_instance_shader_parameter("lak", Vector4(.3, .3, .3, w.t)); w.schaduwen.append(m)
+static var _lak2s: Shader
+static func _lak2() -> Shader:
+	if not _lak2s: _lak2s = Shader.new(); _lak2s.code = (load("res://shaders/nl_lak.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial; render_mode cull_disabled;")
+	return _lak2s
 static func _deel(k: Color, r: float, m: float, s: int, g := Color.BLACK, e := 0.0) -> ShaderMaterial:
-	var x := ShaderMaterial.new(); x.shader = _deel_s(); x.render_priority = -1 if modus == 1 else 0; x.set_shader_parameter("kleur", k); x.set_shader_parameter("ruw", r); x.set_shader_parameter("metaal", m); x.set_shader_parameter("soort", s); x.set_shader_parameter("gloed", g); x.set_shader_parameter("gloed_e", e); return x
+	var x := ShaderMaterial.new(); x.shader = load("res://shaders/nl_deel.gdshader"); x.set_shader_parameter("kleur", k); x.set_shader_parameter("ruw", r); x.set_shader_parameter("metaal", m); x.set_shader_parameter("soort", s); x.set_shader_parameter("gloed", g); x.set_shader_parameter("gloed_e", e); return x
 # ------------------------------------------------------------------ een lichaamspunt tegen de vorm van een auto
 static func punt(w, p: Vector3, r: float) -> Dictionary:
 	## p in wereld (y vanaf de weg). Geeft de duwrichting, diepte en het geraakte vlak. Vorm = zijaanzicht van de auto, uitgetrokken over de breedte

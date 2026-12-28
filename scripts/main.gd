@@ -24,7 +24,8 @@ var tekst_i := 0
 
 
 func _ready() -> void:
-	if "--wijk" in OS.get_cmdline_user_args(): get_tree().change_scene_to_file.call_deferred("res://scenes/open_wereld.tscn"); set_process(false); set_physics_process(false); set_process_input(false); set_process_unhandled_input(false); return      # testlocatie, voor de Windows-versie
+	var wk: Array = Array(OS.get_cmdline_user_args()).filter(func(q): return q in ["--wijk", "--wijk-hd"])
+	if wk.size(): get_tree().change_scene_to_file.call_deferred("res://hd/open_wereld_hd.tscn" if wk[0] == "--wijk-hd" else "res://scenes/open_wereld.tscn"); set_process(false); set_physics_process(false); set_process_input(false); set_process_unhandled_input(false); return      # testlocatie, voor de Windows-versie
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bot") or a == "--invoer": Thuis.opslaan = false
 		if a.begins_with("--nacht=") and Thuis.D.is_empty(): Thuis.nieuw(); Thuis.D.nacht = int(a.get_slice("=", 1)); Thuis.D.luiers = 3; Thuis.begin = "nacht" if Thuis.begin == "titel" else Thuis.begin
@@ -145,7 +146,7 @@ func _input(e: InputEvent) -> void:
 			KEY_F2: _bloed_knop(); return
 			KEY_F3: Thuis.D.zacht = not Thuis.D.zacht; Thuis.bewaar(); hud.tip("Overprikkeling: " + ("rustiger beeld en geluid" if Thuis.D.zacht else "volledig"), 3); return
 			KEY_F11:
-				var w := DisplayServer.window_get_mode(); DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if w == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN); return
+				var w := get_window(); w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN; return
 			KEY_F10: get_tree().quit(); return
 			KEY_R:
 				if gepauzeerd or fase == F.VERLOREN: _opnieuw()

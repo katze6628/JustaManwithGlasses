@@ -19,11 +19,12 @@ static func denk(w, dt: float, v: float) -> void:
 		w.wisselt -= dt; w.bak = 0
 		if w.wisselt <= 0: w.bak = w.naar; w.sinds = 0.0
 		return
-	if w.stand == 0 and w.bak >= 1 and w.sinds > .7:
-		# schakelpunt uit het echte toerental van deze auto (eigen wielmaat). Slippen de wielen, dan telt de motor zelf ook mee, zodat hij nooit tegen de begrenzer blijft hangen
-		var k := 1.0 if w.t != 2 else .72; var R: float = w.M.R; var rpm := toer_bij(v, w.bak, R); var g: float = w.gas; var op := lerpf(2150, 5850, pow(g, 1.4)) * k; w.rood_t = w.rood_t + dt if w.toeren > 6000 * k and g > .1 and rpm > op * .72 else 0.0
-		if w.bak < 5 and (rpm > op or (w.rood_t > .35 and v > 1.5 and toer_bij(v, w.bak + 1, R) > 1300 * k)): kies(w, w.bak + 1, lerpf(.34, .20, g)); w.rood_t = 0.0; w.net_op = 1.6
-		elif w.bak > 1 and (rpm < lerpf(1150, 2300, g) * k or (g > .92 and w.net_op <= 0.0 and toer_bij(v, w.bak - 1, R) < 4700 * k)): kies(w, w.bak - 1, .24)
+	if w.stand == 0 and w.bak >= 1:
+		# de bak kijkt naar de motor zelf, net als een echte automaat. Alleen als de wielen bij het wegrijden doorslaan telt de snelheid van de auto mee, anders zit je op gras meteen in zijn vijf
+		var k := 1.0 if w.t != 2 else .72; var R: float = w.M.R; var weg_: float = toer_bij(v, w.bak, R); var g: float = w.gas; var rpm: float = maxf(weg_, w.toeren) if weg_ > 1500.0 * k else weg_
+		var op := lerpf(2150, 5350, pow(g, 1.4)) * k; var hoger: float = toer_bij(v, mini(w.bak + 1, 5), R); w.rood_t = w.rood_t + dt if w.toeren > 5500 * k else 0.0
+		if w.bak < 5 and ((rpm > op and w.sinds > .45) or (w.rood_t > .12 and w.sinds > .15 and hoger > 750 * k)): kies(w, w.bak + 1, lerpf(.30, .16, g)); w.rood_t = 0.0; w.net_op = 1.6
+		elif w.bak > 1 and w.sinds > .7 and w.spin < .5 and (weg_ < lerpf(1150, 2300, g) * k * (.75 if w.net_op > 0 else 1.0) or (g > .92 and w.net_op <= 0.0 and toer_bij(v, w.bak - 1, R) < 4300 * k)): kies(w, w.bak - 1, .24)
 static func stap(w, h: float, vx: float, fmax: float) -> float:
 	## geeft de kracht van de voorwielen op de weg
 	var R: float = w.M.R
@@ -31,6 +32,7 @@ static func stap(w, h: float, vx: float, fmax: float) -> float:
 	var rpm: float = w.om_e * RAD; var gas: float = w.gas if w.draait and w.wisselt <= 0 else 0.0; var wr := 9.0 + rpm * .0065 if w.om_e > .5 else 0.0; var Te: float = -wr
 	if w.draait:
 		Te = lerpf(-wr, trek(w.t, rpm) * w.motor, gas)
+		if w.stand == 0: Te = lerpf(Te, -wr, smoothstep(5750.0, 5950.0, rpm / (1.0 if w.t != 2 else .72)))      # de automaat laat de motor nooit in het rode gebied komen
 		if w.stand == 2 and w.spin > .5 and gas > 0: Te = lerpf(Te, -wr, clampf((w.spin - .5) * .55, 0, .9))      # tractiecontrole
 		if rpm < 880: Te = maxf(Te, clampf((880 - rpm) * .32, 0, 62) - wr * .3)
 	var r: float = VER[w.bak] * EIND; var cap: float = 0.0; var om_g: float = w.om_w * r

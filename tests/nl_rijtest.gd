@@ -15,7 +15,16 @@ func sim(s: float, elk := Callable(), dt := DT) -> void:
 	for i in int(s / dt):
 		g.roof.voor(dt); g.rijder.voor(dt); if not V.rijdt: g.jebbe.tick(dt); g._geen_sprong(dt)
 		g.wereld.tik(g.jebbe.position); V.tik(dt); g.buurt.tik(dt); g.rijder.na(dt); g.roof.na(dt)
+		_bewaak(dt)
 		if elk.is_valid(): elk.call()
+var vorige := {}; var sprongen := 0
+func _bewaak(dt: float) -> void:
+	var nu := {}
+	for w in V.wagens:
+		var m: Vector2 = w.midden(); nu[w.id] = m
+		if not verplaatst and vorige.has(w.id) and m.distance_to(vorige[w.id]) > 1.0 + 70.0 * dt: sprongen += 1; if sprongen < 6: print("SPRONG  auto %d (los %s) van %s naar %s" % [w.id, w.los, vorige[w.id], m])
+	vorige = nu; verplaatst = false
+var verplaatst := false
 func heel(w) -> String:
 	if not w in V.wagens: return "uit de lijst"
 	if not is_instance_valid(w.n) or not w.romp.is_visible_in_tree(): return "onzichtbaar"
@@ -38,27 +47,29 @@ func _process(_d: float) -> bool:
 	if aan("boom"): boom()
 	if aan("muur"): muur()
 	if aan("auto"): autos()
+	if aan("verkeer"): verkeer()
 	if aan("mens"): mens()
 	if aan("fiets"): fiets()
 	if aan("ruit"): ruit()
 	if aan("deur"): deur()
 	if aan("knipper"): knipper()
+	zeg(sprongen == 0, "geen enkele auto is ergens gesprongen (%d keer)" % sprongen)
 	print("KLAAR  %d onderdelen, %d fout" % [n, fout]); return true
 func automaat() -> void:
 	g.rijder.bakstand = 0
 	for t in [0, 1, 2, 3, 4, 0]:
 		auto_op(Vector2(272, 61.6), Vector2(1, 0), 0.0, t); g.rijder.start_t = -1.0; inv = [0.0, 1.0, false]; var st := {"rood": 0.0, "mx": 0.0, "wissels": 0, "bak": 1, "t100": 0.0, "t": 0.0, "log": ""}
 		sim(26.0, func():
-			st.t += DT; st.rood = st.rood + DT if a.toeren > (6150 if a.t != 2 else 4480) else 0.0; st.mx = maxf(st.mx, st.rood)
+			st.t += DT; st.rood = st.rood + DT if a.toeren > (6000 if a.t != 2 else 4320) else 0.0; st.mx = maxf(st.mx, st.rood)
 			if a.naar != st.bak: st.wissels += 1; st.log += " %d@%d" % [a.naar, a.v * 3.6]; st.bak = a.naar
 			if st.t100 == 0.0 and a.v > 27.8: st.t100 = st.t
-			if a.pos.x > 330: a.pos.x -= 55; a.pos.y = 61.6; a.fwd = Vector2(1, 0); a.vel = Vector2(a.vel.x, 0); a.gw = 0; V.botsen._na(a); terug())
-		zeg(a.bak >= 4 and st.mx < .5 and st.wissels <= 7, "automaat model %d vol gas: versnelling %d, %d km/u, 0-100 in %.1f s, langst in rood %.2f s, wissels:%s  %s" % [t, a.bak, a.v * 3.6, st.t100, st.mx, st.log, [a.draait, a.pos, a.fwd, a.klap, a.toeren, a.motor]])
+			if a.pos.x > 330: verplaatst = true; a.pos.x -= 55; a.pos.y = 61.6; a.fwd = Vector2(1, 0); a.vel = Vector2(a.vel.x, 0); a.gw = 0; V.botsen._na(a); terug())
+		zeg(a.naar >= 4 and st.mx < .05 and st.wissels <= 7, "automaat model %d vol gas: versnelling %d, %d km/u, 0-100 in %.1f s, langst in rood %.2f s, wissels:%s  %s" % [t, a.bak, a.v * 3.6, st.t100, st.mx, st.log, [a.draait, a.pos, a.fwd, a.klap, a.toeren, a.motor]])
 	auto_op(Vector2(272, 61.6), Vector2(1, 0), 14.0); inv = [0.0, .0, false]; a.bak = 4; a.naar = 4; var h := {"w": 0, "b": 4}
 	sim(12.0, func():
 		inv[1] = .33 if a.v < 14.0 else .18
 		if a.naar != h.b: h.w += 1; h.b = a.naar
-		if a.pos.x > 330: a.pos.x -= 55; V.botsen._na(a); terug())
+		if a.pos.x > 330: verplaatst = true; a.pos.x -= 55; V.botsen._na(a); terug())
 	zeg(h.w <= 3, "rustig 50 rijden: %d keer geschakeld in 12 s (niet jagen)" % h.w)
 func terug() -> void: for i in 4: a.wp[i] = V._wielpunt(a, i)
 func route(ks: Array) -> Array:
@@ -104,7 +115,7 @@ func autos() -> void:
 			auto_op(Vector2(300, 61.6), Vector2(1, 0), v); var b = nieuw(Vector2(312, 61.6 + randf_range(-.8, .8)), Vector2.from_angle(randf() * TAU), randi() % 5); inv = [0.0, 0.0, false]; var st := {"slecht": "", "door": false}; var kant := signf((b.pos - a.pos).dot(a.fwd))
 			for keer in 3:
 				sim(2.0, func(): if st.slecht == "": st.slecht = heel(a) + heel(b), dt)
-				if keer < 2: var d: Vector2 = (b.pos - a.pos).normalized(); a.pos = b.pos - d * 7.0; a.fwd = d; a.vel = d * v * .7; a.gw = 0; V.botsen._na(a); for i in 4: a.wp[i] = V._wielpunt(a, i)
+				if keer < 2: var d: Vector2 = (b.pos - a.pos).normalized(); verplaatst = true; a.pos = b.pos - d * 7.0; a.fwd = d; a.vel = d * v * .7; a.gw = 0; V.botsen._na(a); for i in 4: a.wp[i] = V._wielpunt(a, i)
 			zeg(st.slecht == "", "auto tegen auto %d km/u, drie keer achter elkaar, %d beelden/s: %s" % [v * 3.6, roundi(1 / dt), st.slecht if st.slecht else "beide staan er nog"])
 func slacht_op(p: Vector2, naam: String) -> Variant:
 	var U = g.buurt; var w = U._maak_loper(naam, 3, "armen"); w.p = p; w.dir = Vector2(0, -1); w.vast = true; U.lopers.append(w); U._houding(w, .016); w.n.position = Vector3(p.x, 0, p.y); return w
@@ -162,3 +173,30 @@ func muur() -> void:
 			for q in g.wereld._dozen(Vector3(0, .5, 0)): if q.size.y > 8.0 and q.position.x < 0: b = q; break
 			var c := Vector2(b.end.x, b.get_center().z); var d := Vector2(-1, 0).rotated(h); auto_op(c - d * 5.0, d, v); inv = [0.0, 1.0, false]; var st := {"in": 0.0}; sim(2.5, func(): st["in"] = maxf(st["in"], b.end.x - a.pos.x))
 			zeg(st["in"] < .4 and heel(a) == "", "muur %d km/u onder %d graden: midden van de auto komt %.2f m voorbij de gevel, %s" % [v * 3.6, rad_to_deg(h), st["in"], heel(a)])
+func echt_verkeer(aantal_: int) -> Array:
+	## gewone auto's met een bestuurder, precies zoals het spel ze maakt
+	for w in V.wagens.duplicate(): if w != a: V._weg(w)
+	var k := 0
+	while V.wagens.filter(func(q): return not q.los).size() < aantal_ and k < 3000: k += 1; V._nieuw(true)
+	return V.wagens.filter(func(q): return not q.los)
+func verkeer() -> void:
+	for v in [2.0, 5.0, 12.0, 25.0, 45.0]:
+		for hoek in [0.0, PI / 2, PI]:
+			auto_op(Vector2(300, 61.65), Vector2(1, 0), 0.0); V.aantal = 6; var L := echt_verkeer(6); if L.is_empty(): zeg(false, "geen verkeer"); continue
+			sim(.4); L = L.filter(func(q): return q in V.wagens and not q.los); var b = L[randi() % L.size()]; var m: Vector2 = b.midden(); var d: Vector2 = b.fwd.rotated(hoek); var bl: float = b.M.L if hoek != PI / 2 else b.M.W; a.pos = m - d * (bl + a.M.L + .25); a.fwd = d; a.vel = d * v + b.fwd * b.v * float(hoek == 0.0); a.gw = 0.0; V.botsen._na(a); terug(); verplaatst = true; g.jebbe.position = Vector3(a.pos.x, 0, a.pos.y); inv = [0.0, .3, false]; sim(2.0)
+			zeg(b.los and heel(b) == "" and b.midden().distance_to(m) < 30.0 + v * 1.2, "verkeersauto %s geraakt met %d km/u: staat %.1f m verderop, %s" % [{0.0: "van achteren", PI: "van voren"}.get(hoek, "van opzij"), v * 3.6, b.midden().distance_to(m), heel(b) if heel(b) else ("geraakt" if b.los else "NIET geraakt")])
+	var gelukt := {"ruit": 0, "deur": 0, "sleur": 0}; var n_ := 0; var ergst := 0.0; var stuk := ""
+	for i in 24:
+		ruim(); auto_op(Vector2(300, 61.65), Vector2(1, 0), 0.0); g.rijder.uitstappen(); V._weg(a); a = null; V.aantal = 5; g.jebbe.position = Vector3(300, 0, 61); var L := echt_verkeer(5); if L.is_empty(): continue
+		var b = L[randi() % L.size()]; b.houd = 60.0; b.v = 0.0; for k in 40: g.wereld.tik(Vector3(b.f.x, 0, b.f.y)); 
+		b.af = 2.0; var m: Vector2 = b.midden(); var ri := Vector2(-b.fwd.y, b.fwd.x); var jp: Vector2 = m - ri * (b.M.W + .7) - b.fwd * (b.M.deur[0] + b.M.deur[1]) * .5; g.jebbe.plaats(Vector3(jp.x, 0, jp.y), 0); g.vorig_p = Vector3.INF; sim(.5); b.v = 0.0
+		m = b.midden(); var w = g.roof.aan_deur(); if w != b: continue
+		n_ += 1; var j0: Vector3 = g.jebbe.position; b.slot = i % 2 == 0
+		if b.slot: b.ruit[0] = 0.0; g.roof.klik(MOUSE_BUTTON_LEFT); sim(.3); if b in V.wagens: b.ruit[0] = 1.0; V.botsen.verf(b); gelukt.ruit += 1
+		if stuk == "" and heel(b) != "": stuk = "na de ruit: " + heel(b)
+		sim(.4); g.roof.e(b); if g.roof.bezig: gelukt.deur += 1
+		sim(3.4); if g.buurt.slacht.size(): gelukt.sleur += 1
+		ergst = maxf(ergst, maxf(b.midden().distance_to(m), Vector2(g.jebbe.position.x - j0.x, g.jebbe.position.z - j0.z).length() - 2.5))
+		if stuk == "" and heel(b) != "": stuk = "na de deur: " + heel(b)
+	zeg(n_ >= 10 and stuk == "" and ergst < 1.0, "auto uit het verkeer stelen, %d keer: %d ruiten, %d deuren open, %d bestuurders eruit, auto hooguit %.1f m verplaatst. %s" % [n_, gelukt.ruit, gelukt.deur, gelukt.sleur, ergst, stuk])
+	V.aantal = 0
