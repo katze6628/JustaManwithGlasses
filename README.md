@@ -42,6 +42,8 @@ On Windows or macOS: open Godot 4.8, choose **Import**, select `project.godot` a
 
 A first look at the new visual direction, separate from the game. Start it with `./openwereld.sh`.
 
+**HD version** of the same neighbourhood: `./openwereld_hd.sh`. `F1` switches between Low, Medium, High and Ultra. `F4` measures what each effect costs on your graphics card and saves a table in the game folder. `./openwereld_hd.sh --oud-meten` measures the original scene for comparison.
+
 ![Main road by day](docs/dutch-street-day.jpg)
 ![Traffic on the roundabout](docs/dutch-roundabout-traffic.jpg)
 ![Residential street in the evening](docs/dutch-street-evening.jpg)

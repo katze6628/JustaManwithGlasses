@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.5-test
+- New HD test scene (`./openwereld_hd.sh`), separate from the original. Same streets, houses and controls
+- Sky light is now blocked by buildings, eaves and cars, using a height map around the camera. Nearby surroundings reflect in glass, paint and puddles
+- New brick, roof tile, paving, hedge and tree shaders, 16x texture filtering, finer winter trees
+- Puddles fill the joints between stones. Rain streaks and splashes stop at roofs and awnings
+- Low, Medium, High and Ultra settings, and a built-in measurement (`F4`)
+- Fixed in the original scene: house windows lost their rooms, curtains and lights in 0.8.4
+
 ## 0.8.4-test
 - Fixed: a car you hit could disappear or be torn to shreds, mostly at high frame rates. Damaged cars now always stay where they end up
 - The body no longer sways. Stiffer springs and dampers, stability control, calmer steering at speed

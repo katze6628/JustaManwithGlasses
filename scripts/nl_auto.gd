@@ -12,7 +12,7 @@ static func mat(n: String) -> Material:
 	if n == "lak":
 		m = ShaderMaterial.new(); m.shader = load("res://shaders/nl_lak.gdshader")
 	elif n.begins_with("ruit"):
-		m = ShaderMaterial.new(); m.shader = load("res://shaders/nl_ruit.gdshader"); m.set_shader_parameter("model", float(n.right(1)))
+		m = ShaderMaterial.new(); m.shader = load("res://shaders/nl_autoruit.gdshader"); m.set_shader_parameter("model", float(n.right(1)))
 	elif n.begins_with("achter"):
 		m = ShaderMaterial.new(); m.shader = load("res://shaders/nl_deel.gdshader"); m.set_shader_parameter("soort", 3); m.set_shader_parameter("kleur", Color(.36, .010, .012)); m.set_shader_parameter("gloed", Color(1.0, .035, .015)); m.set_shader_parameter("gloed_e", .55 if n == "achterlicht_aan" else 0.0)
 	elif n == "remlicht":

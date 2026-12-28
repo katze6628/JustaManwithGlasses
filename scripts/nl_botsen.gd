@@ -272,7 +272,7 @@ func verf(w) -> void:
 	## schade naar het beeld: alle onderdelen krijgen hun eigen vervormbare materiaal
 	if not w.romp: return
 	if w.mats.is_empty():
-		var lak := ShaderMaterial.new(); lak.shader = _lak2(); var gl := ShaderMaterial.new(); gl.shader = load("res://shaders/nl_ruit.gdshader"); var on := _deel(Color(.022, .022, .023), .58, 0, 0); var kop := _deel(Color(.8, .82, .84), .1, .2, 0, Color(1, .96, .90), .8); w.rood = _deel(Color(.36, .010, .012), .06, 0, 3, Color(1, .035, .015), .55); var ch := _deel(Color(.72, .73, .74), .16, 1.0, 0); var bi := _deel(Color.WHITE, .75, 0, 2); w.mats = [lak, gl, on, kop, w.rood, bi, ch]; w.remn.material_override = w.rood
+		var lak := ShaderMaterial.new(); lak.shader = _lak2(); var gl := ShaderMaterial.new(); gl.shader = load("res://shaders/nl_autoruit.gdshader"); var on := _deel(Color(.022, .022, .023), .58, 0, 0); var kop := _deel(Color(.8, .82, .84), .1, .2, 0, Color(1, .96, .90), .8); w.rood = _deel(Color(.36, .010, .012), .06, 0, 3, Color(1, .035, .015), .55); var ch := _deel(Color(.72, .73, .74), .16, 1.0, 0); var bi := _deel(Color.WHITE, .75, 0, 2); w.mats = [lak, gl, on, kop, w.rood, bi, ch]; w.remn.material_override = w.rood
 		w.romp.mesh = _fijn(w.t); w.hi = true; var rl: PackedVector2Array = Zacht.stof(w.t).rl; var rz: PackedFloat32Array = Zacht.stof(w.t).rz; var leeg := PackedVector3Array(); leeg.resize(135)
 		for i in 6: w.romp.set_surface_override_material(i, [lak, gl, on, ch, kop, bi][i])
 		for m in w.mats: m.set_shader_parameter("rl", rl); m.set_shader_parameter("rz", rz); m.set_shader_parameter("rw", w.M.W); m.set_shader_parameter("rk", leeg); if m != lak: m.set_shader_parameter("model", float(w.t))
