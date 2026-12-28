@@ -68,7 +68,7 @@ func _weg(id: int) -> void:
 	for i in anderen: _maak(int(i), _net_naam(str(anderen[i])))
 	g.tijd = clampi(tijd, 0, 2); g.nat = clampf(nat, 0, 1); _haal_weg(weg)
 	if g.rijder.auto: g.rijder.auto.vel = Vector2.ZERO; g.rijder.uitstappen()
-	g.wereld.tik(Vector3(plek.x, 0, plek.y), true); g.jebbe.plaats(g.wereld.duw_uit(Vector3(plek.x, 0, plek.y), .3), g.jebbe.yaw); g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); schade_h = 0; paneel.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; g.rijder.zeg("Je speelt samen met %s." % ", ".join(spelers.values().map(func(s): return s.naam)), 5.0); _lijst()
+	g.wereld.tik(Vector3(plek.x, 0, plek.y), true); g.jebbe.plaats(g.wereld.duw_uit(Vector3(plek.x, 0, plek.y), .3), g.jebbe.yaw); g.vorig_p = Vector3.INF; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); schade_h = 0; paneel.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; g.rijder.zeg("Je speelt samen met %s." % ", ".join(spelers.values().map(func(s): return s.naam)), 5.0); _lijst()
 @rpc("authority", "call_remote", "reliable") func nieuw(id: int, naam: String) -> void: _maak(id, _net_naam(naam)); g.rijder.zeg("%s doet mee." % _net_naam(naam), 4.0); schade_h = 0; _lijst()
 func _maak(id: int, naam: String) -> void:
 	if spelers.has(id) or spelers.size() >= 8: return

@@ -55,11 +55,17 @@ func _process(d: float) -> void:
 	if net.paneel.visible: jebbe.wil.move = Vector3.ZERO
 	elif tour == "" and not verkeer.rijdt: _besturing()
 	roof.voor(dt); rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
-	wereld.tik(jebbe.position); verkeer.nat = nat; verkeer.tik(dt); buurt.nat = nat; buurt.tik(dt); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
+	_geen_sprong(dt); wereld.tik(jebbe.position); verkeer.nat = nat; verkeer.tik(dt); buurt.nat = nat; buurt.tik(dt); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
 	if not rijder.camera(dt): _camera(dt)
 	rijder.na(dt); roof.na(dt); net.tik(dt); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3; _licht(dt)
 	sfx.zet("regen", .20 * nat, dt); sfx.zet("stad", .25, dt); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
 	if info: tekst.text = "%d beelden/s   %.1f ms   auto's %d   fietsers %d   mensen %d   vakken %d   objecten %d   driehoeken %.1f mln   plek %d,%d  %s   kwaliteit %d" % [Engine.get_frames_per_second(), 1000.0 / maxf(1, Engine.get_frames_per_second()), verkeer.wagens.size(), buurt.fietsers.size(), buurt.lopers.size(), wereld.vakken.size(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, jebbe.position.x, jebbe.position.z, Wereld.soort(roundi(jebbe.position.x / 60.0), roundi(jebbe.position.z / 120.0)), kwal]
+var vorig_p := Vector3.INF; var vorig_rijdt := false
+func _geen_sprong(dt: float) -> void:
+	## Jebbe kan zich per beeld nooit meters verplaatsen, behalve bij uitstappen. Zit hij toch ineens ergens anders, dan is hij door een blok heen geduwd: terug naar de laatste goede plek
+	var rijdt: bool = verkeer.rijdt != null
+	if vorig_p != Vector3.INF and not rijdt and not vorig_rijdt and tour == "" and jebbe.position.distance_to(vorig_p) > .9 + 14.0 * dt: push_warning("sprong voorkomen: %s naar %s" % [vorig_p, jebbe.position]); jebbe.position = vorig_p; jebbe.walk = Vector3.ZERO; jebbe.vel = Vector3.ZERO
+	vorig_p = jebbe.position; vorig_rijdt = rijdt
 func _besturing() -> void:
 	var x := float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 	var z := float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
@@ -85,6 +91,7 @@ func _input(e: InputEvent) -> void:
 		cp = clampf(cp - e.relative.y * .0021, -1.0, .6)
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not verkeer.rijdt and roof.klik(e.button_index): return
+	elif (e is InputEventKey or e is InputEventJoypadButton) and rijder and rijder.actie(e): return
 	elif e is InputEventJoypadButton and e.pressed and rijder.knop(e.button_index): return
 	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y: tijd = (tijd + 1) % 3
 	elif e is InputEventKey and e.pressed and not e.echo:

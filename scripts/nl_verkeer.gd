@@ -15,7 +15,7 @@ class Wagen:
 	var y := 0.0; var yv := 0.0; var duik := 0.0; var duik_v := 0.0; var rol := 0.0; var rol_v := 0.0; var lamp: SpotLight3D; var nevel: GPUParticles3D; var band_g: AudioStreamPlayer3D; var motor_g: AudioStreamPlayer3D; var hi := true; var af := 0.0
 	# vrij rijden en schade
 	var los := false; var speler := false; var bestuurd := true; var geschrokken := false; var vel := Vector2.ZERO; var pos := Vector2.ZERO; var gw := 0.0; var massa := 1100.0; var traag := 1600.0; var gas := 0.0; var rem_ := 0.0; var hand := false; var slip := 0.0; var scheef := 0.0; var motor := 1.0; var klap := 0.0; var stoom := false; var klep := 0.0; var geduwd := false; var kapot_t := 0.0; var toeren := 0.0
-	var zacht = null; var schrik := 0.0; var chauf = null; var chauf_n := ""; var chauf_jas := Color(); var slot := false; var kijk := 0.0; var houd := 0.0; var deur_n = null; var deur_a := 0.0; var deur_d := 0.0; var deur_m := []; var a_v := 0.0; var a_z := 0.0; var weg := 0; var wieluit := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var wiel_weg := [false, false, false, false]; var sleep := 0.0; var bak := 0; var toer_as := 0.0; var stand := 1; var koppel := 1.0; var wisselt := 0.0; var naar := 1; var draait := true; var spin := 0.0; var om_e := 0.0; var om_w := 0.0; var vastk := false; var sinds := 1.0; var afslag := false; var start_na := 0.0
+	var zacht = null; var schrik := 0.0; var chauf = null; var chauf_n := ""; var chauf_jas := Color(); var slot := false; var kijk := 0.0; var houd := 0.0; var deur_n = null; var deur_a := 0.0; var deur_d := 0.0; var deur_m := []; var a_v := 0.0; var a_z := 0.0; var weg := 0; var wieluit := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var wiel_weg := [false, false, false, false]; var sleep := 0.0; var bak := 0; var toer_as := 0.0; var stand := 1; var koppel := 1.0; var wisselt := 0.0; var naar := 1; var draait := true; var spin := 0.0; var vastp := {}; var rood_t := 0.0; var net_op := 0.0; var schaduwen: Array = []; var knip_e := 0; var knip_bocht := 0.0; var wbloed := [0.0, 0.0, 0.0, 0.0]; var wspoor := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]; var hob := [0.0, 0.0, 0.0, 0.0]; var om_e := 0.0; var om_w := 0.0; var vastk := false; var sinds := 1.0; var afslag := false; var start_na := 0.0
 	var dp: Array = []; var dk: Array = []; var sterren: Array = []; var ruit := [0.0, 0.0, 0.0]; var kort := [0.0, 0.0, 0.0, 0.0]; var mats: Array = []; var rood; var licht_kapot := [false, false]; var kleur := Color.WHITE; var kent := 0; var op_afstand := false; var net_id := 0
 	func midden() -> Vector2: return pos if los else f + fwd * M.voor
 var botsen; var rijdt = null; var wagens: Array = []; var wereld; var buurt = null; var jebbe; var sfx; var aantal := 20; var nat := 0.0; var klok := 0.0; var teller := 0; var paden := {}; var botst := {}; var dichtbij: Array = []; var r := RandomNumberGenerator.new(); var volg_id := 0; var kijk: Camera3D
@@ -27,7 +27,7 @@ func start(w, j, c: Camera3D) -> void:
 	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = gt; m.albedo_color = Color(.80, .83, .86, .085); m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.vertex_color_use_as_albedo = true; m.roughness = 1.0; m.proximity_fade_enabled = true; m.proximity_fade_distance = .3; nevel_mesh = QuadMesh.new(); nevel_mesh.size = Vector2(.55, .55); nevel_mesh.material = m
 	nevel_mat = ParticleProcessMaterial.new(); nevel_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; nevel_mat.emission_box_extents = Vector3(.75, .05, .15); nevel_mat.direction = Vector3(0, .5, 1); nevel_mat.spread = 25; nevel_mat.initial_velocity_min = .6; nevel_mat.initial_velocity_max = 1.8; nevel_mat.gravity = Vector3(0, -1.2, 0); nevel_mat.scale_min = .6; nevel_mat.scale_max = 1.7; var cu := Curve.new(); cu.add_point(Vector2(0, .4)); cu.add_point(Vector2(1, 1.6)); var ct := CurveTexture.new(); ct.curve = cu; nevel_mat.scale_curve = ct
 	var g2 := Gradient.new(); g2.set_color(0, Color(1, 1, 1, .9)); g2.set_color(1, Color(1, 1, 1, 0)); var g3 := GradientTexture1D.new(); g3.gradient = g2; nevel_mat.color_ramp = g3
-	botsen = load("res://scripts/nl_botsen.gd").new(); botsen.start(self); vul()
+	botsen = load("res://scripts/nl_botsen.gd").new(); botsen.start(self); wereld.geluid = sfx; vul()
 func vul() -> void:
 	for i in 400:
 		if _tel() < aantal: _nieuw(true)
@@ -196,7 +196,7 @@ func tik(dt: float) -> void:
 		if (teller + w.denk) % 5 == 0 or w.nood > 0: _denk(w)
 		_rij(w, dt); _zet(w, dt)
 		if w.af < 9.0: dichtbij.append(w); _raak(w)
-	botsen.zacht_tik(dt); var tl := _tel()
+	botsen.zacht_tik(dt); wereld.palen_tik(dt); var tl := _tel()
 	if tl < aantal: _nieuw()
 	elif tl > aantal + 1 and not wagens[-1].los: _weg(wagens[-1])
 func _vrij_rijden(w: Wagen, dt: float) -> void:
@@ -352,7 +352,12 @@ func _zet(w: Wagen, dt: float) -> void:
 		var ri := w.fwd.rotated(st); var af: float = w.om_w * w.M.R * dt if i < 2 and w.speler and w.spin > .3 else (p - w.wp[i]).dot(ri); w.wp[i] = p; w.hoek[i] = fposmod(w.hoek[i] + (af if not (w.los and w.hand and i > 1) else 0.0) / w.M.R, TAU)
 		var h: float = Wereld.hoogte(Vector3(p.x, 0, p.y))
 		if w.af < 40.0: h = maxf(h, .5 * (Wereld.hoogte(Vector3(p.x + ri.x * .10, 0, p.y + ri.y * .10)) + Wereld.hoogte(Vector3(p.x - ri.x * .10, 0, p.y - ri.y * .10))))
+		if w.af < 60.0 and (w.v != 0.0 or w.hob[i] > 0.0):      # over iets heen: een lichaam, een fiets of een omgevallen paal tilt het wiel op
+			var ob := hobbel(w, p); w.hob[i] = move_toward(w.hob[i], ob, dt * 3.0 + absf(af) * .6)
+			if ob > .02 and w.los and w.hob[i] < ob and w.vel.length() > .2: w.vel -= w.vel.normalized() * minf(9.81 * .25 * absf(af) * .5 / maxf(w.vel.length(), .6), .25)
+			h += w.hob[i]
 		w.wy[i] = lerpf(w.wy[i], h, 1.0 - exp(-absf(af) * 22.0)); tot += w.wy[i]
+		if w.wbloed[i] > .02 and absf(af) > 0.0: _bandspoor(w, i, p, ri, absf(af))
 		w.wiel[i].transform = Transform3D(Basis(Vector3.UP, -st) * Basis(Vector3.RIGHT, -w.hoek[i]) * Basis(Vector3.UP, PI if x < 0 else 0.0), Vector3(x, w.wy[i] + w.M.R, w.M.voor if i < 2 else w.M.achter))
 		if w.zacht: var uw: Vector3 = w.wieluit[i]; w.wiel[i].transform = Transform3D(Basis(Vector3.FORWARD, clampf(-uw.x * 1.1, -.45, .45)) * Basis(Vector3.UP, clampf(uw.z * .5 * signf(x), -.4, .4)) * w.wiel[i].basis, w.wiel[i].position + Vector3(uw.x, 0, uw.z))
 	var g: float = tot * .25; var hel: float = atan(((w.wy[0] + w.wy[1]) - (w.wy[2] + w.wy[3])) * .5 / w.basis); var schuin: float = atan(((w.wy[1] + w.wy[3]) - (w.wy[0] + w.wy[2])) * .5 / 1.5)
@@ -378,9 +383,29 @@ func _licht_los(w: Wagen) -> void:
 	var av: float = wereld.avond; var aan := w.bestuurd or w.speler
 	if w.rood: w.remn.material_override = w.rood; w.rood.set_shader_parameter("gloed_e", (2.6 if w.rem > .1 else .3) if aan else 0.0)
 	else: w.remn.material_override = Auto.mat(("remlicht" if w.rem > .1 else "achterlicht_aan") if aan else "achterlicht")
-	if w.geschrokken: w.knip_t += .016
-	var kn := w.geschrokken and fmod(w.knip_t, .8) < .42; w.kl[0].visible = kn; w.kl[1].visible = kn; w.lamp.visible = av > .05 and aan and not (w.licht_kapot[0] and w.licht_kapot[1]) and w.af < 95; w.lamp.light_energy = av * (9.0 if not (w.licht_kapot[0] or w.licht_kapot[1]) else 4.0); w.nevel.emitting = nat > .3 and absf(w.v) > 5.5; w.nevel.amount_ratio = clampf((absf(w.v) - 4.5) / 14.0, .1, 1.0)
+	if w.geschrokken or w.knip_e != 0: w.knip_t += get_process_delta_time()
+	var kn := fmod(w.knip_t, .72) < .40; w.kl[0].visible = kn and (w.geschrokken or w.knip_e == -1); w.kl[1].visible = kn and (w.geschrokken or w.knip_e == 1); w.lamp.visible = av > .05 and aan and not (w.licht_kapot[0] and w.licht_kapot[1]) and w.af < 95; w.lamp.light_energy = av * (9.0 if not (w.licht_kapot[0] or w.licht_kapot[1]) else 4.0); w.nevel.emitting = nat > .3 and absf(w.v) > 5.5; w.nevel.amount_ratio = clampf((absf(w.v) - 4.5) / 14.0, .1, 1.0)
 	if w.mats.size() and not aan: w.mats[3].set_shader_parameter("gloed_e", 0.0)
+func hobbel(w: Wagen, p: Vector2) -> float:
+	var u := 0.0
+	if buurt:
+		for s in buurt.slacht:
+			if s.op_afstand or s.p.distance_squared_to(p) > 2.6: continue
+			for i in 15:
+				var q: Vector3 = s.mens.P[i]; var d := Vector2(q.x, q.z).distance_to(p); var r: float = s.mens.DIK[i] * s.mens.maat; if d < r + .10: u = maxf(u, r * 1.15 * (1.0 - .5 * d / (r + .10)))
+		for k in buurt.wrakken:
+			for l in k.L.slice(0, 1) + k.L.slice(3, 4):
+				var a := Vector2(k.P[l[0]].x, k.P[l[0]].z); var b := Vector2(k.P[l[1]].x, k.P[l[1]].z)
+				if a.distance_squared_to(p) < 6.0 and p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < .30: u = maxf(u, .055)
+	return maxf(u, wereld.paal_onder(p)) if wereld.liggend.size() else u
+# bandensporen van bloed: een vaste voorraad vlakjes, de oudste wordt hergebruikt
+var spoor_mm: MultiMesh; var spoor_n := 0
+func _bandspoor(w: Wagen, i: int, p: Vector2, ri: Vector2, ds: float) -> void:
+	if p.distance_to(w.wspoor[i]) < .24: return
+	if not spoor_mm:
+		spoor_mm = MultiMesh.new(); spoor_mm.transform_format = MultiMesh.TRANSFORM_3D; spoor_mm.use_colors = true; var pl := PlaneMesh.new(); pl.size = Vector2(.17, .27); spoor_mm.mesh = pl; spoor_mm.instance_count = 400; for j in 400: spoor_mm.set_instance_transform(j, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+		var x := MultiMeshInstance3D.new(); x.multimesh = spoor_mm; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.custom_aabb = AABB(Vector3(-4000, -5, -4000), Vector3(8000, 20, 8000)); var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type spatial; render_mode depth_draw_never;\n#include \"res://shaders/nl_tex.gdshaderinc\"\nvarying vec3 w; void vertex(){ w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; } void fragment(){ vec2 u=UV; float blok=step(.16,abs(fract(u.x*4.)-.5))*step(.12,abs(fract(u.y*5.+u.x*1.2)-.5)); float rand=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x); float a=COLOR.a*rand*mix(.35,1.,blok)*smoothstep(.15,.55,fbm(w.xz*26.)+COLOR.a*.35); ALBEDO=vec3(.085,.006,.005); ROUGHNESS=.28; SPECULAR=.5; ALPHA=clamp(a,0.,.95); }"; m.render_priority = 1; x.material_override = m; add_child(x)
+	w.wspoor[i] = p; var y := Wereld.hoogte(Vector3(p.x, 0, p.y)) + .006; spoor_mm.set_instance_transform(spoor_n, Transform3D(Basis(Vector3.UP, atan2(-ri.x, -ri.y)), Vector3(p.x, y, p.y))); spoor_mm.set_instance_color(spoor_n, Color(1, 1, 1, clampf(w.wbloed[i], 0, 1))); spoor_n = (spoor_n + 1) % 400; w.wbloed[i] = maxf(0.0, w.wbloed[i] * .90 - .006)
 # ------------------------------------------------------------------ Jebbe en de auto's
 func _lokaal(w: Wagen, p: Vector2) -> Vector2: var u := p - w.midden(); return Vector2(u.dot(Vector2(-w.fwd.y, w.fwd.x)), -u.dot(w.fwd))
 func _raak(w: Wagen) -> void:

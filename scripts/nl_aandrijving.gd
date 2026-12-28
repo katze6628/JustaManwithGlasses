@@ -14,15 +14,16 @@ static func kies(w, gang: int, duur := .30) -> void:
 	w.naar = gang; w.wisselt = duur
 static func denk(w, dt: float, v: float) -> void:
 	## wisselen, en bij de automaat ook kiezen
-	w.sinds += dt
+	w.sinds += dt; w.net_op -= dt
 	if w.wisselt > 0:
 		w.wisselt -= dt; w.bak = 0
 		if w.wisselt <= 0: w.bak = w.naar; w.sinds = 0.0
 		return
 	if w.stand == 0 and w.bak >= 1 and w.sinds > .7:
-		var k := 1.0 if w.t != 2 else .72; var rpm := toer_bij(v, w.bak); var g: float = w.gas
-		if w.bak < 5 and rpm > lerpf(2150, 6050, pow(g, 1.4)) * k: kies(w, w.bak + 1, lerpf(.34, .20, g))
-		elif w.bak > 1 and (rpm < lerpf(1150, 2300, g) * k or (g > .92 and toer_bij(v, w.bak - 1) < 5000 * k)): kies(w, w.bak - 1, .24)
+		# schakelpunt uit het echte toerental van deze auto (eigen wielmaat). Slippen de wielen, dan telt de motor zelf ook mee, zodat hij nooit tegen de begrenzer blijft hangen
+		var k := 1.0 if w.t != 2 else .72; var R: float = w.M.R; var rpm := toer_bij(v, w.bak, R); var g: float = w.gas; var op := lerpf(2150, 5850, pow(g, 1.4)) * k; w.rood_t = w.rood_t + dt if w.toeren > 6000 * k and g > .1 and rpm > op * .72 else 0.0
+		if w.bak < 5 and (rpm > op or (w.rood_t > .35 and v > 1.5 and toer_bij(v, w.bak + 1, R) > 1300 * k)): kies(w, w.bak + 1, lerpf(.34, .20, g)); w.rood_t = 0.0; w.net_op = 1.6
+		elif w.bak > 1 and (rpm < lerpf(1150, 2300, g) * k or (g > .92 and w.net_op <= 0.0 and toer_bij(v, w.bak - 1, R) < 4700 * k)): kies(w, w.bak - 1, .24)
 static func stap(w, h: float, vx: float, fmax: float) -> float:
 	## geeft de kracht van de voorwielen op de weg
 	var R: float = w.M.R
@@ -30,7 +31,7 @@ static func stap(w, h: float, vx: float, fmax: float) -> float:
 	var rpm: float = w.om_e * RAD; var gas: float = w.gas if w.draait and w.wisselt <= 0 else 0.0; var wr := 9.0 + rpm * .0065 if w.om_e > .5 else 0.0; var Te: float = -wr
 	if w.draait:
 		Te = lerpf(-wr, trek(w.t, rpm) * w.motor, gas)
-		if w.spin > .5 and gas > 0: Te = lerpf(Te, -wr, clampf((w.spin - .5) * .55, 0, .9))      # tractiecontrole
+		if w.stand == 2 and w.spin > .5 and gas > 0: Te = lerpf(Te, -wr, clampf((w.spin - .5) * .55, 0, .9))      # tractiecontrole
 		if rpm < 880: Te = maxf(Te, clampf((880 - rpm) * .32, 0, 62) - wr * .3)
 	var r: float = VER[w.bak] * EIND; var cap: float = 0.0; var om_g: float = w.om_w * r
 	if w.bak != 0:
@@ -38,6 +39,8 @@ static func stap(w, h: float, vx: float, fmax: float) -> float:
 		if w.stand < 2:      # koppelomvormer / automatische koppeling
 			cap = 1.9 * tm if om_g * RAD > 1150 else tm * 1.5 * clampf((rpm - 860) / 1300.0, .045 if w.stand == 0 else 0.0, 1.0)
 			if w.stand == 1 and rpm < 700: cap = 0.0
+			if r != 0.0: cap = minf(cap, maxf(fmax, 800.0) * R / absf(r) * (1.03 if w.spin < .6 else .80))      # tractiecontrole: nooit meer koppel naar de wielen dan de weg aankan, zonder de motor te smoren
+			if rpm - absf(om_g) * RAD > 1500.0: Te = minf(Te, cap * .85)      # de omvormer laat de motor niet doorgieren
 		else: cap = 1.9 * tm * pow(w.koppel, 1.7)
 	var Td := 0.0; var sl: float = w.om_e - om_g; var iw := IW
 	if w.vastk and (cap < absf(Te) or w.bak == 0): w.vastk = false

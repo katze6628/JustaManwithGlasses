@@ -27,7 +27,7 @@ func tik(p: Vector3, alles := false) -> void:
 			nodig[c + Vector2i(dx, dz)] = Vector2(dx * .5, dz).length()
 	for k in vakken.keys():
 		if absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2:
-			for b in vakken[k].d: autos.erase(b)
+			for b in vakken[k].d: autos.erase(b); palen.erase(b)
 			vakken[k].n.queue_free(); vakken.erase(k)
 			if rij.size() > 0: rij = rij.filter(func(q): return q[0] != k)
 	var ks = nodig.keys(); ks.sort_custom(func(a, b): return nodig[a] < nodig[b])
@@ -129,15 +129,15 @@ func _achterkant() -> StandardMaterial3D:
 		_ak.metallic = .6
 	return _ak
 func _paal(v: Dictionary, p: Vector3, yaw: float, i: int, tweede := -1) -> void:
-	_z(v, "paal", p, yaw, {}, 80.0)
+	var n0: int = v.n.get_child_count(); _z(v, "paal", p, yaw, {}, 80.0)
 	var f = Basis(Vector3.UP, yaw) * Vector3(0, 0, .035)
 	_bordje(v, Borden.vak("rond", i), p + f + Vector3(0, 2.42, 0), yaw, Vector2(.60, .60))
 	if tweede >= 0:
 		_bordje(v, Borden.vak("rond", tweede), p + f + Vector3(0, 1.78, 0), yaw, Vector2(.5, .5))
-	_dicht(v, p - Vector3(.05, 0, .05), p + Vector3(.05, 2.5, .05))
+	_dicht(v, p - Vector3(.05, 0, .05), p + Vector3(.05, 2.5, .05)); _paal_erbij(v, n0, p, 2.7, 2.2, .35)
 func _lamp(v: Dictionary, p: Vector3, hoog := false, yaw := 0.0) -> void:
-	var mast = _z(v, "mast8" if hoog else "lichtmast", p, yaw, {}, 160.0); mast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;      # anders houdt de kap zijn eigen licht tegen
-	_dicht(v, p - Vector3(.08, 0, .08), p + Vector3(.08, 3, .08)); var l = SpotLight3D.new(); l.position = p + (Vector3(0, 8.0, 0) + Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.38) if hoog else Vector3(0, 4.12, 0)); l.rotation.x = -PI / 2; l.spot_angle = 78; l.spot_angle_attenuation = .7; l.spot_range = 24 if hoog else 19; l.spot_attenuation = 1.1; l.light_color = Color(1.0, .80, .55) if not hoog else Color(1, .86, .66); l.light_energy = 0.0; l.set_meta("e", 22.0 if hoog else 15.0); l.shadow_enabled = true; l.shadow_blur = 1.5; l.distance_fade_enabled = true; l.distance_fade_begin = 60; l.distance_fade_length = 20; l.distance_fade_shadow = 22; l.light_volumetric_fog_energy = 1.4; l.visible = avond > .02; l.light_energy = l.get_meta("e") * avond; v.n.add_child(l); l.add_to_group("nl_lamp")
+	var n0: int = v.n.get_child_count(); var mast = _z(v, "mast8" if hoog else "lichtmast", p, yaw, {}, 160.0); mast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;      # anders houdt de kap zijn eigen licht tegen
+	_dicht(v, p - Vector3(.08, 0, .08), p + Vector3(.08, 3, .08)); var l = SpotLight3D.new(); l.position = p + (Vector3(0, 8.0, 0) + Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.38) if hoog else Vector3(0, 4.12, 0)); l.rotation.x = -PI / 2; l.spot_angle = 78; l.spot_angle_attenuation = .7; l.spot_range = 24 if hoog else 19; l.spot_attenuation = 1.1; l.light_color = Color(1.0, .80, .55) if not hoog else Color(1, .86, .66); l.light_energy = 0.0; l.set_meta("e", 22.0 if hoog else 15.0); l.shadow_enabled = true; l.shadow_blur = 1.5; l.distance_fade_enabled = true; l.distance_fade_begin = 60; l.distance_fade_length = 20; l.distance_fade_shadow = 22; l.light_volumetric_fog_energy = 1.4; l.visible = avond > .02; l.light_energy = l.get_meta("e") * avond; v.n.add_child(l); l.add_to_group("nl_lamp"); _paal_erbij(v, n0, p, 8.2 if hoog else 4.3, 7.0 if hoog else 5.0, 2.6 if hoog else 1.5)
 func _auto(v: Dictionary, p: Vector3, yaw: float, q: RandomNumberGenerator, soort_ := -1) -> void:
 	var t = soort_ if soort_ >= 0 else Auto.KANS[q.randi() % Auto.KANS.size()]; var n: String = Auto.NAAM[t]; var M: Dictionary = Auto.MAAT[t]; var c: Color = LAK[q.randi() % LAK.size()] if t != 2 else [Color(.66, .66, .64), Color(.62, .62, .60), Color(.20, .22, .24)][q.randi() % 3]
 	for l in 2:
@@ -332,6 +332,43 @@ func _drempel(b, z: float) -> void:
 		for x in [-2.5, 2.5]: b.vlak("betonlicht", Vector3(x, -.07, z0), Vector3(x, -.07, z1), Vector3(x, y1, z1), Vector3(x, y0, z0), Vector3(signf(x), 0, 0))
 		if i in [2, 3, 12, 13]:
 			for j in 5: b.vlak("wit", Vector3(-2.1 + j * .9, y1 + .004, z1), Vector3(-1.65 + j * .9, y1 + .004, z1), Vector3(-1.65 + j * .9, y0 + .004, z0), Vector3(-2.1 + j * .9, y0 + .004, z0), n)
+# ------------------------------------------------------------------ palen die omvallen
+# Een paal is een gewoon vast blok tot een auto er hard genoeg tegenaan rijdt. Dan breekt hij bij de voet en scharniert om, met de snelheid van de klap.
+var palen := {}; var omver := {}; var vallend: Array = []; var geluid = null
+func _paal_erbij(v: Dictionary, n0: int, p: Vector3, L: float, breek: float, dv: float) -> void:
+	var nd := []
+	for i in range(n0, v.n.get_child_count()): nd.append([v.n.get_child(i), v.n.get_child(i).transform])
+	var P := {"nodes": nd, "p": p, "L": L, "breek": breek, "dv": dv, "v": v, "th": 0.0, "om": 0.0, "ri": Vector2(1, 0), "schuif": Vector2.ZERO, "sv": Vector2.ZERO, "t": 0.0}; var w: Vector3 = v.n.position + p; var k := Vector2i(roundi(w.x * 2), roundi(w.z * 2)); P["k"] = k
+	if omver.has(k): var o: Array = omver[k]; v.d.pop_back(); P.th = PI / 2 - .02; P.ri = o[0]; P.schuif = o[1]; _paal_zet(P); _paal_uit(P); liggend.append(P)
+	else: palen[v.d[-1]] = P
+var liggend: Array = []
+func val_om(doos: AABB, ri: Vector2, snelheid: float) -> void:
+	if not palen.has(doos): return
+	var P: Dictionary = palen[doos]; palen.erase(doos); P.v.d.erase(doos); P.ri = ri.normalized(); P.om = clampf(snelheid * .75 / maxf(P.L * .35, 1.0), 1.0, 7.0); P.sv = P.ri * minf(snelheid * .30, 4.0); vallend.append(P)
+func _paal_uit(P: Dictionary) -> void:
+	for q in P.nodes: if is_instance_valid(q[0]) and q[0] is SpotLight3D: q[0].remove_from_group("nl_lamp"); q[0].visible = false; q[0].light_energy = 0.0
+func _paal_zet(P: Dictionary) -> void:
+	var as_ := Vector3(P.ri.y, 0, -P.ri.x).normalized(); var B := Basis(as_, P.th); var o: Vector3 = P.p + Vector3(P.schuif.x, .06 * sin(P.th), P.schuif.y)
+	for q in P.nodes: if is_instance_valid(q[0]): q[0].transform = Transform3D(B, o) * Transform3D(Basis(), -P.p) * (q[1] as Transform3D)
+func palen_tik(dt: float) -> void:
+	for P in vallend.duplicate():
+		if not is_instance_valid(P.v.n): vallend.erase(P); continue
+		P.t += dt; P.om += 1.5 * 9.81 / P.L * sin(P.th) * dt; P.th += P.om * dt; P.sv *= exp(-dt * 3.5); P.schuif += P.sv * dt
+		if P.t > .05: _paal_uit(P)
+		if P.th >= PI / 2 - .02:
+			P.th = PI / 2 - .02
+			if geluid and absf(P.om) > .5: geluid.speel("metaal", P.v.n.position + P.p + Vector3(P.ri.x, 0, P.ri.y) * P.L * .7, clampf(-10 + absf(P.om) * 2.5, -8, 3), .75 if P.L > 4 else 1.1)
+			P.om = -P.om * .22
+			if absf(P.om) < .35 and P.sv.length() < .1: P.om = 0.0; _paal_zet(P); vallend.erase(P); liggend.append(P); omver[P.k] = [P.ri, P.schuif]; continue
+		_paal_zet(P)
+	for P in liggend.duplicate(): if not is_instance_valid(P.v.n): liggend.erase(P)
+func paal_onder(p: Vector2) -> float:
+	## hoogte van een omgevallen paal op deze plek, voor de wielen
+	for P in liggend:
+		var a := Vector2(P.v.n.position.x + P.p.x + P.schuif.x, P.v.n.position.z + P.p.z + P.schuif.y)
+		if a.distance_squared_to(p) > 90.0: continue
+		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, a + P.ri * P.L)); if d < .16: return .09 * (1.0 - d / .16 * .6)
+	return 0.0
 static func hoogte(p: Vector3) -> float:
 	var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var x = p.x - c.x * CX; var z = p.z - c.y * CZ; var az = absf(z); var ax = absf(x); var s = soort(c.x, c.y)
 	if s == "hoofd" or s == "laan":

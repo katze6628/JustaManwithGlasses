@@ -2,7 +2,8 @@ extends Node
 ## Jebbe achter het stuur: instappen, rijden, camera, geluid, en wat er na een klap gebeurt.
 var g; var V; var U; var auto = null; var stand := 0; var ky := 0.0; var kp := 0.0; var ck := Vector3.ZERO; var kv := Vector3.ZERO; var schud := 0.0; var hint: Label; var snel: Label; var paneel: PanelContainer; var tekst: Label; var midden: Label; var wit: ColorRect; var midden_t := 0.0; var slip_g: AudioStreamPlayer; var motor_g: AudioStreamPlayer; var start_t := 0.0; var bij = null; var sirene := 0.0; var duizel := 0.0; var fade := 0.0; var fade_doel := 0.0; var af_te_halen = null; var invoer := Callable(); var glas: GPUParticles3D; var stoom := {}; var terug_t := 0.0; const Aandr := preload("res://scripts/nl_aandrijving.gd"); const BAK := ["Automaat", "Schakelen zonder koppeling", "Schakelen met koppeling"]; var bakstand := 0; var meter: Control; var kopp := 1.0; var gas_ := 0.0; var opnieuw := false; var traag := false
 func start(m) -> void:
-	g = m; V = m.verkeer; U = m.buurt; V.botsen.knal = _knal; V.botsen.scherven = _scherven; V.botsen.sfx = m.sfx; V.botsen.warm(m.cam); U.gevallen = _gevallen
+	acties(); g = m; V = m.verkeer; U = m.buurt; V.botsen.knal = _knal; V.botsen.scherven = _scherven; V.botsen.sfx = m.sfx; var st_ = load("res://scripts/nl_schadetest.gd").new(); st_.klaar = func(mo: int): V.botsen.modus = mo; V.botsen.warm(m.cam)
+	add_child(st_); U.gevallen = _gevallen; load("res://scripts/nl_slachtoffer.gd").gevoeld = _overreden
 	for n in ["crash", "blik", "ruit", "deur", "starten"]: g.sfx.st[n] = load("res://assets/geluid/%s.res" % n)
 	slip_g = _lus("slip"); motor_g = _lus("motor"); var c := CanvasLayer.new(); add_child(c); c.layer = 5; wit = ColorRect.new(); wit.color = Color(1, 1, 1, 0); wit.set_anchors_preset(Control.PRESET_FULL_RECT); wit.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(wit)
 	hint = _label(c, 21); hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 60); hint.grow_horizontal = Control.GROW_DIRECTION_BOTH; hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -18,6 +19,7 @@ func _meter() -> void:
 	for i in int(mt / 1000) + 1: var h := Vector2.from_angle(lerpf(a0, a1, i * 1000 / mt)); meter.draw_line(c + h * 80, c + h * 90, Color(.85, .87, .88), 2.0, true); meter.draw_string(f, c + h * 67 + Vector2(-4, 5), str(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(.75, .77, .78))
 	var n := Vector2.from_angle(lerpf(a0, a1, clampf(w.toeren / mt, 0, 1))); meter.draw_line(c - n * 10, c + n * 82, Color(.92, .35, .16), 3.0, true); meter.draw_circle(c, 6, Color(.1, .1, .11)); meter.draw_string(f, c + Vector2(-60, 44), str(roundi(w.vel.length() * 3.6)), HORIZONTAL_ALIGNMENT_CENTER, 120, 34, Color.WHITE); meter.draw_string(f, c + Vector2(-60, 60), "km/u", HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(.7, .72, .73))
 	var gn: int = w.naar; meter.draw_string(f, c + Vector2(-60, 88), ("D%d" % maxi(gn, 1) if gn > -1 else "R") if bakstand == 0 else ("N" if gn == 0 else ("R" if gn < 0 else str(gn))), HORIZONTAL_ALIGNMENT_CENTER, 120, 22, Color(1, .82, .45))
+	if auto.knip_e != 0 and fmod(auto.knip_t, .72) < .40: var kx: float = c.x + auto.knip_e * 62; var kp_ := PackedVector2Array([Vector2(kx + auto.knip_e * 13, c.y - 34), Vector2(kx, c.y - 45), Vector2(kx, c.y - 23)]); meter.draw_colored_polygon(kp_, Color(.25, .95, .35))
 	if bakstand == 2: meter.draw_rect(Rect2(-14, 40, 8, 130), Color(0, 0, 0, .5)); meter.draw_rect(Rect2(-14, 40 + 130 * kopp, 8, 130 * (1 - kopp)), Color(.35, .65, .9))
 func _lus(n: String) -> AudioStreamPlayer: var p := AudioStreamPlayer.new(); p.stream = load("res://assets/geluid/%s.res" % n); p.volume_db = -70; p.bus = "Buiten"; add_child(p); p.play(); return p
 func _label(o: Node, m: int) -> Label: var l := Label.new(); l.add_theme_font_size_override("font_size", m); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8)); o.add_child(l); return l
@@ -41,6 +43,32 @@ func toets(k: int) -> bool:
 		if k == KEY_R: schakel(-1); return true
 		if bakstand == 1 and k == KEY_SHIFT: schakel(mini(auto.naar + 1, 5)); return true
 		if bakstand == 1 and k == KEY_CTRL: schakel(maxi(auto.naar - 1, -1)); return true
+	return false
+func knipper(z: int) -> void:
+	auto.knip_e = 0 if auto.knip_e == z else z; auto.knip_t = 0.0; auto.knip_bocht = 0.0; tik_aan = false; g.sfx.speel("tik", g.cam.global_position, -14, .8)
+var tik_aan := false
+func _knippert(dt: float) -> void:
+	## tikken op de maat van de lampen, en vanzelf uit na de bocht, zoals de stuurkolom dat doet
+	var w = auto
+	if w.knip_e == 0: return
+	var aan: bool = fmod(w.knip_t, .72) < .40
+	if aan != tik_aan: tik_aan = aan; g.sfx.speel("tik", g.cam.global_position, -17 if aan else -20, 1.25 if aan else 1.0)
+	if w.stuur * w.knip_e > .10 or w.gw * w.knip_e > .25: w.knip_bocht += absf(w.gw) * dt
+	elif w.knip_bocht > .55 and w.stuur * w.knip_e < .03: w.knip_e = 0; w.knip_bocht = 0.0
+static func acties() -> void:
+	## toetsen als gewone Godot-acties, zodat ze te wijzigen zijn. De + en - verschillen per toetsenbord: daarom op teken, op plek en op het numerieke deel
+	for q in [["knipper_links", [KEY_MINUS, KEY_KP_SUBTRACT, KEY_UNDERSCORE]], ["knipper_rechts", [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD]]]:
+		if InputMap.has_action(q[0]): continue
+		InputMap.add_action(q[0])
+		for k in q[1]: var e := InputEventKey.new(); e.keycode = k; InputMap.action_add_event(q[0], e)
+		var f := InputEventKey.new(); f.physical_keycode = KEY_MINUS if q[0] == "knipper_links" else KEY_EQUAL; InputMap.action_add_event(q[0], f)
+	for q in [["knipper_links", JOY_BUTTON_DPAD_LEFT], ["knipper_rechts", JOY_BUTTON_DPAD_RIGHT]]:
+		if InputMap.action_get_events(q[0]).any(func(x): return x is InputEventJoypadButton): continue
+		var j := InputEventJoypadButton.new(); j.button_index = q[1]; InputMap.action_add_event(q[0], j)
+func actie(e: InputEvent) -> bool:
+	if not auto or e.is_echo(): return false
+	if e.is_action_pressed("knipper_links"): knipper(-1); return true
+	if e.is_action_pressed("knipper_rechts"): knipper(1); return true
 	return false
 func knop(b: int) -> bool:      # controller
 	if not auto: return false
@@ -99,15 +127,16 @@ func _gebruik() -> bool:
 func instappen(w) -> void:
 	auto = w; w.speler = true; w.bestuurd = true; w.geschrokken = false; w.rem_ = 0; w.hand = false; V.rijdt = w; g.jebbe.visible = false; if g.roof: g.roof.deur(w, 0.9 if not w.deur_n else 0.0); get_tree().create_timer(.55).timeout.connect(func(): if w in V.wagens: w.deur_d = 0.0)
 	ky = atan2(-w.fwd.x, -w.fwd.y); kp = -.10; ck = g.cam.global_position; g.sfx.speel("deur", g.jebbe.position, -2); start_t = 1.5; opnieuw = true; w.draait = false; w.om_e = 0.0; w.stand = bakstand; w.bak = 1 if bakstand == 0 else 0; w.naar = w.bak; w.wisselt = 0.0; w.vastk = false; get_tree().create_timer(.6).timeout.connect(func(): if auto: g.sfx.speel("starten", g.jebbe.position, -4 if auto.motor > .02 else -8, 1.0 if auto.motor > .02 else .6))
-	zeg("W A S D  rijden     spatie  handrem     H  toeter     C  camera     B  versnellingsbak     Z  vertraagd     E  uitstappen", 7.0)
+	zeg("W A S D  rijden     spatie  handrem     H  toeter     C  camera     B  versnellingsbak     - en +  richtingaanwijzer     Z  vertraagd     E  uitstappen", 7.0)
 func uitstappen() -> void:
 	if auto.vel.length() > 2.5: zeg("Eerst stoppen.", 1.5); return
-	var w = auto; var ri := Vector2(-w.fwd.y, w.fwd.x); var p := Vector3.ZERO; var goed := false
+	var w = auto; var ri := Vector2(-w.fwd.y, w.fwd.x); var p := Vector3.ZERO; var minst := 9.0
 	for k in [[-1, 0.2], [1, .2], [-1, -1.6], [1, -1.6], [0, 3.2], [0, -3.2]]:
-		var q: Vector2 = w.pos + ri * k[0] * (w.M.W + .55) - w.fwd * k[1]; p = Vector3(q.x, 0, q.y)
-		if g.wereld.duw_stil(p, .3).distance_to(p) < .05: goed = true; break
-	w.speler = false; w.bestuurd = false; w.gas = 0; w.draait = false; w.romp.visible = true; w.remn.visible = true; w.hand = true; w.rem_ = 1.0; auto = null; V.rijdt = null; g.jebbe.visible = true; g.jebbe.rotation = Vector3.ZERO; g.jebbe.plaats(p, atan2(-w.fwd.x, -w.fwd.y)); g.cy = ky; g.cp = -.12; g.cpos = p + Vector3(0, 1.45, 0); g.sfx.speel("deur", p, -2)
-	if not goed: g.jebbe.position = g.wereld.duw_uit(p, .3)
+		var q: Vector2 = w.pos + ri * k[0] * (w.M.W + .55) - w.fwd * k[1]; var p1 := Vector3(q.x, 0, q.y); var p2: Vector3 = g.wereld.duw_stil(p1, .3); var af: float = p2.distance_to(p1)
+		if af < minst - .05: minst = af; p = p2
+		if minst < .05: break
+	if minst > 1.2: zeg("Je krijgt geen enkele deur open. Rijd een stukje naar voren of naar achteren.", 3.0); return
+	w.knip_e = 0; w.speler = false; w.bestuurd = false; w.gas = 0; w.draait = false; w.romp.visible = true; w.remn.visible = true; w.hand = true; w.rem_ = 1.0; auto = null; V.rijdt = null; g.jebbe.visible = true; g.jebbe.rotation = Vector3.ZERO; g.jebbe.plaats(p, atan2(-w.fwd.x, -w.fwd.y)); g.cy = ky; g.cp = -.12; g.cpos = p + Vector3(0, 1.45, 0); g.sfx.speel("deur", p, -2)
 # ------------------------------------------------------------------ elk beeld, voor en na de wereld
 func voor(dt: float) -> void:
 	start_t -= dt
@@ -163,6 +192,7 @@ func na(dt: float) -> void:
 	var jp: Vector3 = g.jebbe.position; midden_t -= dt; midden.modulate.a = clampf(midden_t, 0, 1); snel.visible = auto != null; duizel = maxf(0, duizel - dt * .22); wit.color.a = maxf(0, wit.color.a - dt * 1.8) if fade_doel == 0 and fade == 0 else wit.color.a
 	if auto:
 		var w = auto; var sp: float = w.vel.length(); snel.visible = false; meter.visible = true; meter.queue_redraw(); var loopt: bool = w.draait and w.toeren > 300
+		_knippert(dt)
 		motor_g.pitch_scale = clampf(w.toeren / 1400.0, .3, 4.6); motor_g.volume_db = lerpf(motor_g.volume_db, linear_to_db(.10 + .24 * absf(w.gas) + .05 * w.toeren / 3000.0) if loopt else -70.0, 1 - exp(-dt * 14)); slip_g.volume_db = lerpf(slip_g.volume_db, linear_to_db(clampf(maxf((w.slip - .13) * 2.2, (w.spin - .8) * .12), .0003, .45) * (1.0 - .55 * V.nat)), 1 - exp(-dt * 14)); slip_g.pitch_scale = clampf(.8 + sp * .012, .8, 1.3)
 	else:
 		meter.visible = false; motor_g.volume_db = -70; slip_g.volume_db = lerpf(slip_g.volume_db, -70, .2)
@@ -206,5 +236,7 @@ func _knal(w, p: Vector3, n: Vector2, dv: float, wat: String) -> void:
 			zeg("De airbag klapt open. Je borst brandt van de gordel." if dv < 12 else "Alles is wit. Het duurt even voor je je eigen handen weer voelt.", 5.0)
 func _scherven(w, l: Vector3) -> void:
 	var p: Vector3 = w.lijf.global_transform * l; g.sfx.speel("ruit", p, -4); glas.global_position = p; (glas.process_material as ParticleProcessMaterial).direction = Vector3(0, .6, 0); glas.restart()
+func _overreden(s, i: int, sn: float) -> void:
+	schud = maxf(schud, .55 if i in [0, 1, 2] else .32)
 func _gevallen(s, a) -> void:
 	if a == auto: schud = maxf(schud, clampf(s.auto_v * .05, .2, .8))

@@ -66,7 +66,7 @@ func begin() -> void:
 	wereldpunten(); actief = true; t = 0; rust = 0; v0 = w.vel; klapkracht = 0; var g: float = w.gw; var p: Vector2 = w.pos
 	for i in N: V[i] = Vector3(w.vel.x - (P[i].z - p.y) * g, 0, w.vel.y + (P[i].x - p.x) * g)
 # ------------------------------------------------------------------ een deelstap van ongeveer 2 ms
-const DUW := .030; const UIT := .95
+const DUW := .030; var duw := .030; const UIT := .95
 func voorspel(h: float) -> void:
 	for i in N: O[i] = P[i]; P[i] += V[i] * h
 func balken(h: float) -> void:
@@ -87,7 +87,7 @@ func snelheden(h: float) -> void:
 		var v := g + ((P[i] - O[i]) * ih - g).limit_length(45.0); v.y *= .96; P[i].y += (Q[i].y - P[i].y) * (.02 if i % 15 < 5 else .0); V[i] = v
 func _duw(i: int, n: Vector2, d: float, mu: float) -> void:
 	## punt uit iets hards duwen, met wrijving langs het vlak
-	d = minf(d, DUW); var u := P[i] - O[i]; var tx := Vector2(u.x, u.z); tx -= n * tx.dot(n); var l := tx.length(); var k := minf(1.0, mu * d / l) if l > .00001 else 0.0; P[i] += Vector3(n.x * d - tx.x * k, 0, n.y * d - tx.y * k)
+	d = minf(d, duw); var u := P[i] - O[i]; var tx := Vector2(u.x, u.z); tx -= n * tx.dot(n); var l := tx.length(); var k := minf(1.0, mu * d / l) if l > .00001 else 0.0; P[i] += Vector3(n.x * d - tx.x * k, 0, n.y * d - tx.y * k)
 func tegen_vast(x: Dictionary) -> void:
 	## muur of blok: punten eruit; paal of hoek: het lijnstuk van de omtrek ertegenaan
 	var iw: PackedFloat32Array = S.w
@@ -139,7 +139,7 @@ static func samen(a, b, n: Vector2, la: Array, lb: Array, echt := true) -> float
 				if bj < 0: continue
 				diepst = maxf(diepst, best)
 				if not echt: continue
-				var ia := lq[bj]; var ib := lq[bj + 1]; var wp: float = p.S.w[i]; var wa: float = (1 - bu) * q.S.w[ia]; var wb: float = bu * q.S.w[ib]; var som: float = wp + (1 - bu) * wa + bu * wb; var l := minf(best, DUW) / som
+				var ia := lq[bj]; var ib := lq[bj + 1]; var wp: float = p.S.w[i]; var wa: float = (1 - bu) * q.S.w[ia]; var wb: float = bu * q.S.w[ib]; var som: float = wp + (1 - bu) * wa + bu * wb; var l := minf(best, maxf(a.duw, b.duw)) / som
 				p._duw(i, n * ri, l * wp, .25); q._duw(ia, -n * ri, l * wa, .25); q._duw(ib, -n * ri, l * wb, .25)
 	return diepst
 # ------------------------------------------------------------------ terug naar auto: stand uit de kooi, rest is vervorming

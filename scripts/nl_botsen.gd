@@ -59,6 +59,14 @@ static func raak(a: Dictionary, b: Dictionary) -> Dictionary:
 	for p in _hk(a): if _in(b, p): s += p; k += 1
 	for p in _hk(b): if _in(a, p): s += p; k += 1
 	return {"n": n, "d": best, "p": s / k if k > 0 else (a.c + b.c) * .5}
+const BREED := .11
+static func onder_wiel(w, q: Vector3, r: float) -> int:
+	## zit dit punt onder of vlak voor een band? geeft het wiel, of -1
+	for i in 4:
+		if w.wiel_weg[i]: continue
+		var d := Vector2(q.x, q.z) - (w.wp[i] as Vector2)
+		if absf(d.dot(rechts(w.fwd))) < BREED + r * .55 and absf(d.dot(w.fwd)) < .25: return i
+	return -1
 func botsingen(w) -> void:
 	## alle vaste dingen en andere auto's
 	var A := vorm(w); var p3 := Vector3(w.pos.x, .5, w.pos.y)
@@ -70,6 +78,7 @@ func botsingen(w) -> void:
 		if R.is_empty(): continue
 		var rec = wereld.geparkeerd(doos)
 		if rec: V.uit_parkeervak(rec); return      # geparkeerde auto wordt een echte
+		if wereld.palen.has(doos) and _paal(w, doos, R): A = vorm(w); continue
 		var dun := minf(hx, hz) * 2.0
 		if doos.end.y < 1.4 and dun < .6:      # heg of laag hek: erdoorheen, met weerstand
 			w.vel *= .965; w.gw *= .97
@@ -78,7 +87,7 @@ func botsingen(w) -> void:
 		if w.zacht:
 			R = _omtrek(w, c, hx, hz, doos.end.y)
 			if R.is_empty(): continue
-		_vast(w, R, dun < .6)
+		if not (maxf(hx, hz) < .45 and _houd_buiten(w, c, minf(hx, hz))): _vast(w, R, dun < .6)
 		A = vorm(w)
 		if w.zacht and w.zacht.actief: return
 	for q in V.wagens:
@@ -93,6 +102,36 @@ func botsingen(w) -> void:
 			if R.d < .004: continue
 		_samen(w, q, R); A = vorm(w)
 		if w.zacht and w.zacht.actief: return
+func _paal(w, doos: AABB, R: Dictionary) -> bool:
+	## lichte palen breken bij de voet af; de auto houdt er een deuk aan over en verliest snelheid
+	var P: Dictionary = wereld.palen[doos]; var u := _snel(w, R.p); var vn := -u.dot(R.n)
+	if vn < P.breek or P.L > 3.5: return false      # te zacht, of een lantaarnpaal: die loopt via het zachte lichaam
+	var ri: Vector2 = (u.normalized() - R.n * .6).normalized(); wereld.val_om(doos, ri, vn); w.vel -= u.normalized() * minf(P.dv, vn * .3); var l: Vector2 = V._lokaal(w, R.p); deuk(w, Vector3(l.x, .55, l.y), Vector3(0, .0, .05 + vn * .006) if absf(l.y) > w.M.L * .7 and l.y < 0 else Vector3(-signf(l.x) * .05, 0, 0), .28); verf(w); _knal_nu(w, R.p, R.n, 1.2 + vn * .15); return true
+func _in_auto(w, c: Vector2, r: float) -> Dictionary:
+	## hoe diep zit een boom of dikke paal al in de auto, gemeten vanaf de kant waar hij binnenkwam
+	var k := Vector2i(roundi(c.x * 4), roundi(c.y * 4)); var er := rechts(w.fwd); var ef: Vector2 = w.fwd; var W: float = w.M.W + r; var L: float = w.M.L + r; var d: Vector2 = c - w.midden(); var x: float = d.dot(er); var z: float = d.dot(ef)
+	if absf(x) > W or absf(z) > L:
+		if w.vastp.has(k) and absf(x) < W and absf(z) < L + 6.0 and signf(z) * w.vastp[k].y > 0.0 and w.vastp[k].y != 0.0: pass      # er in een beeld dwars doorheen geschoten: nog steeds tegenhouden
+		else: w.vastp.erase(k); return {}
+	if not w.vastp.has(k):
+		var dx: float = (W - absf(x)) / maxf(absf(w.vel.dot(er)), .3); var dz: float = (L - absf(z)) / maxf(absf(w.vel.dot(ef)), .3); w.vastp[k] = Vector2(-signf(x), 0) if dx < dz else Vector2(0, -signf(z))
+	var kant: Vector2 = w.vastp[k]; return {"n": er * kant.x + ef * kant.y, "d": W + x * kant.x if kant.x != 0 else L + z * kant.y, "mag": .50 if kant.x != 0 else .92}
+func _houd_buiten(w, c: Vector2, r: float) -> bool:
+	## een boom geeft niet mee: verder dan de kreukelzone komt de auto er nooit in
+	var q := _in_auto(w, c, r)
+	if q.is_empty() or q.d <= q.mag: return false
+	w.pos += q.n * (q.d - q.mag); var vn: float = w.vel.dot(q.n)
+	if vn < 0: w.vel -= q.n * vn; w.gw *= .5
+	_na(w); return true
+func _rem_zacht(w, o: Dictionary, dt: float) -> void:
+	## tijdens de klap: is de neus op, dan loopt het motorblok tegen de stam en remt de hele auto mee
+	var q := _in_auto(w, o.c, o.r)
+	if q.is_empty() or q.d < .12: return
+	var z = w.zacht; var vn: float = -w.vel.dot(q.n); var over: float = q.mag - q.d; var dv := 0.0
+	if vn > 0: dv = vn if over <= .01 else minf(vn, vn * vn / (2.0 * over) * dt)
+	var N := Vector3(q.n.x, 0, q.n.y); var sch := N * maxf(0.0, -over)
+	for i in 135: z.P[i] += sch; z.V[i] += N * minf(dv, maxf(0.0, -z.V[i].dot(N)))
+	w.pos += q.n * maxf(0.0, -over); w.vel += q.n * dv
 func _omtrek(w, c: Vector2, hx: float, hz: float, h: float) -> Dictionary:
 	var z = w.zacht; z.wereldpunten(); z.O = z.P.duplicate(); var rond := maxf(hx, hz) < .45; var pt := [c] if rond else [c + Vector2(hx, hz), c + Vector2(-hx, hz), c + Vector2(hx, -hz), c + Vector2(-hx, -hz)]
 	z.tegen_vast({"rond": rond, "c": c, "hx": hx, "hz": hz, "h": h, "punten": pt, "r": maxf(hx, hz) if rond else .015}); var best := .003; var u := {}
@@ -142,7 +181,10 @@ func _rondom(w) -> Array:
 		var rond := maxf(hx, hz) < .45; var pt := [c] if rond else []
 		if not rond:
 			for i in 4: var h := c + Vector2(hx * (1 if i & 1 else -1), hz * (1 if i & 2 else -1)); if h.distance_to(w.pos) < 3.4: pt.append(h)
-		u.append({"rond": rond, "c": c, "hx": hx, "hz": hz, "h": doos.end.y, "punten": pt, "r": maxf(hx, hz) if rond else .015})
+		u.append({"rond": rond, "c": c, "hx": hx, "hz": hz, "h": doos.end.y, "punten": pt, "r": maxf(hx, hz) if rond else .015, "doos": doos if wereld.palen.has(doos) else null, "tot": 1e9})
+		if wereld.palen.has(doos):
+			var P: Dictionary = wereld.palen[doos]; var sn: float = w.zacht.v0.length()
+			if sn > P.breek: u[-1].tot = maxf(w.zacht.t, clampf(.30 / sn, .008, .06))      # na zo'n 30 cm indrukken breekt de voet af
 	return u
 func zacht_tik(dt: float) -> void:
 	for b in brokken.duplicate():
@@ -163,16 +205,21 @@ func zacht_tik(dt: float) -> void:
 			if (_snel(w, R.p) - _snel(q, R.p)).dot(R.n) < -DREMPEL: zacht(q); paren[_sleutel(w, q)] = {"a": w, "b": q, "n": R.n, "t": 0.0}
 	for w in zachte: w.zacht.vast = _rondom(w)
 	for k in paren: var x: Dictionary = paren[k]; x.la = Zacht.vooraan(x.a.zacht, -x.n); x.lb = Zacht.vooraan(x.b.zacht, x.n)
-	var n := clampi(ceili(dt / .0021), 1, 14); var h := dt / n
+	var n := clampi(ceili(dt / .0021), 1, 16); var h := dt / n
+	for w in zachte: w.zacht.duw = maxf(Zacht.DUW, maxf(w.vel.length(), w.zacht.v0.length()) * h * 1.3)      # tegenduwen moet het afgelegde stukje kunnen bijhouden, anders zak je door een paal heen
 	for i in n:
 		for w in zachte: w.zacht.voorspel(h); w.zacht.balken(h)
-		for w in zachte: for o in w.zacht.vast: w.zacht.tegen_vast(o)
+		for w in zachte:
+			for o in w.zacht.vast: if w.zacht.t + i * h < o.tot: w.zacht.tegen_vast(o)
 		for k in paren: var x: Dictionary = paren[k]; if x.a.zacht.actief and x.b.zacht.actief: Zacht.samen(x.a.zacht, x.b.zacht, x.n, x.la, x.lb)
 		for w in zachte: w.zacht.snelheden(h)
+	for w in zachte:
+		for o in w.zacht.vast: if o.doos != null and w.zacht.t + dt >= o.tot and wereld.palen.has(o.doos): wereld.val_om(o.doos, w.zacht.v0.normalized() if w.zacht.v0.length() > .1 else w.fwd, w.zacht.v0.length())
 	for w in zachte.duplicate():
 		var z = w.zacht; var oud: Vector2 = w.fwd; var op: Vector2 = w.pos; var oD: PackedVector3Array = z.D.duplicate(); z.pas()
 		if not (w.pos.is_finite() and w.vel.is_finite() and w.fwd.is_finite() and z.D[0].is_finite()) or w.pos.distance_to(op) > 1.0 + 75.0 * dt:      # vangnet: nooit een auto kwijtraken
 			push_warning("botsing hersteld"); w.pos = op; w.fwd = oud; w.vel = Vector2.ZERO; w.gw = 0.0; z.D = oD; z.v0 = Vector2.ZERO; _klaar(w); continue
+		for o in z.vast: if o.rond and o.tot > 1e8: _rem_zacht(w, o, dt)
 		z.t += dt; _na(w); w.v = w.vel.dot(w.fwd); w.gier = w.gw; w.a = clampf((w.v - w.a_v) / dt, -90, 40); w.a_v = w.v; z.demp(.10 if z.t < .15 else .35); beeld(w)
 		if (z.t > .09 and z.rust < .45) or z.t > .55: _klaar(w)
 	for k in paren.keys():
@@ -272,26 +319,45 @@ func verf(w) -> void:
 	## schade naar het beeld: alle onderdelen krijgen hun eigen vervormbare materiaal
 	if not w.romp: return
 	if w.mats.is_empty():
-		var lak := ShaderMaterial.new(); lak.shader = _lak2(); var gl := ShaderMaterial.new(); gl.shader = load("res://shaders/nl_autoruit.gdshader"); var on := _deel(Color(.022, .022, .023), .58, 0, 0); var kop := _deel(Color(.8, .82, .84), .1, .2, 0, Color(1, .96, .90), .8); w.rood = _deel(Color(.36, .010, .012), .06, 0, 3, Color(1, .035, .015), .55); var ch := _deel(Color(.72, .73, .74), .16, 1.0, 0); var bi := _deel(Color.WHITE, .75, 0, 2); w.mats = [lak, gl, on, kop, w.rood, bi, ch]; w.remn.material_override = w.rood
-		w.romp.mesh = _fijn(w.t); w.hi = true; var rl: PackedVector2Array = Zacht.stof(w.t).rl; var rz: PackedFloat32Array = Zacht.stof(w.t).rz; var leeg := PackedVector3Array(); leeg.resize(135)
+		var lak := ShaderMaterial.new(); lak.shader = _lak2(); lak.render_priority = -1 if modus == 1 else 0; var gl := ShaderMaterial.new(); gl.shader = load("res://shaders/nl_autoruit.gdshader"); var on := _deel(Color(.022, .022, .023), .58, 0, 0); var kop := _deel(Color(.8, .82, .84), .1, .2, 0, Color(1, .96, .90), .8); w.rood = _deel(Color(.36, .010, .012), .06, 0, 3, Color(1, .035, .015), .55); var ch := _deel(Color(.72, .73, .74), .16, 1.0, 0); var bi := _deel(Color.WHITE, .75, 0, 2); w.mats = [lak, gl, on, kop, w.rood, bi, ch]; w.remn.material_override = w.rood
+		w.romp.mesh = _fijn(w.t); w.hi = true; if modus == 1: schaduw_erbij(w, w.romp)
+		var rl: PackedVector2Array = Zacht.stof(w.t).rl; var rz: PackedFloat32Array = Zacht.stof(w.t).rz; var leeg := PackedVector3Array(); leeg.resize(135)
 		for i in 6: w.romp.set_surface_override_material(i, [lak, gl, on, ch, kop, bi][i])
-		for m in w.mats: m.set_shader_parameter("rl", rl); m.set_shader_parameter("rz", rz); m.set_shader_parameter("rw", w.M.W); m.set_shader_parameter("rk", leeg); if m != lak: m.set_shader_parameter("model", float(w.t))
+		for m in w.mats + w.schaduwen: m.set_shader_parameter("rl", rl); m.set_shader_parameter("rz", rz); m.set_shader_parameter("rw", w.M.W); m.set_shader_parameter("rk", leeg); if m != lak: m.set_shader_parameter("model", float(w.t))
 	var a := PackedVector4Array(w.dp); var b := PackedVector4Array(w.dk); a.resize(12); b.resize(12)
-	for m in w.mats: m.set_shader_parameter("dp", a); m.set_shader_parameter("dk", b); m.set_shader_parameter("deuk_n", w.dp.size()); m.set_shader_parameter("klep", w.klep if not (w.weg >> 1) & 1 else 0.0); m.set_shader_parameter("weg", w.weg)
+	for m in w.mats + w.schaduwen: m.set_shader_parameter("dp", a); m.set_shader_parameter("dk", b); m.set_shader_parameter("deuk_n", w.dp.size()); m.set_shader_parameter("klep", w.klep if not (w.weg >> 1) & 1 else 0.0); m.set_shader_parameter("weg", w.weg)
 	var s := PackedVector4Array(w.sterren); s.resize(5); w.mats[1].set_shader_parameter("ster", s); var rw_ := Vector4(w.ruit[0], w.ruit[1], w.ruit[2], 0); w.mats[0].set_shader_parameter("ruitweg", rw_); w.mats[1].set_shader_parameter("ruitweg", rw_); w.mats[3].set_shader_parameter("gloed_e", 0.0 if w.licht_kapot[0] and w.licht_kapot[1] else .8); beeld(w)
 func beeld(w) -> void:
 	if not w.romp: return
 	if w.mats.is_empty(): verf(w); return
-	if w.zacht: for m in w.mats: m.set_shader_parameter("rk", w.zacht.D)
+	if w.zacht: for m in w.mats + w.schaduwen: m.set_shader_parameter("rk", w.zacht.D)
 	for q in w.lijf.get_children():
 		if q.has_meta("plek"):
 			var p: Vector3 = q.get_meta("plek"); q.position = verschuif(w, p); q.visible = not ((w.weg >> (2 if p.z < 0 else 3)) & 1)
-static var _lak2s: Shader
-static func _lak2() -> Shader:
-	if not _lak2s: _lak2s = Shader.new(); _lak2s.code = (load("res://shaders/nl_lak.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial; render_mode cull_disabled;")
-	return _lak2s
+# Godot tekent vaste dingen eerst als diepte en daarna in kleur, met de eis dat de diepte exact gelijk is (COMPARE_OP_EQUAL). Rekent een videokaart de vervorming
+# in die twee rondes een haar verschillend uit, dan valt elke pixel weg en is de auto "verdwenen". modus 1 tekent beschadigde auto's in een ronde, met eigen diepte.
+# nl_schadetest.gd kijkt bij het starten welke manier op deze videokaart klopt. modus 2 = noodoplossing: geen vervorming in beeld, wel een zichtbare auto
+static var modus := 0; static var _lak2s := {}; static var _deels := {}
+static func _om(code: String, m: int) -> String:
+	if m == 0: return code
+	if m == 2: return code.replace("deuk_n>0||klep>0.||rw>0.", "false").replace("kreuk_=deukn(VERTEX,nn,soort==2?0.:.4);", "kreuk_=0.;")
+	var i := code.rfind("}"); return code.substr(0, i).replace("cull_disabled", "cull_disabled, depth_draw_always") + " ALPHA=1.0; }\n"
+static func _lak2(m := modus) -> Shader:
+	if not _lak2s.has(m): var s := Shader.new(); s.code = _om((load("res://shaders/nl_lak.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial; render_mode cull_disabled;"), m); _lak2s[m] = s
+	return _lak2s[m]
+static var _weg_m: ShaderMaterial
+static func _onzichtbaar() -> ShaderMaterial:
+	if not _weg_m: _weg_m = ShaderMaterial.new(); _weg_m.shader = Shader.new(); _weg_m.shader.code = "shader_type spatial; render_mode shadows_disabled; void vertex(){ VERTEX=vec3(0.); }"
+	return _weg_m
+static func _deel_s(m := modus) -> Shader:
+	if m == 0: return load("res://shaders/nl_deel.gdshader")
+	if not _deels.has(m): var s := Shader.new(); s.code = _om((load("res://shaders/nl_deel.gdshader") as Shader).code, m); _deels[m] = s
+	return _deels[m]
+func schaduw_erbij(w, bij: MeshInstance3D) -> void:
+	## in modus 1 geeft de auto zelf geen schaduw; dit onzichtbare lijf met dezelfde vervorming doet dat
+	var q := MeshInstance3D.new(); q.mesh = deel_mesh(w.t, [0]); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; q.custom_aabb = AABB(Vector3(-3, -1, -4), Vector3(6, 4, 8)); bij.add_child(q); var m := ShaderMaterial.new(); m.shader = _lak2(0); q.set_surface_override_material(0, m); q.set_instance_shader_parameter("lak", Vector4(.3, .3, .3, w.t)); w.schaduwen.append(m)
 static func _deel(k: Color, r: float, m: float, s: int, g := Color.BLACK, e := 0.0) -> ShaderMaterial:
-	var x := ShaderMaterial.new(); x.shader = load("res://shaders/nl_deel.gdshader"); x.set_shader_parameter("kleur", k); x.set_shader_parameter("ruw", r); x.set_shader_parameter("metaal", m); x.set_shader_parameter("soort", s); x.set_shader_parameter("gloed", g); x.set_shader_parameter("gloed_e", e); return x
+	var x := ShaderMaterial.new(); x.shader = _deel_s(); x.render_priority = -1 if modus == 1 else 0; x.set_shader_parameter("kleur", k); x.set_shader_parameter("ruw", r); x.set_shader_parameter("metaal", m); x.set_shader_parameter("soort", s); x.set_shader_parameter("gloed", g); x.set_shader_parameter("gloed_e", e); return x
 # ------------------------------------------------------------------ een lichaamspunt tegen de vorm van een auto
 static func punt(w, p: Vector3, r: float) -> Dictionary:
 	## p in wereld (y vanaf de weg). Geeft de duwrichting, diepte en het geraakte vlak. Vorm = zijaanzicht van de auto, uitgetrokken over de breedte

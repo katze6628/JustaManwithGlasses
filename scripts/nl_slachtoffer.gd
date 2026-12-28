@@ -13,6 +13,7 @@ func maak(m, van: Transform3D, snelheid: Callable, verkeer, geluid) -> void:
 func tik(dt: float, jp: Vector3) -> void:
 	t += dt; af = Vector2(jp.x, jp.z).distance_to(p); laatst += dt
 	if op_afstand: return
+	if rest >= .3 and _auto_bij(): rest = 0.0; laatst = minf(laatst, .5); klaar_ = false      # een auto komt eraan of rijdt eroverheen: het lichaam is weer vast en beweeglijk
 	if rest < 1.2:
 		acc += minf(dt, .05); var n := 0
 		while acc > 1.0 / 120.0 and n < 6: acc -= 1.0 / 120.0; n += 1; mens.stap(_raak, .9985 if laatst < .8 else (.992 if laatst < 1.8 else .93))
@@ -36,6 +37,7 @@ func tik(dt: float, jp: Vector3) -> void:
 				mens.P[2] += Vector3(sin(t * 1.3), 0, cos(t * .8)) * dt * .03; for l in mens.links: _houd(l)
 				kreun -= dt
 				if kreun < 0: kreun = randf_range(2.2, 6.5); if af < 35.0: sfx.speel("pers%d" % (randi() % 3) if randf() < .7 else "gil%d" % (randi() % 2), mens.P[2], -12 if randf() < .8 else -6, stem)
+			for i in 15: mens.Q[i] = mens.P[i]      # deze bewegingen zijn geen snelheid: anders schiet het lichaam bij de volgende klap weg over de grond
 			position = mens.uit_punten()
 		if bewust > .5: mens.ogen(dt)
 		else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, 0) if dood else Vector4(1, 1, 0, 0))
@@ -47,6 +49,46 @@ func tik(dt: float, jp: Vector3) -> void:
 func _houd(l: Array) -> void:
 	var d: Vector3 = mens.P[l[1]] - mens.P[l[0]]; var L := d.length(); if L > .0001: d *= (L - l[2]) / L * .5; mens.P[l[0]] += d; mens.P[l[1]] -= d
 func _grond(q: Vector3) -> float: return Wereld.hoogte(Vector3(q.x, 0, q.z))
+func _auto_bij() -> bool:
+	for w in V.wagens:
+		if (w.vel.length() if w.los else w.v) < .25 or w.midden().distance_squared_to(p) > 30.0: continue
+		for i in 15: var l: Vector2 = V._lokaal(w, Vector2(mens.P[i].x, mens.P[i].z)); if absf(l.x) < w.M.W + .25 and absf(l.y) < w.M.L + .45: return true
+	return false
+func _band(i: int, q: Vector3, r: float) -> Vector3:
+	## een band of de bodem van een auto op dit punt. Rijdt het wiel eroverheen, dan ligt dit deel klem onder het gewicht
+	for w in V.wagens:
+		if absf(w.f.x - q.x) > 6.0 or absf(w.f.y - q.z) > 6.0: continue
+		var g := _grond(q); var sn: float = w.vel.length() if w.los else w.v; var k: int = Botsen.onder_wiel(w, q, r)
+		if k >= 0 and q.y < g + .45:
+			var d: float = (Vector2(q.x, q.z) - (w.wp[k] as Vector2)).dot(w.fwd) * signf(w.v if w.v != 0 else 1.0)
+			q.y = minf(q.y, g + r * .62)
+			if sn > .1: _overreden(i, w, k, sn)
+			if d > .16 and sn < 3.0 and i in [0, 1]: var dv: Vector2 = w.fwd * signf(w.v) * .004; q.x += dv.x; q.z += dv.y      # langzaam: het wiel duwt eerst
+			mens.Q[i] = q      # klem: geen zijwaartse beweging
+		elif sn > .3:      # tussen de wielen: de bodemplaat sleept mee aan wat te hoog ligt
+			var l: Vector2 = V._lokaal(w, Vector2(q.x, q.z)); var vrij: float = g + (.19 if w.t != 3 else .24)
+			if absf(l.x) < w.M.W - .08 and absf(l.y) < w.M.L - .1 and q.y < g + .55 and q.y + r > vrij:
+				q.y = maxf(g + r * .55, minf(q.y, vrij - r * .5)); var va: Vector2 = w.vel if w.los else w.fwd * w.v; var vq: Vector3 = (q - mens.Q[i]) * 120.0; mens.Q[i] = q - vq.lerp(Vector3(va.x, vq.y, va.y), .055) / 120.0
+				if sn > 2.0 and randf() < .02: _schaaf(i, sn)
+	return q
+func _overreden(i: int, w, k: int, sn: float) -> void:
+	## ruim driehonderd kilo per wiel. Wat dat doet hangt af van welk deel eronder komt, en nauwelijks van de snelheid
+	if t - float(over_t.get(i, -9.0)) < .8: return
+	over_t[i] = t; laatst = 0.0; klaar_ = false; var kant := 0 if (i in [3, 4, 5, 9, 10, 11]) else 1; var zijde: String = ["links", "rechts"][kant]; var bl := .35
+	if sfx: sfx.speel("dreun%d" % (randi() % 3), mens.P[i], -3, .62); if not i in [5, 8, 11, 14]: sfx.speel("knap%d" % (randi() % 2), mens.P[i], -3, .8)
+	match i:
+		2: _wond(Vector3(.062, 1.66, -.04), .040, 1.0, 1.3, 1.5); _wond(Vector3(-.055, 1.63, -.07), .034, 1.0, 1.2, 1.4); _zet("hoofd", 6 if kracht > .15 else 5, "Hoofd", "verbrijzelde schedel, niet te overleven" if kracht > .15 else "schedel op meer plaatsen gebroken", "wiel", sn); plas_doel = maxf(plas_doel, .52); bl = 1.0
+		0: _zet("bekken", 5, "Bekken", "verbrijzeld, slagaders in het bekken gescheurd", "wiel", sn); plas_doel = maxf(plas_doel, .20)
+		1, 3, 6: _zet("borst", 5, "Borstkas", "ingedrukt, ribben aan beide kanten los, longen doorboord", "wiel", sn); _wond(Vector3(.0, 1.585, -.105), .020, .3, 0.0, 1.3); plas_doel = maxf(plas_doel, .16); bl = .5      # bloed uit de mond
+		9, 12: _zet("dij%d" % kant, 3, "Dijbeen " + zijde, "verbrijzeld", "wiel", sn); bl = .4
+		10, 13:
+			if not letsel.has("been%d" % kant): _breek(kant, true, sn); letsel["been%d" % kant].door = "wiel"
+			plas_doel = maxf(plas_doel, .24); bl = .8
+		11, 14: _zet("enkel%d" % kant, 3, "Voet " + zijde, "verbrijzeld in de schoen", "wiel", sn)
+		_: _zet("arm%d" % kant, 3, "Onderarm " + zijde, "verbrijzeld, huid losgetrokken van het vlees", "wiel", sn); bl = .7; var a_: Vector3 = mens.J[6 + kant * 3].lerp(mens.J[7 + kant * 3], .5); _vlek(Vector4(a_.x, a_.y, a_.z, .07))
+	w.wbloed[k] = maxf(w.wbloed[k], bl)
+	if w.speler and gevoeld.is_valid(): gevoeld.call(self, i, sn)
+var over_t := {}; static var gevoeld := Callable()
 func _raak(i: int, q: Vector3, r: float, _it: int) -> Vector3:
 	var vq: Vector3 = (q - mens.Q[i]) * 120.0
 	if trek.has(i): q += ((trek[i] as Vector3) - q).limit_length(.022); mens.Q[i] = q - vq.limit_length(2.2) * .9 / 120.0
@@ -61,9 +103,10 @@ func _raak(i: int, q: Vector3, r: float, _it: int) -> Vector3:
 		var m2: Vector2 = Botsen._snel(w, Vector2(q.x, q.z)) if w.los else w.fwd * w.v; var va := Vector3(m2.x, 0, m2.y); var rel := vq - va; var vn: float = -rel.dot(c.n); var diep: float = minf(c.d, .16); q += c.n * diep; var tv: Vector3 = rel - c.n * rel.dot(c.n)
 		mens.Q[i] = q - (va + tv * .90 + c.n * maxf(0.0, vn * .06)) / 120.0
 		if vn > 2.0: _klap(i, vn, c.vlak, w, c.l)
+	if not negeer and _it == 5: q = _band(i, q, r)
 	var g := _grond(q)
-	if q.y < g + r:
-		var vn := -vq.y; q.y = g + r; var gl := Vector3(vq.x, 0, vq.z); var wr := minf(1.0, 9.81 * .66 / 120.0 / maxf(gl.length(), .001) * 2.2); mens.Q[i] = Vector3(q.x, q.y, q.z) - (gl * (1.0 - wr) + Vector3(0, maxf(0, vn * .12), 0)) / 120.0
+	if q.y < g + r * .5 or (q.y < g + r and not over_t.has(i)):
+		var vn := -vq.y; q.y = g + r * (.62 if over_t.has(i) else 1.0); var gl := Vector3(vq.x, 0, vq.z); var wr := minf(1.0, 9.81 * .66 / 120.0 / maxf(gl.length(), .001) * 2.2); mens.Q[i] = Vector3(q.x, q.y, q.z) - (gl * (1.0 - wr) + Vector3(0, maxf(0, vn * .12), 0)) / 120.0
 		if vn > 1.8: _klap(i, vn, "straat", null, Vector3.ZERO)
 		if gl.length() > 3.0: _schaaf(i, gl.length())
 	var s: Vector3 = V.wereld.duw_stil(q, r * .8)
@@ -128,13 +171,14 @@ static func _botmesh() -> ArrayMesh:
 	return _bm
 func _zet(n: String, ais: int, deel: String, wat: String, vlak: String, v: float) -> void:
 	if letsel.has(n) and letsel[n].ais >= ais: return
-	var door: String = {"bumper": "bumper", "kaprand": "rand van de motorkap", "motorkap": "motorkap", "voorruit": "voorruit", "dak": "dak", "straat": "klap op de straat", "muur": "muur of paal", "zij": "zijkant van de auto", "grond": "vuistslag", "schop": "trap", "stamp": "stamp met de hak", "achterkant": "achterkant van de auto"}.get(vlak, vlak); letsel[n] = {"ais": ais, "deel": deel, "wat": wat, "door": door, "v": v}; _iss()
+	var door: String = {"bumper": "bumper", "kaprand": "rand van de motorkap", "motorkap": "motorkap", "voorruit": "voorruit", "dak": "dak", "straat": "klap op de straat", "muur": "muur of paal", "wiel": "overreden door een wiel", "zij": "zijkant van de auto", "grond": "vuistslag", "schop": "trap", "stamp": "stamp met de hak", "achterkant": "achterkant van de auto"}.get(vlak, vlak); letsel[n] = {"ais": ais, "deel": deel, "wat": wat, "door": door, "v": v}; _iss()
 	if ais >= 3 and n.begins_with("hoofd"): bewust = 0.0
 func _iss() -> void:
 	## Injury Severity Score: de drie zwaarst getroffen gebieden, gekwadrateerd en opgeteld
 	var g := {}; for k in letsel: var r := "hoofd" if k in ["hoofd", "nek", "neus", "wenk", "kaak", "oogkas"] else ("borst" if k in ["borst", "milt"] else ("been" if k.begins_with("been") or k.begins_with("dij") or k.begins_with("knie") or k.begins_with("enkel") or k in ["bekken", "heup"] else "arm")); g[r] = maxi(g.get(r, 0), letsel[k].ais)
 	var l: Array = g.values(); l.sort(); l.reverse(); iss = 0
 	for i in mini(3, l.size()): iss += l[i] * l[i]
+	if l.size() and l[0] >= 6: iss = 75
 func _schaaf(i: int, v: float) -> void:
 	if vlek.size() >= 8 or randf() > .02 * v: return
 	var j: PackedVector3Array = mens.J; var q: Vector3 = [j[0] + Vector3(.13, .02, 0), j[2] + Vector3(0, .1, .11), Vector3.ZERO, j[5], j[6], j[7], j[8], j[9], j[10], j[11] + Vector3(-.06, -.05, 0), j[12] + Vector3(0, 0, -.05), j[13], j[14] + Vector3(.06, -.05, 0), j[15] + Vector3(0, 0, -.05), j[16]][i]
@@ -181,7 +225,7 @@ func _pijnplek() -> Vector3:
 	return mens.P[0].lerp(mens.P[1], .3) if letsel.has("borst") or letsel.has("bekken") else mens.P[1]
 func _eindoordeel() -> void:
 	klaar_ = true; if letsel.is_empty(): _zet("blauw", 1, "Lichaam", "blauwe plekken en schrik", "straat", 2.0)
-	var h: int = letsel.get("hoofd", {"ais": 0}).ais; var kd := clampf(1.0 / (1.0 + exp(-(iss - 38.0 + (8.0 if broos < .8 else 0.0)) / 7.0)), 0, .97); dood = kracht < kd and iss >= 16; adem = not dood
+	var h: int = letsel.get("hoofd", {"ais": 0}).ais; var kd := clampf(1.0 / (1.0 + exp(-(iss - 38.0 + (8.0 if broos < .8 else 0.0)) / 7.0)), 0, .97); dood = (kracht < kd and iss >= 16) or iss >= 75 or dood; adem = not dood
 	if dood: bewust = 0.0
 	elif h >= 3: bewust = 0.0
 	if h == 2 and teller.is_empty(): bewust = 1.0
@@ -199,7 +243,9 @@ class Wrak extends Node3D:
 		for i in 5: P.append(van * rust[i]); Q.append(P[i] - v / 120.0)
 		for i in 5: for j in range(i + 1, 5): L.append([i, j, rust[i].distance_to(rust[j])])
 	func tik(dt: float) -> void:
-		t += dt; if rest > 1.0: return
+		t += dt
+		if rest > .3: for w in V.wagens: if (w.vel.length() if w.los else w.v) > .25 and w.midden().distance_squared_to(Vector2(P[0].x, P[0].z)) < 14.0: rest = 0.0
+		if rest > 1.0: return
 		acc += minf(dt, .05)
 		while acc > 1.0 / 120.0: acc -= 1.0 / 120.0; _stap()
 		var s := 0.0; for i in 5: s = maxf(s, P[i].distance_to(Q[i]) * 120.0)
@@ -218,6 +264,20 @@ class Wrak extends Node3D:
 			var m2: Vector2 = Botsen._snel(w, Vector2(q.x, q.z)) if w.los else w.fwd * w.v; var va := Vector3(m2.x, 0, m2.y); var rel := vq - va; q += c.n * minf(c.d, .14); Q[i] = q - (va + (rel - c.n * rel.dot(c.n)) * .8) / 120.0
 			if -rel.dot(c.n) > 4.0 and i < 2: krom = maxf(krom, minf(.6, -rel.dot(c.n) * .03)); if t < .3 or randf() < .02: sfx.speel("blik", q, -4)
 		var g := Wereld.hoogte(Vector3(q.x, 0, q.z))
+		for w in V.wagens:      # wiel eroverheen, of klem onder de bodem
+			if absf(w.f.x - q.x) > 6.0 or absf(w.f.y - q.z) > 6.0: continue
+			var sn: float = w.vel.length() if w.los else w.v
+			if Botsen.onder_wiel(w, q, .12) >= 0 and q.y < g + .5:
+				q.y = minf(q.y, g + .05); Q[i] = q
+				if sn > .3 and krom < .85: krom = minf(.85, krom + .06); if randf() < .25: sfx.speel("metaal", q, -6, .8)
+			elif sn > .3:
+				var l: Vector2 = V._lokaal(w, Vector2(q.x, q.z))
+				if absf(l.x) < w.M.W - .06 and absf(l.y) < w.M.L - .08 and q.y < g + .7:
+					if q.y > g + .16: q.y = g + .16
+					var va: Vector2 = w.vel if w.los else w.fwd * w.v; Q[i] = Q[i].lerp(q - Vector3(va.x, 0, va.y) / 120.0, .10)
+					if randf() < .004 * sn: sfx.speel("metaal", q, -14, .7)
+		var ws: Vector3 = V.wereld.duw_stil(q, r * .8)      # muren, palen en geparkeerde auto's houden ook een fiets tegen
+		if ws != q: var nn := (ws - q).normalized(); var v2 := (q - Q[i]) * 120.0; q = ws; Q[i] = q - (v2 - nn * minf(0.0, v2.dot(nn)) * 1.2) * .7 / 120.0
 		if q.y < g + r:
 			q.y = g + r; var gl := Vector3(vq.x, 0, vq.z); Q[i] = q - (gl * (1.0 - minf(1.0, .11 / maxf(gl.length(), .02))) + Vector3(0, maxf(0, -vq.y * .2), 0)) / 120.0
 			if vq.y < -2.0 and sfx and randf() < .4: sfx.speel("metaal", q, clampf(-18 - vq.y * 2, -16, -4), 1.3)

@@ -62,6 +62,9 @@ func aan_deur() -> Variant:
 func hint(w) -> String: return "De deur zit op slot.     linkermuis   ruit inslaan" if w.slot and w.ruit[0] < .5 else "E   deur opentrekken"
 func e(w) -> void:
 	if w.slot and w.ruit[0] < .5: g.sfx.speel("blik", g.jebbe.position, -10, 1.4); R.zeg("Op slot. De bestuurder kijkt je aan.", 2.0); _stop(w); w.toeter = 1.0; return
+	# eerst kijken of er naast de auto plek is om te staan
+	var ri := Vector2(-w.fwd.y, w.fwd.x); var bij: Vector2 = w.midden() - ri * (w.M.W + .52) - w.fwd * (w.M.deur[1] - .28); var b3 := Vector3(bij.x, 0, bij.y)
+	if g.wereld.duw_stil(b3, .22).distance_to(b3) > .10: R.zeg("Hier is geen ruimte om de deur open te trekken.", 2.0); return
 	_stop(w); bezig = w; t = 0; fase = 0; s = null
 func _stop(w) -> void: V.botsen.maak_los(w); w.vel = Vector2.ZERO; w.v = 0.0; w.gas = 0.0; w.hand = true; w.houd = 6.0; w.geschrokken = true
 func klik(knop: int) -> bool:
@@ -115,7 +118,9 @@ func voor(dt: float) -> void:
 			if t > .92 and w.chauf:
 				fase = 2; var m = w.chauf; w.chauf = null; w.bestuurd = false; m.greep(false); s = Slacht.new(); U.add_child(s); var van: Transform3D = m.global_transform; s.negeer = w; s.maak(m, van, func(_p): return Vector3.ZERO, V, g.sfx); s.bestuurder = true; U.slacht.append(s); g.sfx.speel("gil%d" % (randi() % 2), j.position, -4, s.stem); R.zeg(SMEEK[0], 2.2)
 		2:
-			var u := clampf((t - .92) / 1.15, 0, 1); var e2 := u * u * (3 - 2 * u); var p: Vector3 = bij.lerp(T * Vector3(-M.W - 1.75, 0, M.deur[1] + .15), e2); j.position = Vector3(p.x, j.position.y, p.z); j.walk = Vector3.ZERO
+			var u := clampf((t - .92) / 1.15, 0, 1); var e2 := u * u * (3 - 2 * u); var p: Vector3 = bij.lerp(T * Vector3(-M.W - 1.75, 0, M.deur[1] + .15), e2); var np := Vector2(p.x, p.z); var nu := Vector2(j.position.x, j.position.z); nu = nu.move_toward(np, dt * 3.0); var vr: Vector3 = g.wereld.duw_stil(Vector3(nu.x, 0, nu.y), .28)
+			if vr.distance_to(Vector3(nu.x, 0, nu.y)) < .35: j.position = Vector3(vr.x, j.position.y, vr.z)      # loopt achteruit, maar nooit een heg, muur of andere auto in
+			j.walk = Vector3.ZERO
 			for i in 2: j.foot[i] = j.foot[i].lerp(j.to_w(Vector3(-.16 if i == 0 else .18, 0, -.08 if i == 0 else .12)), .25)
 			var hoog := 1.02 - .30 * e2; var greep: Vector3 = j.position + Basis(Vector3.UP, kijk) * Vector3(0, hoog, -.42); s.trek = {1: greep + Vector3(0, .03, 0), 3: greep + T.basis * Vector3(.05, -.05, -.12)}; _hand(0, s.mens.P[3], 1.0); _hand(1, s.mens.P[1] - Vector3(0, .08, 0), 1.0)
 			if u >= 1.0: fase = 3; s.trek = {}; s.laatst = 0.0
