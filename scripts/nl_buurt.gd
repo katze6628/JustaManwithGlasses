@@ -299,7 +299,7 @@ func _kies(w: Loper) -> void:
 		if x <= 0 or q == l[-1]: w.plan = {"van": [w.k, w.sx, w.sz]}; w.k = q[0]; w.sx = q[1]; w.sz = q[2]; w.punten = q[3]; w.i = 1; w.over = q[4]; w.stop_t = 0.0; return
 func _maak_loper(n: String, zaad: int, soort: String) -> Loper:
 	var w := Loper.new(); id += 1; w.id = id; w.teller = id; w.soort = soort; w.n = Node3D.new(); add_child(w.n); var q := RandomNumberGenerator.new(); q.seed = zaad; w.mens = Mens.new(); w.n.add_child(w.mens); var jas := [Color(.045, .06, .10), Color(.03, .03, .033), Color(.20, .035, .035), Color(.09, .11, .07), Color(.34, .28, .19), Color(.42, .27, .03), Color(.10, .17, .22), Color(.24, .10, .16)]
-	w.mens.maak(n, jas[q.randi() % jas.size()], float(q.randi() % 3), [Color(1, 1, 1), Color(.42, .42, .47), Color(.28, .28, .30)][q.randi() % 3]); w.v0 = {"truus": .82, "henk": .95, "daan": 1.5}.get(n, 1.28) * q.randf_range(.93, 1.08); w.gang = "loop_moe" if n in ["truus", "henk"] else "loop"
+	var kl := [jas[q.randi() % jas.size()], float(q.randi() % 3), [Color(1, 1, 1), Color(.42, .42, .47), Color(.28, .28, .30)][q.randi() % 3]]; w.n.set_meta("kleding", kl); w.mens.maak(n, kl[0], kl[1], kl[2]); w.v0 = {"truus": .82, "henk": .95, "daan": 1.5}.get(n, 1.28) * q.randf_range(.93, 1.08); w.gang = "loop_moe" if n in ["truus", "henk"] else "loop"
 	if soort == "hond": w.hond = load("res://scripts/nl_hond.gd").new(); w.n.add_child(w.hond); w.hond.maak(q.randi() % 3); w.v0 = minf(w.v0, 1.2)
 	elif soort == "paraplu": w.plu = _paraplu([Color(.02, .02, .022), Color(.03, .05, .13), Color(.28, .02, .03), Color(.05, .13, .09)][q.randi() % 4]); w.n.add_child(w.plu)
 	return w
@@ -317,6 +317,7 @@ func _loop(w: Loper, dt: float) -> void:
 		var sp: Array = w.deel.spring; sp[1] -= dt; var vv: float = 4.2 * smoothstep(0.0, .15, .75 - sp[1]) * smoothstep(-.05, .2, sp[1]); var np: Vector3 = wereld.duw_stil(Vector3(w.p.x + sp[0].x * vv * dt, 0, w.p.y + sp[0].y * vv * dt), .24); w.p = Vector2(np.x, np.z); w.v = vv; w.klok += dt; w.deel["schrik"] = 1.0; w.n.position = Vector3(w.p.x, w.h, w.p.y); w.dir = w.dir.slerp(sp[0], 1.0 - exp(-dt * 7.0)).normalized(); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); _houding(w, dt)
 		if sp[1] <= 0.0: w.deel.erase("spring"); w.stil = 0.0; w.v = 0.0
 		return
+	if w.deel.has("kijkt") and not is_instance_valid(w.deel.kijkt): w.deel.erase("kijkt")      # het slachtoffer is opgestaan of opgehaald
 	w.klok += dt; var jp := Vector2(jebbe.position.x, jebbe.position.z); var naar := w.dir; var doel := 0.0
 	if not w.vast:
 		var z: Vector2 = w.punten[w.i]; var rest := z - w.p; doel = w.v0

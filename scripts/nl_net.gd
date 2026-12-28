@@ -1,12 +1,12 @@
 extends Node
 ## Opzet voor samen spelen. Een speler host, de ander verbindt met diens IP-adres (UDP-poort 24565).
-## Gedeeld: spelers, hun auto's met schade, geparkeerde auto's die van hun plek zijn, dagdeel en regen. Nog niet gedeeld: verkeer, fietsers en slachtoffers.
+## Gedeeld: spelers, meerijden, hun auto's met schade, geluid en lichten, geparkeerde auto's die van hun plek zijn, dagdeel en regen. Nog niet gedeeld: verkeer, fietsers en slachtoffers.
 ## Elke speler rekent zijn eigen lijf en auto uit en stuurt de stand 20 keer per seconde; de host geeft alles door.
-const VERSIE := 1; const POORT := 24565; const HZ := 20.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
+const VERSIE := 2; const POORT := 24565; const HZ := 20.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
 const Mens := preload("res://scripts/nl_mens.gd")
 var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var eigen_id := 0; var schade_h := 0; var bekend := {}; var paneel: PanelContainer; var veld_naam: LineEdit; var veld_ip: LineEdit; var veld_poort: LineEdit; var status: Label; var knoppen := {}; var plekken := PLEKKEN; var klok := 0.0; var poort := POORT; var weer := Vector2i(-1, -1)
 class Speler:
-	var id := 0; var naam := ""; var lijf = null; var bord: Label3D; var auto = null; var doel := {}; var p := Vector2.ZERO; var oud := 0.0; var klaar := false; var schade := {}
+	var id := 0; var naam := ""; var lijf = null; var bord: Label3D; var auto = null; var mee = null; var knal_t := -9.0; var doel := {}; var p := Vector2.ZERO; var oud := 0.0; var klaar := false; var schade := {}
 func start(m) -> void:
 	name = "Net"; g = m; V = m.verkeer; U = m.buurt; multiplayer.peer_connected.connect(_erbij); multiplayer.peer_disconnected.connect(_weg); multiplayer.connected_to_server.connect(_verbonden); multiplayer.connection_failed.connect(_mislukt); multiplayer.server_disconnected.connect(func(): _los("De host is gestopt."))
 	_menu(); var cf := ConfigFile.new()
@@ -75,6 +75,7 @@ func _weg(id: int) -> void:
 	for i in anderen: _maak(int(i), _net_naam(str(anderen[i])))
 	g.tijd = clampi(tijd, 0, 2); g.nat = clampf(nat, 0, 1); _haal_weg(weg)
 	if g.rijder.auto: g.rijder.auto.vel = Vector2.ZERO; g.rijder.uitstappen()
+	if g.rijder.mee: g.rijder.mee_uit(true)
 	g.wereld.tik(Vector3(plek.x, 0, plek.y), true); g.jebbe.plaats(g.wereld.duw_uit(Vector3(plek.x, 0, plek.y), .3), g.jebbe.yaw); g.vorig_p = Vector3.INF; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); schade_h = 0; paneel.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; g.rijder.zeg("Je speelt samen met %s." % ", ".join(spelers.values().map(func(s): return s.naam)), 5.0); _lijst()
 @rpc("authority", "call_remote", "reliable") func nieuw(id: int, naam: String) -> void: _maak(id, _net_naam(naam)); g.rijder.zeg("%s doet mee." % _net_naam(naam), 4.0); schade_h = 0; _lijst()
 func _maak(id: int, naam: String) -> void:
@@ -85,7 +86,16 @@ func _ruim(id: int) -> void:
 	if is_instance_valid(s.lijf.n): s.lijf.n.queue_free()
 	s.bord.queue_free()
 	if s.auto and s.auto in V.wagens: _laat_los(s.auto)
-func _laat_los(w) -> void: w.op_afstand = false; w.bestuurd = false; w.speler = false; w.kapot_t = 9.0
+func _laat_los(w) -> void:
+	if w == g.rijder.auto: return      # inmiddels zit ik er zelf achter het stuur
+	w.op_afstand = false; w.bestuurd = false; w.speler = false; w.kapot_t = 9.0
+func bestuurder(w):
+	## welke andere speler rijdt deze auto? of niets
+	for i in spelers: if spelers[i].auto == w: return spelers[i]
+	return null
+func meerijder(w):
+	for i in spelers: if spelers[i].mee == w: return spelers[i]
+	return null
 # ------------------------------------------------------------------ standen
 func tik(dt: float) -> void:
 	klok += dt
@@ -95,17 +105,37 @@ func tik(dt: float) -> void:
 		acc = fmod(acc, 1.0 / HZ); _stuur()
 		if is_host() and weer != Vector2i(g.tijd, roundi(g.nat)): weer = Vector2i(g.tijd, roundi(g.nat)); lucht.rpc(g.tijd, g.nat)
 	for i in spelers: _beweeg(spelers[i], dt)
+	wijzer.queue_redraw()
 func _stuur() -> void:
 	var w = g.rijder.auto; var j = g.jebbe
 	if w:
 		if w.net_id == 0: w.net_id = _nieuw_id(w)
-		stand_auto.rpc(w.net_id, w.t, w.kent, w.kleur, w.pos, w.fwd, w.vel, w.gw, w.stuur, (1 if w.rem > .1 else 0) | (2 if w.hand else 0))
+		stand_auto.rpc(w.net_id, w.t, w.kent, w.kleur, w.pos, w.fwd, w.vel, w.gw, w.stuur, (1 if w.rem > .1 else 0) | (2 if w.hand else 0) | (4 if w.knip_e < 0 else 0) | (8 if w.knip_e > 0 else 0), w.toeren if w.draait else 0.0)
+	elif g.rijder.mee and g.rijder.mee.net_id: stand_mee.rpc(g.rijder.mee.net_id)
 	else: stand_voet.rpc(Vector2(j.position.x, j.position.z), j.yaw, Vector2(j.last_v.x, j.last_v.z), j.ligt())
+	_duwen()
 	for q in V.wagens:      # schade alleen als er iets veranderd is, ook van een auto die ik achterliet
 		if q.net_id == 0 or q.op_afstand or (q.zacht and q.zacht.actief): continue
 		var h := hash([q.weg, q.ruit, q.sterren.size(), q.klep, q.wiel_weg, q.dp, q.dk, q.zacht.D if q.zacht else 0])
 		if (q.zacht or q.dp.size()) and q.get_meta("net_h", 0) != h or schade_h == 0 and (q.zacht or q.dp.size()): q.set_meta("net_h", h); schade.rpc(q.net_id, _pak(q))
 	schade_h = 1
+func _duwen() -> void:
+	## auto's die ik geraakt, weggeduwd of achtergelaten heb: de ander ziet ze op dezelfde plek. Wie er het laatst aan zat, is de baas over de plek
+	var ik = g.rijder.auto
+	for w in V.wagens:
+		if not w.los or w.op_afstand or w == g.rijder.mee: continue
+		if w == ik: w.eigen = true; w.los_p = Vector2.INF; continue
+		if w.net_id == 0: w.net_id = _nieuw_id(w); w.eigen = true; geparkeerd.rpc(w.net_id, w.t, w.kent, w.kleur, w.pos, w.fwd)
+		if not w.eigen and ik and w.vel.length() > .15 and w.pos.distance_to(ik.pos) < 7.0: w.eigen = true
+		if not w.eigen: continue
+		if w.los_p == Vector2.INF or w.los_p.distance_to(w.pos) > .02: w.los_n = 6
+		if w.los_n > 0: w.los_n -= 1; w.los_p = w.pos; stand_los.rpc(w.net_id, w.pos, w.fwd, w.vel, w.gw)
+@rpc("any_peer", "call_remote", "unreliable_ordered") func stand_los(nid: int, p: Vector2, fwd: Vector2, v: Vector2, gw: float) -> void:
+	if not spelers.has(multiplayer.get_remote_sender_id()) or not _ok(p) or not _ok(fwd) or not _ok(v) or not is_finite(gw) or fwd.length() < .1: return
+	for w in V.wagens:
+		if w.net_id != nid: continue
+		if w == g.rijder.auto or w.op_afstand or (w.zacht and w.zacht.actief): return
+		w.eigen = false; w.pos = p; w.fwd = fwd.normalized(); w.vel = v.limit_length(60.0); w.gw = clampf(gw, -12, 12); w.v = w.vel.dot(w.fwd); V.botsen._na(w); return
 func _nieuw_id(w) -> int: return hash([multiplayer.get_unique_id(), w.id, Time.get_ticks_usec()]) & 0x7fffffff | 1
 func _losse_autos(id: int) -> void:
 	## auto's die al van hun plek zijn, voor wie later binnenkomt
@@ -119,15 +149,36 @@ static func _ok(p: Vector2) -> bool: return p.is_finite() and absf(p.x) < 1e6 an
 	var s: Speler = spelers.get(multiplayer.get_remote_sender_id())
 	if not s or not _ok(p) or not _ok(v) or not is_finite(yaw): return
 	if s.auto: _laat_los(s.auto); s.auto = null
+	if s.mee: s.mee = null; s.p = p; g.rijder.zeg("%s stapt uit." % s.naam, 2.0)
 	s.doel = {"p": p, "yaw": yaw, "v": v.limit_length(12.0), "ligt": ligt, "t": klok}; if not s.klaar: s.klaar = true; s.p = p
-@rpc("any_peer", "call_remote", "unreliable_ordered") func stand_auto(nid: int, t: int, kent: int, kleur: Color, p: Vector2, fwd: Vector2, v: Vector2, gw: float, stuur: float, vl: int) -> void:
+@rpc("any_peer", "call_remote", "unreliable_ordered") func stand_auto(nid: int, t: int, kent: int, kleur: Color, p: Vector2, fwd: Vector2, v: Vector2, gw: float, stuur: float, vl: int, toer: float) -> void:
 	var s: Speler = spelers.get(multiplayer.get_remote_sender_id())
-	if not s or not _ok(p) or not _ok(v) or not _ok(fwd) or not is_finite(gw) or not is_finite(stuur): return
+	if not s or not _ok(p) or not _ok(v) or not _ok(fwd) or not is_finite(gw) or not is_finite(stuur) or not is_finite(toer): return
 	var w = _auto(nid, t, kent, kleur, p, fwd)
+	if w == g.rijder.auto:      # allebei tegelijk op dezelfde bestuurdersstoel: de speler met het laagste nummer rijdt, de ander schuift door
+		if multiplayer.get_unique_id() < s.id: return
+		g.rijder.auto = null; w.speler = false; g.rijder.start_t = -1.0; g.rijder.opnieuw = false; s.auto = w; w.op_afstand = true; g.rijder.meerijden(w)
+	s.mee = null
 	if s.auto != w:
 		if s.auto: _laat_los(s.auto)
-		s.auto = w; w.op_afstand = true; w.bestuurd = true; w.speler = false
-	s.klaar = true; s.p = p; s.doel = {"p": p, "f": fwd.normalized() if fwd.length() > .1 else Vector2(0, -1), "v": v.limit_length(90.0), "gw": clampf(gw, -12, 12), "st": clampf(stuur, -.8, .8), "vl": vl, "t": klok}
+		s.auto = w; w.op_afstand = true; w.bestuurd = true; w.speler = false; w.eigen = false
+	elif s.doel.has("gw") and (v - s.doel.v).length() > 3.0 and klok - s.knal_t > .7 and not (w.zacht and w.zacht.actief):      # hij botst: dat hoor je, en als je ernaast zit voel je het
+		s.knal_t = klok; var dv: Vector2 = v - s.doel.v; g.rijder._knal(w, Vector3(p.x, .6, p.y) - Vector3(dv.x, 0, dv.y).normalized() * 1.8, dv.normalized(), minf(dv.length(), 25.0), "auto")
+	s.klaar = true; s.p = p; s.doel = {"p": p, "f": fwd.normalized() if fwd.length() > .1 else Vector2(0, -1), "v": v.limit_length(90.0), "gw": clampf(gw, -12, 12), "st": clampf(stuur, -.8, .8), "vl": vl, "tr": clampf(toer, 0, 9000), "t": klok}
+@rpc("any_peer", "call_remote", "unreliable_ordered") func stand_mee(nid: int) -> void:
+	var s: Speler = spelers.get(multiplayer.get_remote_sender_id())
+	if not s: return
+	if s.auto: _laat_los(s.auto); s.auto = null
+	for w in V.wagens:
+		if w.net_id != nid: continue
+		if s.mee != w:
+			s.mee = w
+			if w == g.rijder.auto: g.rijder.zeg("%s zit naast je." % s.naam, 3.0); g.sfx.speel("deur", g.jebbe.position, -3)
+			elif w == g.rijder.mee and s.id < multiplayer.get_unique_id(): g.rijder.mee_uit(true); g.rijder.zeg("Die stoel is al bezet.", 2.0)
+		s.klaar = true; s.p = w.pos; s.doel = {"t": klok, "p": w.pos, "v": Vector2.ZERO}; return
+func toeter_ook(w) -> void: if aan() and w.net_id: toeter.rpc(w.net_id)
+@rpc("any_peer", "call_remote", "unreliable") func toeter(nid: int) -> void:
+	if spelers.has(multiplayer.get_remote_sender_id()): for w in V.wagens: if w.net_id == nid: V.toet(w); return
 @rpc("any_peer", "call_remote", "reliable") func geparkeerd(nid: int, t: int, kent: int, kleur: Color, p: Vector2, fwd: Vector2) -> void:
 	if spelers.has(multiplayer.get_remote_sender_id()) and _ok(p) and _ok(fwd): _auto(nid, t, kent, kleur, p, fwd)
 @rpc("any_peer", "call_remote", "reliable") func schade(nid: int, d: Dictionary) -> void:
@@ -136,7 +187,12 @@ static func _ok(p: Vector2) -> bool: return p.is_finite() and absf(p.x) < 1e6 an
 @rpc("authority", "call_remote", "reliable") func lucht(tijd: int, nat: float) -> void: g.tijd = clampi(tijd, 0, 2); g.nat = clampf(nat, 0, 1)
 func _auto(nid: int, t: int, kent: int, kleur: Color, p: Vector2, fwd: Vector2):
 	for w in V.wagens: if w.net_id == nid: return w
+	for w in V.wagens:      # allebei tegelijk dezelfde auto gepakt: het blijft een auto, met het nummer van de speler met het laagste nummer
+		if w.los and w.t == t and w.pos.distance_to(p) < 1.0 and (w == g.rijder.auto or w.net_id == 0):
+			if w.net_id == 0 or multiplayer.get_remote_sender_id() < multiplayer.get_unique_id(): w.net_id = nid
+			return w
 	t = clampi(t, 0, 4); fwd = fwd.normalized() if fwd.length() > .1 else Vector2(0, -1)
+	g.wereld.genomen[Vector2i(roundi(p.x * 2), roundi(p.y * 2))] = 1      # ook als dit stuk straat hier nog niet geladen is
 	# stond deze auto hier nog geparkeerd? dan is het dezelfde
 	for b in g.wereld.autos:
 		var r: Dictionary = g.wereld.autos[b]
@@ -170,17 +226,36 @@ func _pak_uit(w, d: Dictionary) -> void:
 func _beweeg(s: Speler, dt: float) -> void:
 	if not s.klaar: return
 	var d := s.doel; var oud := minf(klok - d.t, .25); var L = s.lijf
+	s.bord.visible = s.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) < 22.0 and not (g.rijder.mee and s.auto == g.rijder.mee) and not (g.rijder.auto and s.mee == g.rijder.auto)
+	if s.mee:
+		L.n.visible = false; s.p = s.mee.pos; s.bord.position = Vector3(s.mee.pos.x, s.mee.M.h + .85, s.mee.pos.y)
+		if not s.mee in V.wagens: s.mee = null
+		return
 	if s.auto:
-		var w = s.auto; L.n.visible = false; s.bord.position = Vector3(w.pos.x, 2.1, w.pos.y)
+		var w = s.auto; L.n.visible = false; s.p = w.pos; s.bord.position = Vector3(w.pos.x, w.M.h + .55, w.pos.y)
 		if not w in V.wagens: s.auto = null; return
 		if w.zacht and w.zacht.actief: return
 		# vooruitrekenen vanaf de laatste stand, en het verschil in een paar beelden wegwerken
-		var dp: Vector2 = d.p + d.v * oud; var df: Vector2 = d.f.rotated(d.gw * oud); w.vel = d.v; w.gw = d.gw; w.gier = d.gw; w.pos += d.v * dt; var fout: Vector2 = dp - w.pos; w.pos = dp if fout.length() > 4.0 else w.pos + fout * (1 - exp(-dt * 9)); w.fwd = w.fwd.rotated(d.gw * dt); w.fwd = w.fwd.rotated(w.fwd.angle_to(df) * (1 - exp(-dt * 9))).normalized(); w.stuur = lerpf(w.stuur, d.st, 1 - exp(-dt * 12)); var v0: float = w.v; w.v = w.vel.dot(w.fwd); w.a = lerpf(w.a, clampf((w.v - v0) / dt, -14, 9), 1 - exp(-dt * 6)); w.rem = 1.0 if d.vl & 1 else 0.0; w.hand = d.vl & 2 != 0; V.botsen._na(w); w.geschrokken = false; return
+		var dp: Vector2 = d.p + d.v * oud; var df: Vector2 = d.f.rotated(d.gw * oud); w.vel = d.v; w.gw = d.gw; w.gier = d.gw; w.pos += d.v * dt; var fout: Vector2 = dp - w.pos; w.pos = dp if fout.length() > 4.0 else w.pos + fout * (1 - exp(-dt * 9)); w.fwd = w.fwd.rotated(d.gw * dt); w.fwd = w.fwd.rotated(w.fwd.angle_to(df) * (1 - exp(-dt * 9))).normalized(); w.stuur = lerpf(w.stuur, d.st, 1 - exp(-dt * 12)); var v0: float = w.v; w.v = w.vel.dot(w.fwd); w.a = lerpf(w.a, clampf((w.v - v0) / dt, -14, 9), 1 - exp(-dt * 6)); w.rem = 1.0 if d.vl & 1 else 0.0; w.hand = d.vl & 2 != 0; w.toeren = lerpf(w.toeren, d.tr, 1 - exp(-dt * 14)); w.draait = d.tr > 100.0; var ke: int = -1 if d.vl & 4 else (1 if d.vl & 8 else 0); w.knip_t = w.knip_t if w.knip_e == ke else 0.0; w.knip_e = ke; w.naar = clampi(1 + int(w.v / 8.0), 1, 5) if w.v > -.5 else -1; V.botsen._na(w); w.geschrokken = false; return
 	var p2: Vector2 = d.p + d.v * oud; s.p = p2 if s.p.distance_to(p2) > 3.0 else s.p.lerp(p2, 1 - exp(-dt * 12)); L.p = s.p; var v: Vector2 = d.v; L.v = v.length(); L.klok += dt; L.af = s.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); var f := Vector2(-sin(d.yaw), -cos(d.yaw)); L.dir = L.dir.rotated(L.dir.angle_to(f) * (1 - exp(-dt * 12))).normalized(); L.n.visible = true
 	U._houding(L, dt); L.n.position = Vector3(s.p.x, U.Wereld.hoogte(Vector3(s.p.x, 0, s.p.y)), s.p.y); L.n.rotation = Vector3(-PI / 2 if d.ligt else 0.0, atan2(-L.dir.x, -L.dir.y), 0); s.bord.position = L.n.position + Vector3(0, 2.0 if not d.ligt else .8, 0)
+var wijzer: Control
+func _wijzer() -> void:
+	## waar is de ander? In beeld: naam en afstand erboven. Uit beeld: een pijl aan de rand
+	if not aan(): return
+	var r := wijzer.size; var ft := ThemeDB.fallback_font; var ik := Vector2(g.jebbe.position.x, g.jebbe.position.z)
+	for i in spelers:
+		var s: Speler = spelers[i]; var af := s.p.distance_to(ik)
+		if not s.klaar or af < 6.0: continue
+		var c: Camera3D = g.cam; var p := Vector3(s.p.x, 2.3, s.p.y); var l: Vector3 = c.global_transform.affine_inverse() * p; var achter := l.z > -.1; var t := "%s  %d m" % [s.naam, roundi(af)]; var q := Vector2.ZERO if achter else c.unproject_position(p); var b := ft.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		if not achter and Rect2(Vector2(40, 40), r - Vector2(80, 80)).has_point(q):
+			if af > 22.0: _schrijf(ft, q - Vector2(b * .5, 10), t)
+			continue
+		var ri := Vector2(l.x, absf(l.z) if achter else -l.y).normalized(); var h := r * .5 - Vector2(70, 70); var k := minf(h.x / maxf(absf(ri.x), .001), h.y / maxf(absf(ri.y), .001)); q = r * .5 + ri * k; var z := ri.orthogonal(); wijzer.draw_colored_polygon(PackedVector2Array([q + ri * 24, q + z * 11, q - z * 11]), Color(1.0, .74, .30)); _schrijf(ft, Vector2(clampf(q.x - b * .5, 20, r.x - b - 20), q.y - ri.y * 30 + 6), t)
+func _schrijf(ft: Font, p: Vector2, t: String) -> void: wijzer.draw_string_outline(ft, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(0, 0, 0, .75)); wijzer.draw_string(ft, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, .95))
 # ------------------------------------------------------------------ menu (F2)
 func _menu() -> void:
-	var c := CanvasLayer.new(); c.layer = 8; add_child(c); paneel = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Color(.04, .045, .05, .94); sb.set_content_margin_all(26); sb.set_corner_radius_all(4); paneel.add_theme_stylebox_override("panel", sb); c.add_child(paneel); paneel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); paneel.grow_horizontal = Control.GROW_DIRECTION_BOTH; paneel.grow_vertical = Control.GROW_DIRECTION_BOTH; paneel.visible = false; var v := VBoxContainer.new(); v.custom_minimum_size.x = 520; v.add_theme_constant_override("separation", 10); paneel.add_child(v)
+	var c := CanvasLayer.new(); c.layer = 8; add_child(c); wijzer = Control.new(); wijzer.set_anchors_preset(Control.PRESET_FULL_RECT); wijzer.mouse_filter = Control.MOUSE_FILTER_IGNORE; wijzer.draw.connect(_wijzer); c.add_child(wijzer); paneel = PanelContainer.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Color(.04, .045, .05, .94); sb.set_content_margin_all(26); sb.set_corner_radius_all(4); paneel.add_theme_stylebox_override("panel", sb); c.add_child(paneel); paneel.set_anchors_and_offsets_preset(Control.PRESET_CENTER); paneel.grow_horizontal = Control.GROW_DIRECTION_BOTH; paneel.grow_vertical = Control.GROW_DIRECTION_BOTH; paneel.visible = false; var v := VBoxContainer.new(); v.custom_minimum_size.x = 520; v.add_theme_constant_override("separation", 10); paneel.add_child(v)
 	var kop := Label.new(); kop.text = "Samen spelen (opzet)"; kop.add_theme_font_size_override("font_size", 26); v.add_child(kop); veld_naam = _veld(v, "Je naam", mij); veld_poort = _veld(v, "Poort (UDP)", str(poort)); var b := Button.new(); b.text = "Zelf hosten"; v.add_child(b); b.pressed.connect(func(): _lees(); host()); knoppen.host = b; v.add_child(HSeparator.new()); veld_ip = _veld(v, "IP-adres van de host", ""); b = Button.new(); b.text = "Verbinden"; v.add_child(b); b.pressed.connect(func(): _lees(); verbind(veld_ip.text)); v.add_child(HSeparator.new()); status = Label.new(); status.text = "Niet verbonden."; status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(status); b = Button.new(); b.text = "Verbinding stoppen"; v.add_child(b); b.pressed.connect(stop); b = Button.new(); b.text = "Sluiten (F2)"; v.add_child(b); b.pressed.connect(open)
 func _veld(v: VBoxContainer, t: String, w: String) -> LineEdit: var h := HBoxContainer.new(); v.add_child(h); var l := Label.new(); l.text = t; l.custom_minimum_size.x = 200; h.add_child(l); var e := LineEdit.new(); e.text = w; e.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(e); return e
 func _lees() -> void: mij = _net_naam(veld_naam.text); poort = clampi(int(veld_poort.text), 1024, 65535); veld_poort.text = str(poort)

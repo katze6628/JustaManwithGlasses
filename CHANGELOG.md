@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.9-test
+- Multiplayer: ride along. Press `E` next to the other player's car to sit beside them, look around with the mouse, `C` changes the camera
+- Multiplayer: you now see the other player at the wheel instead of a random stranger, and hear their engine, horn and crashes. Turn signals are shared too
+- Multiplayer: name and distance above the other player, and an arrow at the edge of the screen when they are out of view
+- Multiplayer: cars you ram or push are now in the same place for both players
+- Fixed: two players getting into the same parked car at once ended up in two cars stuck inside each other. Now one drives and the other sits beside them
+- Fixed: an error that repeated every frame after an injured driver got up, while bystanders were watching
+- Both players need this version. 0.8.8 and older cannot connect to it
+
 ## 0.8.8-test
 - Fixed: cars in traffic vanished when you hit them or tried to steal them. The car was moved to the centre of the map at the moment it came loose from traffic. The explanation given in 0.8.7 (depth equality on some graphics cards) was wrong, and that workaround has been removed
 - Fixed: the automatic gearbox now shifts on engine speed instead of road speed, so the needle no longer sits in the red

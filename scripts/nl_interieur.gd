@@ -100,4 +100,4 @@ func tik(dt: float, binnen: bool) -> void:
 	var gn: int = w.naar; var naar: Vector3 = Vector3(.10, 0, 0) if w.stand == 0 else Vector3([.22, .22, -.02, .22, -.02, .22, -.02][clampi(gn + 1, 0, 6)] * (1 if gn != 0 else 0), 0, [.24, 0, .16, .16, 0, 0, -.16][clampi(gn + 1, 0, 6)]); pook.rotation = pook.rotation.lerp(naar, 1.0 - exp(-dt * 16.0))
 	if sv:
 		t += dt * 0.0; klok.queue_redraw(); sv.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if eigen and DisplayServer.get_name() != "headless": spiegel(binnen)
+	if (binnen or sp) and DisplayServer.get_name() != "headless": spiegel(binnen)

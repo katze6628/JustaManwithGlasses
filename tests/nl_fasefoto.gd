@@ -47,3 +47,19 @@ func mensen() -> void:
 	for i in 4: var w = U._maak_loper(["anja", "mehmet", "sanne", "henk"][i], i * 5 + 3, ""); w.p = Vector2(298.4 + i * 1.05, 61.2 - (i % 2) * .4); w.dir = Vector2(0, 1); w.vast = true; w.v = 0.0; w.id = i; U.lopers.append(w); L.append(w)
 	for k in 90: for w in L: w.klok += .03; w.af = 3.0; if k % 10 == 0: U._aandacht(w); w.n.position = Vector3(w.p.x, 0, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); U._houding(w, .03)
 	g.jebbe.visible = false; foto("mensen", Vector3(300, 1.55, 63.6), Vector3(299.9, 1.25, 61)); foto("ogen", Vector3(298.5, 1.58, 61.95), Vector3(298.4, 1.56, 61.2))
+func samen() -> void:
+	## zoals bij samen spelen: een andere speler rijdt, met iemand ernaast; en het beeld van de bijrijder zelf
+	g.nat = 0.0; ruim(); g.wereld.tik(Vector3(300, 0, 61), true); g.jebbe.position = Vector3(302, 0, 63.4); var N = g.net; N._maak(7, "Kees"); N._maak(8, "Sanne"); var w = V.uit_parkeervak({"p": Vector3(300, 0, 61.6), "yaw": 0.35, "t": 1, "c": Color(.05, .09, .16), "k": 2, "nodes": [], "v": {"d": []}, "box": AABB()})
+	var s = N.spelers[7]; s.auto = w; w.op_afstand = true; w.bestuurd = true; w.toeren = 2200.0; w.draait = true; s.klaar = true; s.p = w.pos; N.spelers[8].mee = w; N.spelers[8].klaar = true; w.stuur = -.2; w.af = 3.0
+	for i in 40: g.roof.na(DT)
+	V._zet(w, DT); g.jebbe.visible = false; mee_w = w; if OS.get_environment("MODUS") == "1":
+		samen2(); return
+	foto("samen_voor", w3(w.pos + w.fwd * 3.3 + Vector2(.7, 0), 1.45), w3(w.pos, 1.05)); foto("samen_zij", w3(w.pos + Vector2(w.fwd.y, -w.fwd.x) * 2.6 + w.fwd * .6, 1.4), w3(w.pos + w.fwd * .1, 1.0)); mee_w = w
+	keus.push_front("samen2")
+var mee_w
+func samen2() -> void:
+	var w = mee_w; g.net.spelers[8].mee = null; g.rijder.mee = w; V.rijdt = w; g.rijder.stand = 1
+	for i in 20: g.roof.na(DT)
+	var T: Transform3D = w.lijf.global_transform; var o: Vector3 = w.M.oog * Vector3(-1, 1, 1); g.rijder.stand = 0; g.roof.na(DT); foto("samen_ik", w3(w.pos + Vector2(-w.fwd.y, w.fwd.x) * 2.6 + w.fwd * .6, 1.4), w3(w.pos + w.fwd * .1, 1.0))
+	if OS.get_environment("MODUS") == "1": return
+	foto("samen_binnen", T * o, T * (o + Vector3(-.62, -.16, -.8)))

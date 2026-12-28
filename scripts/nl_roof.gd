@@ -18,21 +18,41 @@ static func zit(m, M: Dictionary, stuur: float, kijk: float, kl: float) -> void:
 	for i in 2:
 		var sd := -1.0 if i == 0 else 1.0; var r: Vector3 = W * Vector3(sd * .172, .055, 0); var tang: Vector3 = W * Vector3(-sd * .30, .95, 0); var naar: Vector3 = (W * Vector3(0, 0, -1)); var h: Vector3 = c + r + W * Vector3(sd * .012, -.055, .062); m.arm(i, h, Vector3(sd * .8, -1, .25), Mens.handstand(i, (tang * .55 + naar * .7 - r.normalized() * .25).normalized(), (-r.normalized() + naar * .35).normalized()))
 	m.klaar()
+static func zit_mee(m, M: Dictionary, kijk: float, kl: float) -> void:
+	## op de bijrijdersstoel: benen vooruit, handen op de bovenbenen
+	var x: float = -M.stoel.x; var hp := Vector3(x, M.stoel.y + .115, M.stoel.z + .13); var a := sin(kl * 1.4 + 1.0) * .5; m.romp(hp, Vector3(15, 0, 0), Vector3(3 + a, 0, 0), Vector3(-5 + a, 0, 0), Vector3(-2, kijk, sin(kl * .35) * .8)); var vl: float = M.stoel.y - .195
+	for i in 2: var sd := -1.0 if i == 0 else 1.0; m.been(i, Vector3(x + sd * .115, vl + .095, M.kap + .44 + i * .05), Vector3(sd * .22, 1, -.2), Basis(Vector3.UP, -sd * .14) * Basis(Vector3.RIGHT, .30))
+	for i in 2: var sd := -1.0 if i == 0 else 1.0; m.arm(i, Vector3(x + sd * .125, M.stoel.y + .27, M.stoel.z - .17), Vector3(sd * .9, -.6, .6), Mens.handstand(i, Vector3(-sd * .25, -.06, -1).normalized(), Vector3(0, -1, 0)))
+	m.klaar()
+func _als_speler(w, sp) -> Mens:
+	## dezelfde figuur als te voet: gezicht, jas en broek
+	var o = sp.lijf.mens; var m = Mens.new(); w.lijf.add_child(m); var k: Array = sp.lijf.n.get_meta("kleding"); m.maak(o.naam, k[0], k[1], k[2]); return m
+func _spelers_in(w, dt: float) -> void:
+	## de andere spelers in deze auto, achter het stuur en ernaast
+	var st = g.net.bestuurder(w) if g.net else null; var mr = g.net.meerijder(w) if g.net else null
+	if w.chauf and w.chauf_van != (st.id if st else 0): w.chauf.queue_free(); w.chauf = null; w.chauf_van = 0
+	if st and not w.chauf and w.af < 60.0: w.chauf = _als_speler(w, st); w.chauf.greep(true); w.chauf_van = st.id; w.chauf_n = st.lijf.mens.naam; w.slot = false; zit(w.chauf, w.M, w.stuur, 0.0, w.id)
+	if w.mee_m and (not mr or w.mee_van != mr.id or w.af > 65.0): w.mee_m.queue_free(); w.mee_m = null; w.mee_van = 0
+	if mr and not w.mee_m and w.af < 60.0: w.mee_m = _als_speler(w, mr); w.mee_van = mr.id
+	if w.mee_m and (n + w.id) % (1 if w.af < 9.0 else 4) == 0: w.mee_m.afstand(w.af); zit_mee(w.mee_m, w.M, sin(g.klok * .31) * 14.0, g.klok); w.mee_m.ogen(dt)
 func _chauffeurs(dt: float) -> void:
 	n += 1
 	for w in V.wagens:
-		if w.chauf and (w.af > 46.0 or not w.bestuurd or w.speler): w.chauf.queue_free(); w.chauf = null
-		if not w.chauf and w.bestuurd and not w.speler and w.af < 38.0:
+		if w.los and (w.op_afstand or w.chauf_van or w.mee_m or w == R.auto or w == R.mee): _spelers_in(w, dt)
+		if w.chauf and (w.af > (46.0 if w.chauf_van == 0 else 65.0) or not w.bestuurd or w.speler): w.chauf.queue_free(); w.chauf = null
+		if not w.chauf and w.bestuurd and not w.speler and not w.op_afstand and w.af < 38.0:
 			var h := absi(hash(w.id * 7919 + 13)); w.chauf_n = Mens.NAMEN[h % 8]; w.chauf_jas = JAS[(h / 8) % JAS.size()]; w.slot = (h / 64) % 100 < 35; var m = Mens.new(); w.lijf.add_child(m); m.maak(w.chauf_n, w.chauf_jas, 0.0, Color(1, 1, 1)); m.greep(true); w.chauf = m; zit(m, w.M, w.stuur, 0.0, w.id)
 		if w.chauf and w.af < 38.0 and (n + w.id) % (2 if w.af < 9.0 else 6) == 0:
 			var kijk := sin(g.klok * .37 + w.id) * 9.0
 			if w.af < 4.5: var l: Vector2 = V._lokaal(w, Vector2(g.jebbe.position.x, g.jebbe.position.z)); kijk = clampf(rad_to_deg(atan2(-(l.x + .37), -(l.y - w.M.stoel.z))), -78, 78)
 			w.kijk = lerpf(w.kijk, kijk, .2); w.chauf.afstand(w.af); zit(w.chauf, w.M, w.stuur, w.kijk, g.klok + w.id); w.chauf.ogen(dt * 3)
-func jebbe_zit(w) -> void:
+func jebbe_zit(w, mee := false) -> void:
 	## Jebbe zelf achter het stuur, met zijn eigen skelet
 	var j = g.jebbe; j.visible = R.stand < 2
 	if not j.visible: return
-	zit(calc, w.M, w.stuur, clampf(rad_to_deg(-w.stuur) * .8, -30, 30), g.klok); j.global_transform = w.lijf.global_transform; var sk: Skeleton3D = j.skel
+	if mee: zit_mee(calc, w.M, clampf(rad_to_deg(wrapf(R.ky - atan2(-w.fwd.x, -w.fwd.y), -PI, PI)), -70, 70), g.klok)
+	else: zit(calc, w.M, w.stuur, clampf(rad_to_deg(-w.stuur) * .8, -30, 30), g.klok)
+	j.global_transform = w.lijf.global_transform; var sk: Skeleton3D = j.skel
 	for i in 17: j.B[i] = calc.B[i]; var pb: Basis = calc.B[Mens.F.PARENT[i]] if Mens.F.PARENT[i] >= 0 else Basis(); sk.set_bone_pose_rotation(i, (pb.transposed() * calc.B[i]).get_rotation_quaternion())
 	sk.set_bone_pose_position(0, calc.heup); var loc: Array[Vector3] = calc.loc.duplicate(); j.hips_pos = calc.heup
 	for i in 17: j.jp[i] = w.lijf.global_transform * (loc[i] * j.maat)
@@ -132,14 +152,15 @@ func _klaar() -> void: bezig = null; var j = g.jebbe; j.hand_w = 0.0; j.hand_doe
 const Interieur := preload("res://scripts/nl_interieur.gd")
 func _binnenwerk(dt: float) -> void:
 	for w in V.wagens:
-		var ik: bool = w == R.auto; var nodig: bool = ik or (w.af < 11.0 and w.los or w.af < 8.0) and not w.op_afstand
+		var ik: bool = w == R.auto; var mee: bool = w == R.mee; var nodig: bool = ik or mee or w.af < 11.0 and w.los or w.af < 8.0
 		if w.binnen and (not nodig and w.af > 15.0 or w.binnen.eigen != ik): w.binnen.queue_free(); w.binnen = null
 		if nodig and not w.binnen: w.binnen = Interieur.new(); w.binnen.maak(w, g, ik)
-		if w.binnen: w.binnen.tik(dt, ik and R.stand == 2)
+		if w.binnen: w.binnen.tik(dt, (ik or mee) and R.stand == 2)
 func na(dt: float) -> void:
 	_binnenwerk(dt)
 	_chauffeurs(dt); _deuren(dt); smeek_t -= dt
 	if R.auto: jebbe_zit(R.auto)
+	elif R.mee: jebbe_zit(R.mee, true)
 	for w in V.wagens: if w.houd > 0: w.houd -= dt; if w.houd <= 0 and w.los and w.chauf and not w.zacht and not w.speler: w.kapot_t = maxf(w.kapot_t, 1.0)
 	for q in tanden.duplicate():
 		q[1].y -= 9.8 * dt; q[0].position += q[1] * dt; q[0].rotation += Vector3(11, 7, 3) * dt; var h := Wereld.hoogte(q[0].position) + .004

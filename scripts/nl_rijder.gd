@@ -1,6 +1,6 @@
 extends Node
 ## Jebbe achter het stuur: instappen, rijden, camera, geluid, en wat er na een klap gebeurt.
-var g; var V; var U; var auto = null; var stand := 0; var ky := 0.0; var kp := 0.0; var ck := Vector3.ZERO; var kv := Vector3.ZERO; var schud := 0.0; var hint: Label; var snel: Label; var paneel: PanelContainer; var tekst: Label; var midden: Label; var wit: ColorRect; var midden_t := 0.0; var slip_g: AudioStreamPlayer; var motor_g: AudioStreamPlayer; var start_t := 0.0; var bij = null; var sirene := 0.0; var duizel := 0.0; var fade := 0.0; var fade_doel := 0.0; var af_te_halen = null; var invoer := Callable(); var glas: GPUParticles3D; var stoom := {}; var terug_t := 0.0; const Aandr := preload("res://scripts/nl_aandrijving.gd"); const BAK := ["Automaat", "Schakelen zonder koppeling", "Schakelen met koppeling"]; var bakstand := 0; var meter: Control; var kopp := 1.0; var gas_ := 0.0; var opnieuw := false; var traag := false
+var g; var V; var U; var auto = null; var mee = null; var mee_yw := 0.0; var stand := 0; var ky := 0.0; var kp := 0.0; var ck := Vector3.ZERO; var kv := Vector3.ZERO; var schud := 0.0; var hint: Label; var snel: Label; var paneel: PanelContainer; var tekst: Label; var midden: Label; var wit: ColorRect; var midden_t := 0.0; var slip_g: AudioStreamPlayer; var motor_g: AudioStreamPlayer; var start_t := 0.0; var bij = null; var sirene := 0.0; var duizel := 0.0; var fade := 0.0; var fade_doel := 0.0; var af_te_halen = null; var invoer := Callable(); var glas: GPUParticles3D; var stoom := {}; var terug_t := 0.0; const Aandr := preload("res://scripts/nl_aandrijving.gd"); const BAK := ["Automaat", "Schakelen zonder koppeling", "Schakelen met koppeling"]; var bakstand := 0; var meter: Control; var kopp := 1.0; var gas_ := 0.0; var opnieuw := false; var traag := false
 func start(m) -> void:
 	acties(); g = m; V = m.verkeer; U = m.buurt; V.botsen.knal = _knal; V.botsen.scherven = _scherven; V.botsen.sfx = m.sfx; V.botsen.warm(m.cam); U.gevallen = _gevallen; load("res://scripts/nl_slachtoffer.gd").gevoeld = _overreden
 	for n in ["crash", "blik", "ruit", "deur", "starten"]: g.sfx.st[n] = load("res://assets/geluid/%s.res" % n)
@@ -28,9 +28,9 @@ func toets(k: int) -> bool:
 	match k:
 		KEY_E, KEY_F: return _gebruik()
 		KEY_H:
-			if auto: V.toet(auto); return true
+			if auto: V.toet(auto); g.net.toeter_ook(auto); return true
 		KEY_C:
-			if auto: stand = (stand + 1) % 3; return true
+			if auto or mee: stand = (stand + 1) % 3; return true
 		KEY_Z: traag = not traag; Engine.time_scale = .2 if traag else 1.0; zeg("Vertraagd beeld aan" if traag else "Vertraagd beeld uit", 1.0); return true
 		KEY_B:
 			if auto: zet_bak((bakstand + 1) % 3); return true
@@ -105,6 +105,9 @@ func _dichtste() -> Dictionary:
 	var jp := Vector2(g.jebbe.position.x, g.jebbe.position.z); var best := {}; var d := 3.2
 	for s in U.slacht: if s.rest > .8 and s.p.distance_to(jp) < d: d = s.p.distance_to(jp) - 1.0; best = {"wat": "mens", "s": s}
 	for w in V.wagens:
+		if w.op_afstand and w.los:      # hier zit een andere speler achter het stuur: je kunt ernaast
+			var sp = g.net.bestuurder(w); var m: Vector2 = V._lokaal(w, jp)
+			if sp and not g.net.meerijder(w) and w.vel.length() < 3.0 and absf(m.x) < w.M.W + 1.0 and absf(m.y) < w.M.L * .75 and absf(m.x) < d: d = absf(m.x); best = {"wat": "mee", "w": w, "s": sp}
 		if not w.los or w.speler or w.op_afstand: continue
 		var l: Vector2 = V._lokaal(w, jp); if absf(l.x) < w.M.W + 1.0 and absf(l.y) < w.M.L * .75 and absf(l.x) < d and not w.bestuurd: d = absf(l.x); best = {"wat": "auto", "w": w}
 	if best.is_empty():
@@ -115,11 +118,13 @@ func _dichtste() -> Dictionary:
 func _gebruik() -> bool:
 	if g.jebbe.ligt() or fade_doel > 0: return true
 	if auto: uitstappen(); return true
+	if mee: mee_uit(); return true
 	if g.roof.bezig: return true
 	var ad = g.roof.aan_deur()
 	if ad: g.roof.e(ad); return true
 	var q := _dichtste()
 	if q.is_empty(): return false
+	if q.wat == "mee": meerijden(q.w); return true
 	if q.wat == "auto": instappen(q.w if q.has("w") else V.uit_parkeervak(q.rec)); return true
 	var s = q.s
 	if s.gebeld <= 0.0:
@@ -132,16 +137,38 @@ func instappen(w) -> void:
 	zeg("W A S D  rijden     spatie  handrem     H  toeter     C  camera     B  versnellingsbak     - en +  richtingaanwijzer     Z  vertraagd     E  uitstappen", 7.0)
 func uitstappen() -> void:
 	if auto.vel.length() > 2.5: zeg("Eerst stoppen.", 1.5); return
-	var w = auto; var ri := Vector2(-w.fwd.y, w.fwd.x); var p := Vector3.ZERO; var minst := 9.0
-	for k in [[-1, 0.2], [1, .2], [-1, -1.6], [1, -1.6], [0, 3.2], [0, -3.2]]:
+	var w = auto; var p := _naast(w, -1)
+	if p == Vector3.INF: zeg("Je krijgt geen enkele deur open. Rijd een stukje naar voren of naar achteren.", 3.0); return
+	w.knip_e = 0; w.speler = false; w.bestuurd = false; w.gas = 0; w.draait = false; w.romp.visible = true; w.remn.visible = true; w.hand = true; w.rem_ = 1.0; auto = null; _sta_buiten(w, p)
+func _sta_buiten(w, p: Vector3) -> void: V.rijdt = null; g.jebbe.visible = true; g.jebbe.rotation = Vector3.ZERO; g.jebbe.plaats(p, atan2(-w.fwd.x, -w.fwd.y)); g.cy = ky; g.cp = -.12; g.cpos = p + Vector3(0, 1.45, 0); g.sfx.speel("deur", p, -2)
+func _naast(w, kant: int) -> Vector3:
+	## een vrije plek naast de auto, eerst aan de eigen kant
+	var ri := Vector2(-w.fwd.y, w.fwd.x); var p := Vector3.INF; var minst := 9.0
+	for k in [[kant, 0.2], [-kant, .2], [kant, -1.6], [-kant, -1.6], [0, 3.2], [0, -3.2]]:
 		var q: Vector2 = w.pos + ri * k[0] * (w.M.W + .55) - w.fwd * k[1]; var p1 := Vector3(q.x, 0, q.y); var p2: Vector3 = g.wereld.duw_stil(p1, .3); var af: float = p2.distance_to(p1)
 		if af < minst - .05: minst = af; p = p2
 		if minst < .05: break
-	if minst > 1.2: zeg("Je krijgt geen enkele deur open. Rijd een stukje naar voren of naar achteren.", 3.0); return
-	w.knip_e = 0; w.speler = false; w.bestuurd = false; w.gas = 0; w.draait = false; w.romp.visible = true; w.remn.visible = true; w.hand = true; w.rem_ = 1.0; auto = null; V.rijdt = null; g.jebbe.visible = true; g.jebbe.rotation = Vector3.ZERO; g.jebbe.plaats(p, atan2(-w.fwd.x, -w.fwd.y)); g.cy = ky; g.cp = -.12; g.cpos = p + Vector3(0, 1.45, 0); g.sfx.speel("deur", p, -2)
+	return p if minst <= 1.2 else Vector3.INF
+# ------------------------------------------------------------------ meerijden met een andere speler
+func meerijden(w) -> void:
+	mee = w; V.rijdt = w; g.jebbe.visible = false; ky = atan2(-w.fwd.x, -w.fwd.y); mee_yw = ky; kp = -.10; ck = g.cam.global_position; g.sfx.speel("deur", g.jebbe.position, -2)
+	var sp = g.net.bestuurder(w); zeg("Je zit naast %s.     muis  rondkijken     C  camera     E  uitstappen" % (sp.naam if sp else "de bestuurder"), 6.0)
+func mee_uit(dwing := false) -> void:
+	var w = mee
+	if not dwing and w.vel.length() > 2.5: zeg("De auto rijdt nog.", 1.5); return
+	var p := _naast(w, 1)
+	if p == Vector3.INF:
+		if not dwing: zeg("Je krijgt geen enkele deur open.", 2.0); return
+		p = g.wereld.duw_stil(Vector3(w.pos.x, 0, w.pos.y), .3)
+	mee = null; _sta_buiten(w, p)
+func _meerijden(_dt: float) -> void:
+	var w = mee
+	if not w in V.wagens: mee_uit(true); return
+	var yw := atan2(-w.fwd.x, -w.fwd.y); ky += wrapf(yw - mee_yw, -PI, PI) if stand == 2 else 0.0; mee_yw = yw; g.jebbe.position = Vector3(w.pos.x, 0, w.pos.y); g.jebbe.last_v = Vector3(w.vel.x, 0, w.vel.y); g.jebbe.yaw = yw
 # ------------------------------------------------------------------ elk beeld, voor en na de wereld
 func voor(dt: float) -> void:
 	start_t -= dt
+	if mee: _meerijden(dt); return
 	if not auto: return
 	var x := 0.0; var y := 0.0; var hr := false; var menu: bool = g.net != null and g.net.paneel.visible
 	if menu: y = -.5 if auto.v > 1.0 else 0.0
@@ -181,10 +208,10 @@ func voor(dt: float) -> void:
 	if y == 0 and absf(v) < .4 and x == 0 and bakstand == 0: auto.rem_ = .4
 	g.jebbe.position = Vector3(auto.pos.x, 0, auto.pos.y); g.jebbe.last_v = Vector3(auto.vel.x, 0, auto.vel.y); g.jebbe.yaw = atan2(-auto.fwd.x, -auto.fwd.y)
 func camera(dt: float) -> bool:
-	if not auto: return false
-	var w = auto; var yw := atan2(-w.fwd.x, -w.fwd.y); var sp: float = w.vel.length(); var c: Camera3D = g.cam
+	if not auto and not mee: return false
+	var w = auto if auto else mee; var yw := atan2(-w.fwd.x, -w.fwd.y); var sp: float = w.vel.length(); var c: Camera3D = g.cam
 	if stand == 2:      # achter het stuur
-		var o: Vector3 = w.lijf.global_transform * w.M.oog; ky = lerp_angle(ky, yw, 1 - exp(-dt * 6)); c.global_position = o; c.global_basis = w.lijf.global_basis * Basis(Vector3.UP, wrapf(ky - yw, -PI, PI) * 1.0) * Basis(Vector3.RIGHT, kp + .06); ; c.fov = lerpf(c.fov, 72, .1)
+		var o: Vector3 = w.lijf.global_transform * (w.M.oog * Vector3(-1 if mee else 1, 1, 1)); ky = lerp_angle(ky, yw, 1 - exp(-dt * 6)) if not mee else yw + clampf(wrapf(ky - yw, -PI, PI), -1.7, 1.7); c.global_position = o; c.global_basis = w.lijf.global_basis * Basis(Vector3.UP, wrapf(ky - yw, -PI, PI) * 1.0) * Basis(Vector3.RIGHT, kp + .06); ; c.fov = lerpf(c.fov, 72, .1)
 	else:
 		w.romp.visible = true; w.remn.visible = true; ky = lerp_angle(ky, yw if w.v > -1.0 else yw, 1 - exp(-dt * clampf(sp * .28, .15, 3.2))); var af := [5.3, 8.2][stand] as float; var b := Basis(Vector3.UP, ky) * Basis(Vector3.RIGHT, clampf(kp - .10, -1.0, .25)); var d := Vector3(w.pos.x, .95 + w.y, w.pos.y); var e := d + b.z * af + Vector3(0, .45, 0); e.y = maxf(e.y, .45); var f: float = g.wereld.straal(d + Vector3(0, .5, 0), e); e = (d + Vector3(0, .5, 0)).lerp(e, clampf(f + .03, .25, 1)); ck = e if ck.distance_to(e) > 14.0 else ck.lerp(e, 1 - exp(-dt * 13)); c.global_position = ck; c.look_at(d + Vector3(w.fwd.x, 0, w.fwd.y) * .8); c.fov = lerpf(c.fov, 62 + clampf(sp * .55, 0, 16), 1 - exp(-dt * 3))
 	schud = maxf(0, schud - dt * 1.6); var s := schud * schud * .14; c.global_position += Vector3(randf() - .5, randf() - .5, randf() - .5) * s; c.rotate_object_local(Vector3.BACK, (randf() - .5) * s * .7); g.cpos = d_(w); return true
@@ -197,7 +224,7 @@ func na(dt: float) -> void:
 		_knippert(dt)
 		motor_g.pitch_scale = clampf(w.toeren / 1400.0, .3, 4.6); motor_g.volume_db = lerpf(motor_g.volume_db, linear_to_db(.10 + .24 * absf(w.gas) + .05 * w.toeren / 3000.0) if loopt else -70.0, 1 - exp(-dt * 14)); slip_g.volume_db = lerpf(slip_g.volume_db, linear_to_db(clampf(maxf((w.slip - .13) * 2.2, (w.spin - .8) * .12), .0003, .45) * (1.0 - .55 * V.nat)), 1 - exp(-dt * 14)); slip_g.pitch_scale = clampf(.8 + sp * .012, .8, 1.3)
 	else:
-		meter.visible = false; motor_g.volume_db = -70; slip_g.volume_db = lerpf(slip_g.volume_db, -70, .2)
+		meter.visible = false; snel.visible = mee != null; snel.text = "%d km/u" % roundi(mee.vel.length() * 3.6) if mee else ""; motor_g.volume_db = -70; slip_g.volume_db = lerpf(slip_g.volume_db, -70, .2)
 	_nasleep(dt)
 	# stoom uit een kapotte radiateur
 	for w in V.wagens:
@@ -206,11 +233,12 @@ func na(dt: float) -> void:
 	for w in stoom.keys(): if not w in V.wagens: stoom.erase(w)
 	# slachtoffer bekijken, hulp
 	bij = null; paneel.visible = false; var h := ""
-	if not auto and not g.jebbe.ligt():
+	if not auto and not mee and not g.jebbe.ligt():
 		var q := _dichtste(); var ad = g.roof.aan_deur() if g.roof else null
 		if g.roof and g.roof.bezig: pass
 		elif ad: h = g.roof.hint(ad)
 		elif q.get("wat") == "auto": h = "E   instappen"
+		elif q.get("wat") == "mee": h = "E   instappen bij %s" % q.s.naam
 		elif q.get("wat") == "mens":
 			bij = q.s; paneel.visible = bij.klaar_; tekst.text = bij.rapport(); g.roof._mik(bij); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen\nlinkermuis  slaan     rechtermuis  trappen  (%s)          ophouden kan altijd" % g.roof.deelnaam() if bij.gebeld <= 0 else ("De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
 	hint.text = h; var ge := 0.0
@@ -232,7 +260,7 @@ func _knal(w, p: Vector3, n: Vector2, dv: float, wat: String) -> void:
 	if dv > 3.2: g.sfx.speel("crash", p, clampf(-12 + dv * 1.3, -8, 4), clampf(1.12 - dv * .012, .85, 1.1))
 	else: g.sfx.speel("blik", p, clampf(-20 + dv * 5.0, -16, -2))
 	if dv > 4.5 and af < 40: g.sfx.speel("ruit", p, clampf(-14 + dv, -8, 0)); glas.global_position = p + Vector3(0, .3, 0); (glas.process_material as ParticleProcessMaterial).direction = Vector3(-n.x, .8, -n.y); glas.restart()
-	if w == auto:
+	if w == auto or w == mee:
 		schud = maxf(schud, clampf(dv * .11, .15, 1.6))
 		if dv > 7.0:
 			duizel = clampf(dv * .09, .5, 1.3); wit.color = Color(1, 1, 1, clampf(dv * .07, .5, .95)); g.sfx.speel("plof", p, 2, .8)
