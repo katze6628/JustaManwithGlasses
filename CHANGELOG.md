@@ -1,5 +1,13 @@
 # Wat is er nieuw
 
+## 0.11.0-test
+- Scheten met `X`: van een kleintje tot een ramp. De buurt loopt weg, roept iets of moet kokhalzen. De klant in De Uitbuiter moet ervan kotsen en Ruby is er even door afgeleid
+- Te lang persen kan verkeerd aflopen, en dat zie je aan je broek
+- In de auto zitten jullie allebei in de walm
+- Zelf plassen met `P`, mikken met de muis. Op de grond, tegen een muur of tegen iemand aan. Je blaas raakt leeg en loopt weer vol
+- Alles werkt ook bij samen spelen
+- 13 nieuwe stemzinnen
+
 ## 0.10.0-test
 **Het spel heet nu De Man met de Bril en de open wereld is het hele spel.** Het oude vechtspel zit er niet meer in. Alles is in het Nederlands.
 

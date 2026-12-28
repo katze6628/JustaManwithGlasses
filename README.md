@@ -106,6 +106,14 @@ En dan is er nog Pietje, de gele parkiet op haar schouder.
 
 ![Zo, nu heb je een chocoladevogel](docs/chocoladevogel.jpg)
 
+### 💨 Scheten en plassen
+
+Met `X` laat je een scheet. Hoe langer je perst, hoe verder de buurt vlucht. Wie er te dichtbij staat, gaat over zijn nek. In de auto zitten jullie allebei in de walm. En ja, je kunt te lang persen.
+
+Met `P` plas je waar je maar wilt: op straat, tegen een muur of tegen iemand die daar niet op zat te wachten.
+
+![Plassen op straat](docs/plassen.jpg)
+
 ### 🗺️ De kaart
 
 Met `M` open je de kaart, met alle plekken, je missie en de andere speler. Je kunt vanaf de kaart ook een taxi nemen.
@@ -148,6 +156,8 @@ Samen spelen uitproberen op één computer: `./samen_test.sh`, of op Windows `Sa
 | `E` | in- en uitstappen, deur opentrekken, iets pakken, 112 bellen |
 | `G` | vragen en doen: het menu bij een voorbijganger of een medespeler |
 | `1` `2` `3` | kiezen in een menu, of een opdracht van Jebbe doen of weigeren |
+| `X` | scheet. Tikken is een kleintje, inhouden is persen. Te lang persen is een risico |
+| `P` | plassen, ingedrukt houden en mikken met de muis |
 | `M` | kaart en taxi |
 | muisknoppen | slaan en trappen, ruit inslaan |
 | `T` / `R` | middag, schemer, avond / motregen |

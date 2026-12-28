@@ -11,8 +11,9 @@ var missie := 0; var vangst := 0; var uitkomst := ""; var ruby_t := 0.0; var rub
 # pietje: 0 op haar schouder, 1 in iemands hand, 2 bruin in iemands hand, 3 weggevlogen
 var piet_s := 0; var piet_van := 0; var piet_t := 0.0
 var paneel: PanelContainer; var p_kop: Label; var p_tekst: Label; var gsm: PanelContainer; var gsm_wie: Label; var gsm_t: Label; var gsm_tijd := 0.0; var lijst: PanelContainer; var l_box: VBoxContainer; var keuzes: Array = []; var vraag_t := 0.0; var gevraagd := {}; var stand_naar := {}
+const Scheet := preload("res://scripts/nl_scheet.gd"); var scheet; const Plas := preload("res://scripts/nl_plas.gd"); var plassen; var overal      # overal: viezigheid die buiten het bedrijventerrein ook zichtbaar is
 func start(m) -> void:
-	g = m; name = "spel"; vies = Vies.new(); g.add_child(vies); film = Film.new(); add_child(film); film.start(g, self); _hud(); var c := CanvasLayer.new(); c.layer = 7; add_child(c); kaart = Kaart.new(); c.add_child(kaart); kaart.start(g)
+	g = m; name = "spel"; vies = Vies.new(); g.add_child(vies); overal = Vies.new(); g.add_child(overal); film = Film.new(); add_child(film); film.start(g, self); _hud(); var c := CanvasLayer.new(); c.layer = 7; add_child(c); kaart = Kaart.new(); c.add_child(kaart); kaart.start(g); scheet = Scheet.new(); c.add_child(scheet); scheet.start(g, self); plassen = Plas.new(); c.add_child(plassen); plassen.start(g, self)
 	klant = _figuur("henk", Color(.16, .20, .13), Pl.KLANT, 0.0); klant.zit = 1.0; gast = _figuur("truus", Color(.24, .10, .16), Pl.GAST, 0.0); gast.zit = 1.0; knecht = _figuur("juan", Color(.2, .2, .2), Pl.KNECHT, PI / 2); bezoek = _figuur("jebbe", Color(.2, .2, .2), Pl.HOEK, 0.0); bezoek.zit = 1.0; bezoek.telefoon = 1.0; ruby = _figuur("sanne", Color(.62, .16, .30), Pl.RUBY, PI / 2); ruby.naam = "ruby"
 	for i in 5:
 		var v = Vies.Vogel.new(); vies.add_child(v); vogels.append({"n": v, "p": Vector3.ZERO, "naar": _stok(i), "t": randf() * 4.0, "weg": false}); vogels[i].p = vogels[i].naar
@@ -70,6 +71,8 @@ func _gebeurt(wat: String, d: Dictionary, wie: int) -> void:
 		"piet": piet_s = clampi(int(d.get("s", 0)), 0, 3); piet_van = wie; piet_t = 0.0; _roep(piet_s == 1, "film_ruby_hee", ruby)
 		"app": if g.karakter == "juan": app("Jebbe", str(d.get("t", "")).left(200))
 		"taxi": pass
+		"scheet": scheet.gebeurt(d, wie)
+		"plas": plassen.gebeurt(d, wie)
 func _film(n: String, d: Dictionary, wie: int) -> void:
 	if not n in FILMS or not d.get("kar") is Array or d.kar.is_empty() or d.kar.size() > 2: return
 	for k in d.kar: if not Kar.L.has(k): return
@@ -114,7 +117,7 @@ func na(dt: float) -> void:
 	if dienst == 2 and kok == ik() and not film.bezig:      # zonder echte Jebbe komt het bericht vanzelf
 		wacht += dt
 		if wacht > (1.6 if _met("jebbe") == null else 14.0): meld("opdracht", {"o": OPDR[beurt % 3]})
-	film.na(dt); _toon(dt)
+	film.na(dt); scheet.na(dt); plassen.na(dt); _toon(dt)
 func _hand(id: int):
 	## waar is de rechterhand van deze speler nu
 	if id == ik(): return (g.houder.global_position + (g.jebbe.jp[10] + g.jebbe.jp[7]) * .5 + g.jebbe.global_basis * Vector3(0, .06, -.22)) if g.jebbe.visible else null
@@ -273,6 +276,8 @@ func toets(k: int) -> bool:
 		else: meld("weiger")
 		return true
 	if k == KEY_G: menu_open(); return true
+	if k == KEY_X: scheet.druk(); return true
+	if k == KEY_P: plassen.druk(); return true
 	return false
 func reis(p: Vector3) -> bool:
 	if film.bezig or g.verkeer.rijdt or g.jebbe.ligt(): g.rijder.zeg("Dat kan nu niet. Stap eerst uit.", 2.0); return false

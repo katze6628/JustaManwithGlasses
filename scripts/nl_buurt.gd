@@ -417,6 +417,7 @@ func _houding(w: Loper, dt: float) -> void:
 	var sl: Array = w.deel.stijl; var gs := sin(w.klok * .31 + sl[3]); gs = signf(gs) * smoothstep(.1, .6, absf(gs)) * (1.0 - e); c[M.HR].y *= sl[2]; c[M.HR].z *= sl[2]; c[M.CH].x += sl[1] * .5; c[M.HD].x -= sl[1] * .4
 	c[M.HP].x += .026 * gs; c[M.HR].z += 3.2 * gs; c[M.CH].z -= 2.4 * gs; c[M.HP].y -= .006 * absf(gs)      # gewicht van het ene op het andere been
 	for i in 2: c[M.LH + i].z = c[M.LH + i].z * lerpf(1.0, sl[0], e) + (1.0 - e) * sin(w.klok * .43 + sl[3] + i * 2.0) * .012
+	if w.deel.has("buig"): var bg: float = w.deel.buig; c[M.HR].x -= 20.0 * bg; c[M.SP].x -= 24.0 * bg; c[M.CH].x -= 16.0 * bg; c[M.HD].x -= 6.0 * bg; c[M.HP].z += .12 * bg; c[M.HP].y -= .05 * bg
 	var sw := Vector3(sin(w.klok * 1.1), sin(w.klok * .73 + 1), sin(w.klok * .9 + 2)); var hp: Vector3 = Vector3(0, J[0].y, 0) + c[M.HP] + Vector3(sw.x * .010 * (1 - e), 0, 0); var hr := Mens.eu(c[M.HR]); var maxh := 9.0; var vo := []
 	for i in 2:
 		var f: Vector3 = c[M.LF + i]; f.z *= lerpf(1.0, k, e); vo.append(f); var hj: Vector3 = hp + hr * (J[11 + i * 3] - J[0]); maxh = minf(maxh, sqrt(maxf(.05, .69 - Vector2(hj.x - f.x, hj.z - f.z).length_squared())) + .085 + f.y * .5 + (hp.y - hj.y))
