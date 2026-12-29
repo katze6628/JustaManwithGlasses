@@ -46,7 +46,7 @@ static func st(n: String):
 static func speel(n: String, bij: Node3D, h := 1.6, vol := 0.0, toon := 1.0) -> AudioStreamPlayer3D:
 	var s = st(n)
 	if s == null: return null
-	var q := AudioStreamPlayer3D.new(); q.stream = s; q.unit_size = 5.5; q.max_db = 2.0; q.max_distance = 60.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.96, 1.04); q.bus = "Stemmen"; bij.add_child(q); q.position.y = h; q.finished.connect(q.queue_free); q.play()
+	var q := AudioStreamPlayer3D.new(); q.stream = s; q.unit_size = 5.5; q.max_db = 2.0; q.max_distance = 60.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.96, 1.04); q.bus = "Stemmen"; q.add_to_group("klank"); bij.add_child(q); q.position.y = h; q.finished.connect(q.queue_free); q.play()
 	if not (n.begins_with("scheet") or n.begins_with("vogel") or n == "zaag"): sprekers[bij.get_instance_id()] = [q, _omtrek(n, s)]
 	return q
 ## Mondbeweging: hoe hard het geluid op elk moment is, vijftig keer per seconde

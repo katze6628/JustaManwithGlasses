@@ -165,7 +165,8 @@ func _keus_jij(n: String, bij_) -> void:
 func aan_deur(n: String, bij_) -> bool:
 	## aanbellen bij iemand die weet wat je deed
 	if not bang(n): return false
-	_clip(n, "deurweg", bij_); g.rijder.zeg("%s, achter de deur: \"%s\"" % [n.capitalize(), Stem.RODDEL.deurweg], 5.0); return true
+	_clip(n, "deurweg", bij_); for q in bij_.get_children(): if q is AudioStreamPlayer3D: q.set_meta("binnen", true); q.bus = "Stemmen dof"
+	g.rijder.zeg("%s, achter de deur: \"%s\"" % [n.capitalize(), Stem.RODDEL.deurweg], 5.0); return true
 # ------------------------------------------------------------------ bewaren en delen
 func alles() -> Dictionary: return {"f": feiten, "w": weet, "c": cor_tot, "s": spijt}
 func neem(d) -> void:

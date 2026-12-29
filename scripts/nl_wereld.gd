@@ -559,6 +559,11 @@ func _laan(k: Vector2i, v: Dictionary) -> void:
 		_boompje(v, Vector3(9.2, 0, -36.0 + i * 13.0), q, 1.35)
 		_boompje(v, Vector3(-9.2, 0, -31.0 + i * 13.0), q, 1.35)
 	for zz in [-28, 12]: _lamp(v, Vector3(4.0, 0, zz), true, -PI / 2)
+static func op_gras(p: Vector3) -> bool:
+	## waar je voetstappen in het gras klinken: weiland en bermen
+	var x := absf(p.x - roundf(p.x / CX) * CX); var z := absf(p.z - roundf(p.z / CZ) * CZ); var s := soort(roundi(p.x / CX), roundi(p.z / CZ))
+	if s == "polder" and z < 48.0: return true
+	return x > 6.0 and (z > 48.4 and z < 51.2 or z > 53.4 and z < 56.6) or s == "laan" and x > 7.4 and z < 46.0
 func bp_vrij(s: String) -> bool: return s == "" or s == "mast"      # aan beide kanten van de sloot ruimte voor koeien
 func _polder(k: Vector2i, v: Dictionary) -> void:
 	var q = _rng(k, 1); var y = -.45; var bk: String = Verte.baken(k)

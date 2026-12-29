@@ -223,7 +223,8 @@ func zeg(n: String, k: String, d: Dictionary, bij_ = null) -> void:
 	var s := "lv_%s_%s" % [n, k]; var l: float = 3.0; var st = Stem.st(s)
 	if st:
 		if bij_ == null: var o := Node3D.new(); g.add_child(o); o.position = Vector3(d.p.x, 0, d.p.y); get_tree().create_timer(st.get_length() + 1.0).timeout.connect(o.queue_free); bij_ = o
-		Stem.speel(s, bij_, 1.5, 1.0 if k != "nacht" else -5.0); l = st.get_length()
+		var q_ = Stem.speel(s, bij_, 1.5, 1.0 if k != "nacht" else 2.0); if k == "nacht" and q_: q_.set_meta("binnen", true); q_.bus = "Stemmen dof"
+		l = st.get_length()
 	g.rijder.zeg("%s: \"%s\"" % [n.capitalize(), Stem.LEVEN.get("%s_%s" % [n, k], "")], l + 2.0)
 var gegroet := {}      # naam -> dag
 func groet(n: String, bij_) -> bool:
