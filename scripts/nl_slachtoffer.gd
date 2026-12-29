@@ -34,7 +34,10 @@ func tik(dt: float, jp: Vector3) -> void:
 		var hoog_: float = mens.P[0].y - _grond(mens.P[0]) - mens.DIK[0] * mens.maat
 		if traag_t > .15 and hoog_ > .07:      # op zijn knieen gezakt of half rechtop: een slap lijf blijft zo niet staan maar zakt opzij door
 			var as_: Vector3 = mens.P[1] - mens.P[0]; var zij: Vector3 = Vector3(-as_.z, 0, as_.x).normalized(); if zij.dot(mens.P[0] - (mens.P[10] + mens.P[13]) * .5) < 0: zij = -zij
-			for i in [0, 9, 12]: mens.Q[i] -= zij * 2.2 * (1.0 + traag_t * 2.0) * dt / 120.0
+			var kr: float = 2.2 * (1.0 + traag_t * 2.0) * dt / 120.0; var boven := 0.0; var onder := 0.0      # een koppel: heupen de ene kant op, benen de andere. Zo kantelt hij, zonder als geheel weg te glijden
+			for i in [0, 9, 12]: mens.Q[i] -= zij * kr; boven += mens.GEW[i]
+			for i in [10, 13, 11, 14]: onder += mens.GEW[i]
+			for i in [10, 13, 11, 14]: mens.Q[i] += zij * kr * boven / onder
 		if traag_t > (.30 if hoog_ < .07 else 1.6): bevries()
 	else:      # stil: alleen nog ademen, en wie bij is beweegt
 		if not klaar_: _eindoordeel()

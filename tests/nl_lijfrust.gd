@@ -6,6 +6,7 @@ func ja() -> bool: return in_
 func _initialize() -> void: seed(int(OS.get_environment("ZAAD")) if OS.has_environment("ZAAD") else 7); g = load("res://scenes/open_wereld.tscn").instantiate(); root.add_child(g)
 func meet(d: float) -> void:
 	var q: Vector3 = s.mens.P[0]; hoog = maxf(hoog, q.y - g.wereld.hoogte(q)); ver = maxf(ver, Vector2(q.x - p0.x, q.z - p0.z).length()); snel = maxf(snel, q.distance_to(vorig) / maxf(d, .001)); vorig = q
+	if OS.has_environment("SPOOR") and (q.y - g.wereld.hoogte(q) > .27 or ver > .08) and f % 4 == 0: print("SPOOR r%d s%d t%.2f n%d h%.2f ver%.2f v%.2f rol%s stuip%s stijf%s beweegt%.2f bewust%.2f dood%s leunt%s j%.2f traag%.2f laatst%.1f rest%.2f" % [ronde, stap, t, n, q.y - g.wereld.hoogte(q), ver, q.distance_to(vorig), s.rol, s.stuip, s.stijf, s.beweegt, s.bewust, s.dood, s.leunt, g.jebbe.position.distance_to(q), s.traag_t, s.laatst, s.rest])
 func begin() -> void: p0 = s.mens.P[0]; vorig = p0; hoog = 0.0; ver = 0.0; snel = 0.0
 func uit(wat: String, mv: float, mh: float) -> void:
 	var ok := ver < mv and hoog < mh; goed += int(ok); fout += int(not ok); print("goed  " if ok else "FOUT  ", ronde, " ", wat, "  verschoven %.2f m  hoogte %.2f m  snelheid %.1f" % [ver, hoog, snel])
