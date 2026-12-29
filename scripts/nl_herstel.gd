@@ -79,7 +79,7 @@ func kleed(w) -> void:
 		match q.left(-1):
 			"arm":
 				d["arm"] = o; _mi(o, _buis([[-.012, .052, .050, 0, 0], [0.0, .054, .052, 0, 0], [.08, .053, .050, 0, 0], [.17, .046, .042, 0, 0], [.235, .040, .034, 0, 0], [.275, .046, .032, 0, 0], [.315, .050, .031, 0, 0], [.318, .044, .025, 0, 0]]), "gips")
-				var b := Node3D.new(); w.n.add_child(b); d["band"] = b; for i in 2: _mi(b, BoxMesh.new(), "doek")
+				var b := Node3D.new(); w.n.add_child(b); d["band"] = b; for i in 8: _mi(b, BoxMesh.new(), "doek")
 				_mi(b, _buis([[.0, .062, .060, 0, 0], [.10, .066, .064, 0, 0], [.19, .058, .056, 0, 0], [.20, .052, .050, 0, 0]]), "doek")
 			"been":
 				d["been"] = o; _mi(o, _buis([[.07, .068, .072, 0, 0], [.075, .072, .076, 0, 0], [.16, .073, .078, 0, .006], [.30, .062, .066, 0, .004], [.40, .056, .062, 0, 0], [.445, .060, .070, 0, 0]]), "gips"); var v := Node3D.new(); w.n.add_child(v); d["voet"] = v
@@ -90,13 +90,13 @@ func kleed(w) -> void:
 					var bm := _mi(c, _buis([[-.022, .050, .046, 0, 0], [.022, .052, .048, 0, 0]], 12), "greep"); bm.position = Vector3(0, .24, .055); (bm.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 			"hoofd":
 				d["hoofd"] = o; _mi(o, _buis([[-.026, .0905, .1085, 0, 0], [-.012, .0935, .1115, 0, 0], [.012, .0930, .1105, 0, 0], [.026, .0885, .1060, 0, 0]], 24), "doek")
-				w.mens.eigen_huid(); var z := -1.0 if hash(n) % 2 else 1.0; w.mens.huidletsel([Vector4(z * .033, 1.655, -.088, .026), Vector4(z * .050, 1.628, -.070, .020)], [Vector4(0, 0, 1.3, .10), Vector4(0, .25, .9, .10)])
+				w.mens.eigen_huid(); var z := -1.0 if hash(n) % 2 else 1.0; w.mens.huidletsel([Vector4(z * .033, 1.655, -.088, .026), Vector4(z * .050, 1.628, -.070, .020)], [Vector4(1.4, 0, 0, .10), Vector4(1.0, .22, 0, .10)])
 		if o.get_child_count() == 0: o.queue_free()
 func houding(w, i: int, h: Vector3, e: float) -> Array:
 	## [plek van de hand, elleboog, stand] of leeg. Wordt voor elke arm gevraagd voordat hij gezet wordt
 	var m = w.mens; var ma: float = m.maat; var s := -1.0 if i == 0 else 1.0; var d: Dictionary = w.deel.hsn
 	if d.has("been"):
-		var f: float = sin(w.fase * TAU) * e; var p := Vector3(s * .30, .80, -.12 - f * .16) * ma; return [p, Vector3(s * .5, -.3, 1.0), m.handstand(i, Vector3(0, -.25, -1), Vector3(-s, 0, 0))]
+		var f: float = sin(w.fase * TAU) * e; var p := Vector3(s * .29, .83, -.10 - f * .16) * ma; return [p, Vector3(s * .5, -.3, 1.0), m.handstand(i, Vector3(-s * .08, -.88, -.46), Vector3(-s, 0, 0))]
 	if d.has("arm") and i == int(l[m.naam].get("armk", 0)): return [m.loc[1] * ma + m.B[2] * Vector3(-s * .035, .10, -.235) * ma, Vector3(s * 1.0, -1.0, .15), m.handstand(i, Vector3(-s, .16, -.10), Vector3(0, 0, 1))]
 	if w.deel.hsw.has("romp0") and i == 0 and not d.has("arm") and w.soort in ["", "armen"]: return [m.loc[1] * ma + m.B[1] * Vector3(.05, -.02, -.19) * ma, Vector3(s, -.4, .2), m.handstand(i, Vector3(-s, .15, 0), Vector3(0, 0, 1))]
 	return []
@@ -108,10 +108,11 @@ func plaats(w) -> void:
 	if not dicht: return
 	if d.has("arm"):
 		var k := int(l[m.naam].get("armk", 0)); var a: Vector3 = m.loc[6 + k * 3] * ma; var b: Vector3 = m.loc[7 + k * 3] * ma; d.arm.transform = Transform3D(_as_(b - a, m.B[2] * Vector3(0, 0, 1)).scaled_local(Vector3(ma, a.distance_to(b) / .245, ma)), a)
-		var c: Node3D = d.band; c.position = Vector3.ZERO; var nek: Vector3 = (m.loc[3] if m.loc[3] != Vector3.ZERO else m.loc[2]) * ma; var s := -1.0 if k == 0 else 1.0; var mid := a.lerp(b, .62); c.get_child(2).transform = Transform3D(d.arm.transform.basis, a.lerp(b, .22))
-		for j in 2:      # twee banden van de doek naar de nek
-			var van: Vector3 = mid + (b - a).normalized() * (.05 if j else -.09) + m.B[2] * Vector3(0, .0, -.045 if j else .02) * ma; var naar: Vector3 = nek + m.B[2] * Vector3(-s * .075 if j else s * .085, .015, -.045) * ma; var x: MeshInstance3D = c.get_child(j); var borst: Vector3 = m.B[2] * Vector3(0, 0, -1); var y := (naar - van); x.transform = Transform3D(_as_(y, borst).scaled_local(Vector3(.045, y.length(), .006)), (van + naar) * .5 + borst * .035 * ma)
+		var c: Node3D = d.band; c.position = Vector3.ZERO; var nek: Vector3 = (m.loc[3] if m.loc[3] != Vector3.ZERO else m.loc[2]) * ma; var s := -1.0 if k == 0 else 1.0; var mid := a.lerp(b, .62); c.get_child(8).transform = Transform3D(d.arm.transform.basis, a.lerp(b, .22))
+		for j in 2:      # twee banden van de doek over de borst naar de nek
+			var x_: float = s * (.095 if j else -.02); var o_: Vector3 = m.loc[2] * ma; var R: Basis = m.B[2]; var pt := [mid + (b - a).normalized() * (.06 if j else -.10) * -s * s + R * Vector3(0, -.03, -.052) * ma, o_ + R * Vector3(lerpf(x_, 0.0, .1), .03, -.205) * ma, o_ + R * Vector3(x_ * .95, .115, -.168) * ma, o_ + R * Vector3(x_ + (s * -.03 if j else s * -.045), .200, -.140) * ma, o_ + R * Vector3((s * .075) if j else (-s * .082), .264, -.050) * ma]
+			for q in 4: var x: MeshInstance3D = c.get_child(j * 4 + q); var van: Vector3 = pt[q]; var naar: Vector3 = pt[q + 1]; var y := naar - van; x.transform = Transform3D(_as_(y, R * Vector3(0, .3, -1)).scaled_local(Vector3(.048 - .004 * q, y.length() + .012, .008)), (van + naar) * .5)
 	if d.has("been"):
 		var k := int(l[m.naam].get("beenk", 0)); var a: Vector3 = m.loc[12 + k * 3] * ma; var b: Vector3 = m.loc[13 + k * 3] * ma; d.been.transform = Transform3D(_as_(b - a, m.B[12 + k * 3] * Vector3(0, 0, 1)).scaled_local(Vector3(ma, a.distance_to(b) / .43, ma)), a); d.voet.transform = Transform3D(m.B[13 + k * 3].scaled(Vector3.ONE * ma), b)
 		for i in 2: var h: Vector3 = m.loc[7 + i * 3] * ma; var s := -1.0 if i == 0 else 1.0; var gr := h + Vector3(0, -.055, -.055) * ma; var voet := Vector3(gr.x + s * .06, .0, gr.z * .55 + .02); var y := (gr - voet); d["kruk%d" % i].transform = Transform3D(_as_(y, Vector3(0, 0, 1)).scaled_local(Vector3(1, y.length() / .80, 1)), gr)
-	if d.has("hoofd"): var c: Vector3 = m.loc[4] * ma + m.B[4] * (Vector3(0, 1.712, -.004) - m.J[4]) * ma; d.hoofd.transform = Transform3D((m.B[4] * Basis(Vector3.RIGHT, .16)).scaled_local(Vector3.ONE * ma), c)
+	if d.has("hoofd"): var c: Vector3 = m.loc[4] * ma + m.B[4] * (Vector3(0, 1.676, -.004) - m.J[4]) * ma; d.hoofd.transform = Transform3D((m.B[4] * Basis(Vector3.RIGHT, .16)).scaled_local(Vector3.ONE * ma), c)
