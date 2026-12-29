@@ -544,7 +544,7 @@ func _bedrijf(k: Vector2i, v: Dictionary) -> void:
 		for i in 3:
 			if k == Slagerij.VAK and i == 1 and s == 1: continue      # hier staat Slagerij Het Lieve Mensje
 			if k == Plekken.VAK and i == 1: continue      # hier staan De Uitbuiter en het erf van Ruby
-			var z = -44.0 + i * 30.0; var c: Color = [Color(.42, .44, .45), Color(.16, .24, .33), Color(.55, .54, .50), Color(.25, .30, .27)][q.randi() % 4]; var o = Vector3(s * 16.0, 0, z + (24.0 if s < 0 else 0.0)); _z(v, "loods", o, -s * PI / 2, {"steen": Vector4(.28, .20, .16, .2), "verf_i": _kl(c), "ruit_i": Vector4(q.randf(), 0, 0, 0)}); _dicht(v, Vector3(s * 16, 0, z), Vector3(s * 30, 7, z + 24)); _dicht(v, Vector3(s * 12.4, 0, z + (0.0 if s > 0 else 16.0)), Vector3(s * 16, 3.4, z + (8.0 if s > 0 else 24.0)))
+			var z = -44.0 + i * 30.0; var c: Color = [Color(.42, .44, .45), Color(.16, .24, .33), Color(.55, .54, .50), Color(.25, .30, .27)][q.randi() % 4]; var o = Vector3(s * 16.0, 0, z + (24.0 if s < 0 else 0.0)); _z(v, "loods", o, -s * PI / 2, {"steen": Vector4(.28, .20, .16, .2), "verf_i": _kl(c), "ruit_i": Vector4(q.randf(), 0, 0, 1)}); _dicht(v, Vector3(s * 16, 0, z), Vector3(s * 30, 7, z + 24)); _dicht(v, Vector3(s * 12.4, 0, z + (0.0 if s > 0 else 16.0)), Vector3(s * 16, 3.4, z + (8.0 if s > 0 else 24.0)))
 			_bordje(v, Borden.vak("winkel", 6 + q.randi() % 2), Vector3(s * 15.86, 5.55, z + (15.5 if s > 0 else 8.5)), -s * PI / 2, Vector2(6.6, .82), true, 160.0)
 			for j in 3:
 				if q.randf() < .6:

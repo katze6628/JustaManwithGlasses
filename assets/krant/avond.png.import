@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cabj313s00vko"
-path="res://.godot/imported/muur.png-94795eaa8b1dab128861b6187dfe17e2.ctex"
+uid="uid://ih8gqvuftxp3"
+path="res://.godot/imported/avond.png-0c955bc481adb1bffb522fa1aeb6a96b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/krant/muur.png"
-dest_files=["res://.godot/imported/muur.png-94795eaa8b1dab128861b6187dfe17e2.ctex"]
+source_file="res://assets/krant/avond.png"
+dest_files=["res://.godot/imported/avond.png-0c955bc481adb1bffb522fa1aeb6a96b.ctex"]
 
 [params]
 

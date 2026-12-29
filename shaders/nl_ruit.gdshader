@@ -5,7 +5,7 @@ global uniform vec4 nl_zon; global uniform float nl_slaap;
 // UV = meters vanaf het midden van de ruit, UV2 = halve maat, COLOR.r = kamerzaad, COLOR.g = 1 beneden / 0 boven, COLOR.b = matglas
 instance uniform vec4 ruit_i : instance_index(2) = vec4(0.);   // x = zaad van het huis
 varying vec3 wp; varying vec3 T; varying vec3 B; varying vec3 Nw; varying vec2 hm; varying flat vec4 kl; varying flat float zd;
-void vertex(){ wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; mat3 m=mat3(MODEL_MATRIX); T=normalize(m*TANGENT); Nw=normalize(m*NORMAL); B=vec3(0,1,0); hm=UV2; kl=COLOR; zd=fract(ruit_i.x*7.31+COLOR.r*3.77)*97.; }
+void vertex(){ wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; mat3 m=mat3(MODEL_MATRIX); T=normalize(m*TANGENT); Nw=normalize(m*NORMAL); B=vec3(0,1,0); hm=UV2; kl=COLOR; if(ruit_i.w>.5&&kl.g<.5) kl.b=1.; zd=fract(ruit_i.x*7.31+COLOR.r*3.77)*97.; }
 // Echte meubels achter het glas: per blok wordt uitgerekend waar de kijkstraal het raakt
 const vec3 MC[17]=vec3[17](vec3(-1.95,.22,2.3),vec3(-2.34,.45,2.3),vec3(-1.95,.32,1.32),vec3(-1.95,.32,3.28),vec3(-.75,.41,2.3),vec3(-.75,.20,2.3),vec3(2.28,.25,2.3),vec3(2.40,.93,2.3),vec3(.55,.74,5.2),vec3(.55,.37,5.2),vec3(-.12,.68,4.85),vec3(1.22,.68,5.5),vec3(.55,.68,4.25),vec3(-1.85,1.02,6.62),vec3(-2.25,.78,3.75),vec3(-2.25,1.62,3.75),vec3(1.75,.50,6.55));
 const vec3 MH[17]=vec3[17](vec3(.46,.22,1.0),vec3(.12,.45,1.0),vec3(.46,.31,.10),vec3(.46,.31,.10),vec3(.34,.022,.6),vec3(.05,.19,.38),vec3(.26,.23,.95),vec3(.03,.35,.62),vec3(.46,.022,.82),vec3(.06,.36,.45),vec3(.03,.40,.20),vec3(.03,.40,.20),vec3(.20,.40,.03),vec3(.62,1.02,.17),vec3(.014,.78,.014),vec3(.17,.15,.17),vec3(.55,.50,.20));
