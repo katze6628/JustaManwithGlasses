@@ -31,7 +31,8 @@ func zag(soort: String, p: Vector2, wie := "") -> void:
 		z[n] = af < 13.0 * nacht      # van dichtbij herken je iemand, van verder zie je alleen "iemand"
 	if wie != "" and spel.leven.WIE.has(wie) and soort != "dood": z[wie] = true      # het slachtoffer zelf weet het ook
 	if z.is_empty(): return
-	spel.meld("praat", {"a": "feit", "s": soort, "d": ik(), "w": wie, "z": z, "id": absi(hash([soort, wie, nu(), ik()])) % 1000000007})
+	var id := absi(hash([soort, wie, nu(), ik()])) % 1000000007; spel.meld("praat", {"a": "feit", "s": soort, "d": ik(), "w": wie, "z": z, "id": id})
+	if soort != "plas": spel.krant.kiek(id)
 func _zicht(a: Vector2, b: Vector2) -> bool: var A := Vector3(a.x, 1.5, a.y); var B := Vector3(b.x, 1.3, b.y); return A.distance_to(B) < 2.0 or g.wereld.straal(A, B) * A.distance_to(B) > A.distance_to(B) - 1.6
 func gebeurt(d: Dictionary) -> void:
 	match str(d.get("a", "")):

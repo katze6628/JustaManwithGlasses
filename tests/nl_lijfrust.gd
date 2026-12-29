@@ -3,7 +3,7 @@ extends SceneTree
 var g; var f := 0; var ronde := 0; var stap := 0; var t := 0.0; var s; var in_ := false; var p0: Vector3; var hoog := 0.0; var ver := 0.0; var snel := 0.0; var vorig: Vector3; var fout := 0; var goed := 0; var n := 0
 const PLEK := [Vector2(-3.5, 31.9), Vector2(-3.5, 52.0), Vector2(5.8, 20.0), Vector2(0.5, 12.0), Vector2(39.0, 12.0), Vector2(-3.8, -20.0)]
 func ja() -> bool: return in_
-func _initialize() -> void: seed(7); g = load("res://scenes/open_wereld.tscn").instantiate(); root.add_child(g)
+func _initialize() -> void: seed(int(OS.get_environment("ZAAD")) if OS.has_environment("ZAAD") else 7); g = load("res://scenes/open_wereld.tscn").instantiate(); root.add_child(g)
 func meet(d: float) -> void:
 	var q: Vector3 = s.mens.P[0]; hoog = maxf(hoog, q.y - g.wereld.hoogte(q)); ver = maxf(ver, Vector2(q.x - p0.x, q.z - p0.z).length()); snel = maxf(snel, q.distance_to(vorig) / maxf(d, .001)); vorig = q
 func begin() -> void: p0 = s.mens.P[0]; vorig = p0; hoog = 0.0; ver = 0.0; snel = 0.0
