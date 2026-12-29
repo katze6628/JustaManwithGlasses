@@ -12,8 +12,8 @@ static func _k(p: Vector2) -> Vector2i: return Vector2i(roundi(p.x / S), roundi(
 func _vrij(k: Vector2i) -> bool:
 	var u = nu.vrij.get(k)
 	if u == null:
-		var p := Vector2(k) * S; var q: Vector3 = U.wereld.duw_stil(Vector3(p.x, 0, p.y), .27); u = absf(q.x - p.x) + absf(q.z - p.y) < .03 and Wereld.hoogte(Vector3(p.x, 0, p.y)) > U.NAT
-		if u: for a in nu.autos: var l: Vector2 = U.verkeer._lokaal(a, p); if absf(l.x) < a.M.W + .3 and absf(l.y) < a.M.L + .3: u = false; break
+		var p := Vector2(k) * S; var q: Vector3 = U.wereld.duw_stil(Vector3(p.x, 0, p.y), nu.br); u = absf(q.x - p.x) + absf(q.z - p.y) < .03 and Wereld.hoogte(Vector3(p.x, 0, p.y)) > U.NAT
+		if u: for a in nu.autos: var l: Vector2 = U.verkeer._lokaal(a, p); if absf(l.x) < a.M.W + nu.br + .03 and absf(l.y) < a.M.L + nu.br + .03: u = false; break
 		nu.vrij[k] = u
 	return u
 func _erin(f: float, k: Vector2i) -> void:
@@ -29,7 +29,7 @@ func tik(us := 350) -> void:
 		var q: Dictionary = rij.pop_front(); var w = q.w
 		if not w in U.lopers: return
 		var d: Vector2 = q.naar - w.p; var doel: Vector2 = q.naar if d.length() < VER else w.p + d.normalized() * VER
-		nu = {"w": w, "naar": doel, "vrij": {}, "open": [], "g": {}, "van": {}, "dicht": {}, "autos": U.stil_auto().filter(func(a): return a.midden().distance_to(w.p) < VER), "n": 0, "best": _k(w.p), "bd": INF}
+		nu = {"br": w.deel.get("breed", .27), "w": w, "naar": doel, "vrij": {}, "open": [], "g": {}, "van": {}, "dicht": {}, "autos": U.stil_auto().filter(func(a): return a.midden().distance_to(w.p) < VER), "n": 0, "best": _k(w.p), "bd": INF}
 		var k := _k(w.p); nu.vrij[k] = true; nu.g[k] = 0.0; _erin(0.0, k); nu["echt"] = d.length() < VER
 	var t0 := Time.get_ticks_usec(); var z := _k(nu.naar)
 	while Time.get_ticks_usec() - t0 < us:

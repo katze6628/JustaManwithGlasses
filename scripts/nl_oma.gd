@@ -73,7 +73,7 @@ func _arm() -> void:
 	g.net.mensen.neem(oma); oma.deel["stuurt"] = _stuur; Geb.weg(oma); st = "arm"; t = 0.0; praat = range(8); praat.shuffle(); zeg_t = _zeg("arm%d" % (randi() % 2)) + 1.6; kracht = 0.0; g.rijder.zeg(g.rijder.midden.text, 4.0)
 func _loopt(w, dt: float, jp: Vector2) -> void:
 	var ri := (naar - van).normalized(); var af := w.p.distance_to(jp) as float; var rest: float = w.p.distance_to(naar); var s := (w.p - van).dot(ri) as float
-	w.deel["arm_om"] = g.houder.global_position + g.jebbe.jp[9] if af < 1.5 else null      # haar hand om jouw onderarm
+	w.deel["arm_om"] = _elleboog(w) if af < 1.5 else null      # haar hand om jouw onderarm
 	if w.deel.arm_om == null: w.deel.erase("arm_om")
 	var ver_: float = (jp - w.p).dot(ri); var top := .52 if af < 1.45 and ver_ > -.75 else 0.0
 	if g.verkeer.rijdt or af > 7.0: _laat_los(); return
@@ -83,6 +83,10 @@ func _loopt(w, dt: float, jp: Vector2) -> void:
 	if zeg_t < 0.0 and s > .4 and rest > 1.2:
 		var toet_: bool = g.verkeer.wagens.any(func(a): return a.af < 14.0 and a.wacht > 2.0); zeg_t = _zeg("toet" if toet_ and not praat.has(-1) else "praat%d" % praat.pop_back() if praat.size() else "snel") + randf_range(.8, 2.0); if toet_: praat.append(-1); praat.erase(-1)
 	if rest < .35: _overkant()
+func _elleboog(w) -> Vector3:
+	## de arm aan haar kant, net onder de elleboog
+	var j = g.jebbe; var o: Vector3 = g.houder.global_position; var a: Vector3 = o + j.jp[6].lerp(j.jp[7], .25); var b: Vector3 = o + j.jp[9].lerp(j.jp[10], .25); var q := Vector3(w.p.x, 1.0, w.p.y); var e: Vector3 = a if a.distance_to(q) < b.distance_to(q) else b
+	var naar_haar := Vector3(q.x - e.x, 0, q.z - e.z).normalized(); return e + naar_haar * .07 + Vector3(0, .03, 0)
 func _overkant() -> void:
 	st = "weg"; t = -3.0; geholpen += 1; oma.v = 0.0; oma.deel.erase("arm_om"); oma.deel["buig"] = .12; var i := randi() % 5; var n: String = oma.mens.naam; _zeg("over%d" % i); spel.buur.mening[n] = minf(1.0, spel.buur.mening.get(n, 0.0) + .6)
 	if i == 2: geld += 5.0; _straks(4.2, "Je hebt vijf euro verdiend. Totaal: € %.2f." % geld)

@@ -52,11 +52,33 @@ static func st(n: String):
 	if not _s.has(n):
 		var k := n if _best(n) else _geleend(n)[0] as String; _s[n] = load("res://assets/geluid/stem/%s.res" % k) if _best(k) else null
 	return _s[n]
+## Er praat er maar een tegelijk. 3 = gillen en geluiden (mag altijd), 2 = iemand heeft het tegen jou of doet zijn werk, 1 = straatpraat
+static var aan_het_woord := {}
+static func _rang(n: String) -> int:
+	var a := n.get_slice("_", 0)
+	if a in ["roep", "fiets", "scheet", "vogel", "zaag"] or n == "zaag": return 3
+	if a in ["am", "om", "au", "vh", "vg", "bu", "pk", "or", "ho", "echt", "film", "vr", "lv", "ro"]: return 2
+	return 1
+static func _beurt(n: String, bij: Node3D, duur: float) -> float:
+	## hoeveel seconden wachten voor deze zin; -1 = laat maar
+	var ra := _rang(n); if ra == 3 or not bij.is_inside_tree(): return 0.0
+	var nu: float = Time.get_ticks_msec() / 1000.0; var w := aan_het_woord; var p: Vector3 = bij.global_position
+	if w.has("tot") and nu < w.tot and p.distance_to(w.p) < 26.0:
+		if w.id == bij.get_instance_id() or ra > w.r:      # hij onderbreekt zichzelf, of dit is belangrijker
+			if is_instance_valid(w.get("q")): (w.q as Node).queue_free()
+		elif ra == 1: return -1.0
+		elif w.tot - nu > 5.0: return -1.0
+		else: var l: float = w.tot - nu + .15; aan_het_woord = {"tot": w.tot + .15 + duur, "p": p, "r": ra, "id": bij.get_instance_id()}; return l
+	aan_het_woord = {"tot": nu + duur, "p": p, "r": ra, "id": bij.get_instance_id()}; return 0.0
 static func speel(n: String, bij: Node3D, h := 1.6, vol := 0.0, toon := 1.0) -> AudioStreamPlayer3D:
 	var s = st(n)
 	if s == null: return null
 	if not _best(n): toon *= _geleend(n)[1]
-	var q := AudioStreamPlayer3D.new(); q.stream = s; q.unit_size = 5.5; q.max_db = 2.0; q.max_distance = 60.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.96, 1.04); q.bus = "Stemmen"; q.add_to_group("klank"); bij.add_child(q); q.position.y = h; q.finished.connect(q.queue_free); q.play()
+	var straks := _beurt(n, bij, s.get_length() / maxf(toon, .3)); if straks < 0.0: return null
+	var q := AudioStreamPlayer3D.new(); q.stream = s; q.unit_size = 5.5; q.max_db = 2.0; q.max_distance = 60.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.96, 1.04); q.bus = "Stemmen"; q.add_to_group("klank"); bij.add_child(q); q.position.y = h; q.finished.connect(q.queue_free)
+	if straks < .05: q.play()
+	else: q.get_tree().create_timer(straks).timeout.connect(func(): if is_instance_valid(q) and q.is_inside_tree(): q.play())
+	if _rang(n) < 3: aan_het_woord["q"] = q
 	if not (n.begins_with("scheet") or n.begins_with("vogel") or n == "zaag"): sprekers[bij.get_instance_id()] = [q, _omtrek(n, s)]
 	return q
 ## Mondbeweging: hoe hard het geluid op elk moment is, vijftig keer per seconde

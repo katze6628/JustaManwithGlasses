@@ -60,4 +60,8 @@ static func tas(w) -> void:
 	w.n.add_child(n); w.deel["tas"] = n
 static func tas_mee(w) -> void:
 	var n = w.deel.get("tas"); if n == null or not is_instance_valid(n): return
+	if w.deel.has("trekt"): n.position = w.n.transform.affine_inverse() * (w.deel.trekt as Vector3) + Vector3(0, .05, 0); n.rotation = Vector3(0, 0, sin(w.klok * 11.0) * .12); return
+	if w.deel.has("oma"):      # de tas hangt aan de arm die ze niet om de jouwe heeft
+		var h := 7; if w.deel.get("arm_om") != null and (w.n.transform.affine_inverse() * (w.deel.arm_om as Vector3)).x < 0.0: h = 10
+		n.position = w.mens.loc[h] * w.mens.maat + Vector3(0, -.03, -.01); n.rotation = Vector3(sin(w.fase * TAU) * .08 * w.loop, PI / 2, 0); return
 	var m = w.mens; n.position = m.loc[7] * m.maat + m.B[7] * Vector3(0, -.085, -.02) * m.maat; n.rotation = Vector3(sin(w.fase * TAU) * .10 * w.loop, PI / 2, sin(w.fase * TAU * 2.0) * .04 * w.loop); n.visible = w.af < 60.0

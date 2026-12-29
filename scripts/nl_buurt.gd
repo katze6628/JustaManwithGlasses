@@ -713,7 +713,7 @@ func _slachtoffers(dt: float) -> void:
 	for s in slacht.duplicate():
 		s.tik(dt, jebbe.position)
 		if s.baas != 0: continue
-		if s.gebeld > 0.0 and s.rest > 1.0: s.gebeld += dt
+		if s.gebeld > 0.0 and (s.rest > 1.0 or s.t > 8.0): s.gebeld += dt
 		elif s.rest > 1.0 and s.t > 26.0 and lopers.any(func(q): return q.deel.get("kijkt") == s): s.gebeld = .1      # een omstander belt
 		if (s.gebeld > 55.0 and s.af > 32.0 and not (leven and leven.spel.ambu.bezig_met(s))) or s.af > 170.0 and not _blijft(s.p) or s.meegenomen:
 			slacht.erase(s); s.queue_free()

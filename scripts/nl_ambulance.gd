@@ -16,7 +16,7 @@ func na(dt: float) -> void:
 		if wacht > 0.0: return
 		wacht = .5
 		for s in U.slacht:
-			if s.baas == 0 and s.gebeld > 7.0 and s.rest > 1.0 and s.af < 90.0 and not s.has_meta("ambu") and not s.op_afstand: s.set_meta("ambu", true); _roep(s); break
+			if s.baas == 0 and s.gebeld > 7.0 and (s.rest > 1.0 or s.t > 8.0) and s.af < 90.0 and not s.has_meta("ambu") and not s.op_afstand: s.set_meta("ambu", true); _roep(s); break
 		return
 	_tik(dt)
 # ------------------------------------------------------------------ de weg erheen
@@ -71,7 +71,9 @@ func _tik(dt: float) -> void:
 		if net_t <= 0.0 and (w.v > .02 or r.br != null or net_t < -1.0): net_t = .066; g.net.ambu(w, r.br)
 	match r.st:
 		"rijdt":
-			if w.v < .1 and V.tot_halt(w) < 1.6 or w.stil > 9.0 and w.f.distance_to(s.p) < 30.0: licht(w, false); _stap_uit(); return
+			var af_: float = w.f.distance_to(s.p)
+			if w.v < .1 and V.tot_halt(w) < 1.6 or w.stil > 4.0 and af_ < 32.0 or w.stil > 9.0 and af_ < 75.0:      # staat er iets in de weg, dan gaan ze te voet verder
+				licht(w, false); _stap_uit(); return
 			if r.t > 75.0: r = null; w.spoed = false; w.halt = {}      # komt er niet door: dan maar zoals vroeger
 		"loop":
 			var er := 0
@@ -96,8 +98,8 @@ func _tik(dt: float) -> void:
 			_draag(s, 1.0)
 			if r.h[0].deel.get("am_er", false) and r.has("om") or r.t > 22.0: _naar("in"); r["b0"] = r.br.global_transform
 		"in":
-			var u2: float = smoothstep(.2, 1.8, r.t); var ach := Vector3(-w.fwd.x, 0, -w.fwd.y); var t0: Transform3D = r.b0; t0.origin += -ach * 2.35 * u2 + Vector3(0, .12 * smoothstep(0.0, .4, u2), 0); r.br.global_transform = t0; _draag(s, 1.0)
-			if r.t > 2.0: s.meegenomen = true; r.br.queue_free(); r.br = null; r.s = null; _deuren(w, false); _naar("instap"); g.sfx.speel("deur", Vector3(w.r.x, 1, w.r.y), 1, .8)
+			var u2: float = smoothstep(.6, 2.1, r.t); var ach := Vector3(-w.fwd.x, 0, -w.fwd.y); var goed := Transform3D(Basis(Vector3.UP, atan2(-w.fwd.x, -w.fwd.y)), Vector3(w.midden().x, r.b0.origin.y, w.midden().y) + ach * (w.M.L + 1.33)); var t0: Transform3D = (r.b0 as Transform3D).interpolate_with(goed, smoothstep(0.0, .6, r.t)); t0.origin += -ach * 2.35 * u2 + Vector3(0, .12 * smoothstep(0.0, .4, u2), 0); r.br.global_transform = t0; _draag(s, 1.0)
+			if r.t > 2.3: s.meegenomen = true; r.br.queue_free(); r.br = null; r.s = null; _deuren(w, false); _naar("instap"); g.sfx.speel("deur", Vector3(w.r.x, 1, w.r.y), 1, .8)
 		"instap":
 			if r.h.is_empty() or r.h.all(func(h): return h.deel.get("am_er", false)) or r.t > 12.0:
 				if w.pos.distance_to(r.sta) > .35 or absf(w.fwd.angle_to(r.sta_f)) > .06: _klaar_ermee(); return      # van zijn plek geduwd: de wagen blijft hier
@@ -126,7 +128,7 @@ func _stap_uit() -> void:
 	_naar("loop")
 func _plek(i: int) -> Array:
 	## waar moet deze hulpverlener nu heen, en waar kijkt hij naar?
-	var w = r.w; var s = r.s; var ri := Vector2(-w.fwd.y, w.fwd.x); var zij := 1.0 if i else -1.0; var achter: Vector2 = w.midden() - w.fwd * (w.M.L + 1.55)
+	var w = r.w; var s = r.s; var ri := Vector2(-w.fwd.y, w.fwd.x); var zij := 1.0 if i else -1.0; var achter: Vector2 = w.midden() - w.fwd * (w.M.L + 1.8)
 	if r.st == "instap" or s == null: return [w.midden() + ri * zij * (w.M.W + .42) - w.fwd * .9, w.midden()]
 	var P: Array = s.mens.P; var a := Vector2(P[0].x, P[0].z); var b := Vector2(P[1].x, P[1].z); var as_ := (b - a).normalized() if a.distance_to(b) > .05 else Vector2(0, 1); var dw := as_.orthogonal(); var m := a.lerp(b, .75 if i else .35)
 	if i == 0 and r.st == "haal": return [achter, w.midden()]
@@ -161,7 +163,7 @@ func loop(L, z: Vector2, kijkt: Vector2, top: float, dt: float, kn := 0.0) -> bo
 	else: L.deel["klem"] = L.deel.get("klem", 0.0) + dt * float(not er and kn < .05)
 	if L.deel.klem > .9 and not L.deel.get("zoekt", false) and not L.deel.has("weg") and af > .7: U.zoek.vraag(L, z)
 	if L.deel.klem > (1.8 if af < 1.1 else 7.0): er = true
-	if er: L.deel["am_er"] = true
+	L.deel["am_er"] = er or L.deel.get("am_er", false) and af < .6
 	var kijk: Vector2 = (kijkt - L.p) if er or kn > .05 or af < .35 else ri; if kijk.length() < .05: kijk = L.dir
 	L.dir = L.dir.slerp(kijk.normalized(), 1.0 - exp(-dt * 6.0)).normalized() if L.dir.dot(kijk.normalized()) > -.98 else L.dir.rotated(dt * 6.0); L.h = lerpf(L.h, Wereld.hoogte(Vector3(L.p.x, 0, L.p.y)), 1.0 - exp(-dt * 12.0));
 	return er
@@ -175,10 +177,35 @@ func _stuur(L, dt: float) -> void:
 	L.deel["kniel"] = kn; L.deel["schrik"] = 0.0
 	var s = r.s
 	if s and kn > .02: L.deel["werk"] = s.mens.P[1].lerp(s.mens.P[0], .25 if i == 0 else .9) if not (r.st == "help" and i == 1 and s.bot.size()) else _wondplek(s)
-	if duwt: L.deel["duwt"] = 1.0
-	else: L.deel.erase("duwt")
+	if duwt: L.deel["duwt"] = 1.0; L.deel["breed"] = .52
+	else: L.deel.erase("duwt"); L.deel.erase("breed")
 	U._houding(L, dt); L.n.position = Vector3(L.p.x, L.h, L.p.y); L.n.rotation = Vector3(0, atan2(-L.dir.x, -L.dir.y), 0)
-	if duwt and r.st != "in" and r.br: r.br.global_transform = Transform3D(Basis(Vector3.UP, atan2(-L.dir.x, -L.dir.y)), Vector3(L.p.x, 0, L.p.y) + Vector3(L.dir.x, 0, L.dir.y) * 1.42 + Vector3(0, Wereld.hoogte(Vector3(L.p.x + L.dir.x * 1.4, 0, L.p.y + L.dir.y * 1.4)), 0))
+	if duwt and r.st != "in" and r.br: _duw(L, dt)
+func _duw(L, dt: float) -> void:
+	## de brancard is twee meter lang en botst zelf. De voorkant zwenkt om auto's en muren heen
+	var n: Node3D = r.br; var ri: Vector2 = r.get("bri", L.dir); ri = ri.slerp(L.dir, 1.0 - exp(-dt * 3.5)).normalized() if ri.dot(L.dir) > -.98 else ri.rotated(dt * 2.0)
+	for k in 3:
+		for a in [2.25, 1.55, .85]:
+			var p: Vector2 = L.p + ri * a; var q: Vector2 = _ruim(p, .36)
+			if q.distance_to(p) > .004: var nw: Vector2 = (q - L.p).normalized(); ri = nw if nw.dot(ri) > .2 else ri
+	r["bri"] = ri; var mid: Vector2 = L.p + ri * 1.42; L.dir = L.dir.slerp(ri, .5).normalized() if L.dir.dot(ri) > -.9 else ri
+	var vast_ := false
+	for a in [2.25, 1.55, .85]: if _ruim(L.p + ri * a, .30).distance_to(L.p + ri * a) > .10: vast_ = true
+	if vast_ and r.has("laatste") and L.p.distance_to(r.laatste[0]) < .6: L.p = r.laatste[0]; ri = r.laatste[1]; r["bri"] = ri.rotated((1.0 if r.get("om_k", 1.0) > 0 else -1.0) * dt * .9); r["klem_t"] = r.get("klem_t", 0.0) + dt; mid = L.p + ri * 1.42
+	else: r["laatste"] = [L.p, ri]; r["klem_t"] = 0.0
+	if r.get("klem_t", 0.0) > 1.2: r["om_k"] = -r.get("om_k", 1.0); r["klem_t"] = 0.0
+	n.global_transform = Transform3D(Basis(Vector3.UP, atan2(-ri.x, -ri.y)), Vector3(mid.x, Wereld.hoogte(Vector3(mid.x, 0, mid.y)), mid.y)); L.n.position = Vector3(L.p.x, L.h, L.p.y); L.n.rotation.y = atan2(-ri.x, -ri.y)
+func _ruim(p: Vector2, r_: float) -> Vector2:
+	## deze plek, vrij van muren en van elke auto
+	var u: Vector3 = g.wereld.duw_stil(Vector3(p.x, 0, p.y), r_); var q := Vector2(u.x, u.z)
+	for a in V.wagens:
+		if a.af > 60.0: continue
+		var l: Vector2 = V._lokaal(a, q); var X: float = a.M.W + r_; var Z: float = a.M.L + r_
+		if absf(l.x) >= X or absf(l.y) >= Z: continue
+		if X - absf(l.x) < Z - absf(l.y): l.x = X * (1.0 if l.x >= 0 else -1.0)
+		else: l.y = Z * (1.0 if l.y >= 0 else -1.0)
+		q = a.midden() + Vector2(-a.fwd.y, a.fwd.x) * l.x - a.fwd * l.y
+	return q
 func _wondplek(s) -> Vector3:
 	for k in 2: if s.mens.breuk[k] != Vector3.ZERO: return s.mens.P[10 + k * 3]
 	for k in 2: if s.mens.armknik[k] != Vector3.ZERO: return s.mens.P[4 + k * 3]

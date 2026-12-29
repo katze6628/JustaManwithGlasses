@@ -8,7 +8,7 @@ const RING := 9.4; const RA := 7.0; const YC := 13.927      # rijlijn op de roto
 const STAP := .5
 const KLEUR := [Color(.42, .43, .44), Color(.025, .025, .028), Color(.62, .62, .60), Color(.07, .085, .11), Color(.16, .165, .17), Color(.045, .09, .20), Color(.32, .035, .035), Color(.30, .28, .23), Color(.10, .16, .13)]
 class Wagen:
-	var denk_t := 0.0; var spoed := false; var halt := {}; var chauf_weg := false      # ambulance: rijdt ergens heen en stopt daar
+	var denk_t := 0.0; var spoed := false; var halt := {}; var chauf_weg := false; var zij := 0.0; var zij_doel := 0.0      # ambulance: rijdt ergens heen en stopt daar
 	var id := 0; var t := 0; var M: Dictionary; var pad: Dictionary; var plan: Array = []; var s := 0.0; var v := 0.0; var a := 0.0; var a_doel := 0.0
 	var f := Vector2.ZERO; var r := Vector2.ZERO; var fwd := Vector2(0, -1); var tan_ := Vector2(0, -1); var stuur := 0.0; var gier := 0.0; var basis := 2.7; var neus := .8
 	var factor := 1.0; var trek := 1.7; var toegang := false; var wacht := 0.0; var stil := 0.0; var nood := 0.0; var toeter := 0.0; var voor_jebbe := false; var knip := 0; var knip_t := 0.0; var denk := 0; var door := 0; var straf := 0.0
@@ -178,6 +178,16 @@ func _bouw(w: Wagen, kleur = null, kent := -1) -> void:
 		var g := AudioStreamPlayer3D.new(); g.stream = [g_band, g_motor][i]; g.unit_size = 4.0; g.max_distance = 75; g.max_db = 0; g.volume_db = -60; g.bus = "Voertuigen"; g.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP; w.n.add_child(g); g.position.y = .5; g.play(r.randf() * 2.0)
 		if i == 0: w.band_g = g
 		else: w.motor_g = g
+func _inhalen(w: Wagen) -> void:
+	## de ambulance gaat om een stilstaande auto heen, als er geen tegenligger is
+	var links := Vector2(w.fwd.y, -w.fwd.x); var br: float = naast(w.pad.get("st_", "70")) * 2.0; var voor := INF; var tegen := false
+	for q in wagens:
+		if q == w: continue
+		var u: Vector2 = q.midden() - w.f; var l := u.dot(w.fwd); var z := u.dot(links) + w.zij
+		if l > -5.5 and l < 24.0 and absf(z) < 1.5 and (q.vel.length() if q.los else q.v) < 1.0: voor = minf(voor, l)
+		if l > -3.0 and l < 38.0 and absf(z - br) < 1.5: tegen = true
+	if w.zij_doel == 0.0 and voor < 13.0 and w.stil > .8 and not tegen and not w.pad.knoop and w.pad.L - w.s > 24.0: w.zij_doel = br
+	elif w.zij_doel > 0.0 and (voor == INF and w.zij > .1 or w.pad.knoop or w.pad.L - w.s < 9.0): w.zij_doel = 0.0
 func tot_halt(w: Wagen) -> float:
 	## meters rijden tot de plek waar deze wagen moet stoppen
 	var h: Dictionary = w.halt; if h.is_empty(): return INF
@@ -255,12 +265,13 @@ func _denk(w: Wagen) -> void:
 			pad = w.plan[i]
 		if klaar: break
 		var j := clampi(int((x - x0) / pad.st), 0, pad.p.size() - 1); var p: Vector2 = pad.p[j]; var vm: float = pad.vm[j] * w.factor
+		if w.spoed and (w.zij > .01 or w.zij_doel > 0.0): var rt: Vector2 = (pad.p[mini(j + 1, pad.p.size() - 1)] - pad.p[maxi(j - 1, 0)]).normalized(); p += Vector2(rt.y, -rt.x) * lerpf(w.zij, w.zij_doel, clampf(x / 9.0, 0.0, 1.0))
 		if vm < w.v and x > .3:
 			var nodig := (w.v * w.v - vm * vm) / (2.0 * maxf(x - .5, .5))
 			if nodig > 1.25: a = minf(a, -nodig)
 		for q in bij:
 			var raak_ := false
-			for z in [q.f, q.r, (q.f + q.r) * .5]:
+			for z in ([q.f, q.r, (q.f + q.r) * .5] if q == w or not Ambu.is_ambu(q.t, q.kleur) else [q.f, q.r, (q.f + q.r) * .5, q.r - q.fwd * 3.2, q.r - q.fwd * 5.4, q.r - q.fwd * 7.4, q.f + q.fwd * 3.0]):      # ruimte voor de deuren en de brancard
 				if p.distance_squared_to(z) < 3.35: raak_ = true; break
 			if raak_:
 				w.door = q.id; var ta: Vector2 = pad.p[mini(j + 1, pad.p.size() - 1)] - pad.p[maxi(j - 1, 0)]; var vq: float = maxf(0, q.fwd.dot(ta.normalized())) * q.v; a = minf(a, _volg(w, x + .9 - w.neus, vq)); klaar = true
@@ -281,6 +292,7 @@ func _denk(w: Wagen) -> void:
 			var gat := x - w.neus - .4; w.voor_jebbe = true; klaar = true; a = minf(a, _stop(w, gat - 1.6))
 			if gat < w.v * w.v / 9.0 + .8: a = -remv
 		x += 1.1
+	if w.spoed: _inhalen(w)
 	if not w.halt.is_empty(): var th := tot_halt(w); if th < 90.0: a = minf(a, _stop(w, th)) if th > .3 else -3.0
 	if w.nood > 0: a = -remv
 	if w.af < 3.4 and w.v < 2.0 and not rijdt and klok < w.schrik: a = -4.0      # er stond net iemand voor de auto: even wachten
@@ -328,6 +340,8 @@ func _rij(w: Wagen, dt: float) -> void:
 		w.s -= w.pad.L; var was: Dictionary = w.pad; w.pad = w.plan.pop_front(); _verder(w)
 		if was.knoop: w.toegang = false
 	var p: PackedVector2Array = w.pad.p; var u: float = w.s / w.pad.st; var j := clampi(int(u), 0, p.size() - 2); var oud := w.fwd; w.f = p[j].lerp(p[j + 1], clampf(u - j, 0, 1)); var t0: Vector2 = p[j + 1] - p[j]; var t1: Vector2 = (p[j + 2] - p[j + 1]) if j + 2 < p.size() else t0; w.tan_ = t0.normalized().slerp(t1.normalized(), clampf(u - j, 0, 1) * .5) if absf(t0.angle_to(t1)) < 1.0 else t0.normalized()
+	if w.zij != w.zij_doel: w.zij = move_toward(w.zij, w.zij_doel, w.v * dt * .34)
+	if w.zij != 0.0: w.f += Vector2(w.tan_.y, -w.tan_.x) * w.zij
 	# de achteras wordt getrokken en kan niet zijwaarts: dat geeft vanzelf de echte bocht
 	w.fwd = (w.f - w.r).normalized(); w.r = w.f - w.fwd * w.basis; w.gier = lerpf(w.gier, oud.angle_to(w.fwd) / dt, 1 - exp(-dt * 12)); w.stuur = lerpf(w.stuur, w.fwd.angle_to(w.tan_), 1 - exp(-dt * 14))
 	# richtingaanwijzer
