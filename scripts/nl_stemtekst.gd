@@ -85,6 +85,12 @@ const HOE := {
 	"mei": "Goed. Dat zeg ik altijd. Soms is het ook zo.",
 	"mehmet": "Drie hoog, een piano. Vraag het morgen nog maar eens aan mijn rug.",
 	"daan": "Ik heb pizza als ontbijt gehad. Ik weet nog niet of dat goed of slecht is.",
+	"els": "Goed genoeg. Ik kom hier niet vandaan, dus u hoeft er niets mee.",
+	"lotte": "Ik loop al twintig minuten rondjes. Mijn telefoon zegt dat ik er ben.",
+	"aisha": "Prima. Ik heb vandaag een parkeerplaats gevonden. Meer moet je niet willen.",
+	"kees": "Mijn rug. Maar verder alles. Nou ja, ook mijn knie.",
+	"winston": "Rustig. Ik ben de enige in deze straat die rustig is, geloof ik.",
+	"bram": "Best. Ik ben net gestopt met hardlopen. Halverwege.",
 }
 const HEEN := {
 	"winkel": "Even naar de winkel. Het brood is op.",
@@ -143,4 +149,24 @@ const ORGEL := {
 	"or_dank1": "Dank u. Ik hoor het al veertig jaar niet meer.",
 	"or_schop": "Van het orgel blijf je af!",
 	"or_weer": "U weer. U mag er ook een verzoekje bij doen. Dan speelt hij dit.",
+}
+const SMEEK := {
+	"els_smeek0": "Mijn sleutels zitten in mijn jas. Er moet iemand naar de hond.",
+	"els_smeek1": "Niet doen. Alstublieft.",
+	"els_smeek2": "Ik voel mijn hand niet meer.",
+	"lotte_smeek0": "Ik ken u niet eens.",
+	"lotte_smeek1": "Hou op. Ik zeg niets, tegen niemand.",
+	"lotte_smeek2": "Mam.",
+	"aisha_smeek0": "Mijn kinderen zijn om drie uur uit.",
+	"aisha_smeek1": "Waarom doet u dit?",
+	"aisha_smeek2": "Bel iemand. Alstublieft.",
+	"kees_smeek0": "Pak mijn portemonnee. Pak alles.",
+	"kees_smeek1": "Rustig, jongen. Rustig nou.",
+	"kees_smeek2": "Ik krijg geen lucht.",
+	"winston_smeek0": "Ik heb je niets gedaan.",
+	"winston_smeek1": "Luister naar me. Stop.",
+	"winston_smeek2": "Zeg thuis dat ik later ben.",
+	"bram_smeek0": "Oké. Oké. Je hebt gewonnen.",
+	"bram_smeek1": "Ik zie niks meer. Er zit iets in mijn oog.",
+	"bram_smeek2": "Laat me hier niet liggen.",
 }

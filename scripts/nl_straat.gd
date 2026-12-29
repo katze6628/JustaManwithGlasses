@@ -1,7 +1,7 @@
 extends Node
 ## Het gewone leven op de stoep: buren die blijven staan voor een praatje, telefoontjes, vegen, schuilen, en mensen die merken wat jij doet.
 const Stem := preload("res://scripts/nl_stem.gd"); const T := preload("res://scripts/nl_stemtekst.gd"); const Geb := preload("res://scripts/nl_gebaar.gd"); const Wereld := preload("res://scripts/nl_wereld.gd")
-const NAMEN := ["henk", "truus", "anja", "sanne", "naomi", "mei", "mehmet", "daan"]
+const NAMEN := preload("res://scripts/nl_mens.gd").IEDEREEN
 var g; var spel; var klok := 0.0; var t := 0.0; var pr: Array = []; var volgt = null; var volg_t := 0.0; var laatste := -1; var proef := false; var zeg_t := 0.0; var ballen: Array = []
 func start(m, s) -> void: g = m; spel = s
 var jv_proef := Vector2.INF

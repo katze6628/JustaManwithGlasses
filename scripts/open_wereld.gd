@@ -59,8 +59,8 @@ func _kwaliteit() -> void:
 func if_verkeer() -> void:
 	if verkeer: verkeer.aantal = [12, 18, 22, 26][kwal]
 	if buurt:
-		buurt.aantal_f = [5, 7, 9, 11][kwal]
-		buurt.aantal_l = [4, 6, 8, 10][kwal]
+		buurt.aantal_f = [5, 7, 10, 11][kwal]
+		buurt.aantal_l = [5, 8, 12, 13][kwal]
 func _licht(dt: float) -> void:
 	## tw = gewicht van dag, schemer, nacht. vrij = hoeveel zon er echt op straat valt
 	tw = dag.delen(); var a := tw.x; var b := tw.y; var c := tw.z; var vrij: float = dag.vrij(); var r: Vector3 = dag.richting(); var k: Color = dag.kleur(); var grijs: float = 1.0 - vrij
@@ -162,6 +162,8 @@ func stap(_v, p: Vector3, sp: float) -> void:
 	if wereld.op_gras(p): sfx.speel("gras%d" % (randi() % 3), p, -13 + sp * 1.5); return
 	sfx.speel("stap%d" % (randi() % 3), p, -15 + sp * 1.5)
 func contact_speciaal(f, n) -> void:
-	if f == jebbe and n == "werp" and spel: spel.ruzie.geworpen(); return
+	if f == jebbe and n == "werp" and spel:
+		if not spel.los.geworpen(): spel.ruzie.geworpen()
+		return
 	if f == jebbe and roof and n in ["grond", "schop", "stamp"]: roof.raak(n)
 func drup(_a = null, _b = null, _c = null) -> void: pass

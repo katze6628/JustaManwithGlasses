@@ -88,7 +88,7 @@ func raak_mens(w, zwaar: bool, mes_: bool) -> void:
 		d.hp -= (30.0 if zwaar else 15.0) / broos; g.sfx.speel("klap%d" % (randi() % 3), kop, 3 if zwaar else 0, .85 if zwaar else 1.0); g.sfx.speel("dreun%d" % (randi() % 3), kop, -4 if not zwaar else 1, .8 if zwaar else .95); _bloed(kop - Vector3(ri.x, 0, ri.y) * .10, ri, .35 if not zwaar else .9)
 		var z := 1.0 if randf() < .5 else -1.0; var pl: Vector4 = [Vector4(.004, 1.612, -.112, .026), Vector4(.036 * z, 1.664, -.083, .022), Vector4(.040 * z, 1.632, -.080, .034), Vector4(.010, 1.576, -.100, .026)][d.klap % 4]; if d.wond.size() < 8: d.wond.append(pl); d.mate.append(Vector4(.9, .2 + .25 * d.klap, 1.0, .10)); w.mens.huidletsel(d.wond, d.mate)
 		if zwaar and randf() < .55: g.roof._tand(kop, Vector3(ri.x, 0, ri.y)); g.sfx.speel("knap%d" % (randi() % 2), kop, 0)
-	g.sfx.speel("pers%d" % (randi() % 3), kop, -3, 1.0 if w.mens.naam in ["henk", "mehmet", "daan"] else 1.5); d.kb = ri * (3.2 if zwaar else 1.7); w.deel["schrik"] = 0.0
+	g.sfx.speel("pers%d" % (randi() % 3), kop, -3, 1.0 if w.mens.naam in ["henk", "mehmet", "daan", "kees", "winston", "bram"] else 1.5); d.kb = ri * (3.2 if zwaar else 1.7); w.deel["schrik"] = 0.0
 	if d.hp <= 0.0: neer(w, Vector3(ri.x, .5, ri.y) * (2.6 if zwaar else 1.5)); return
 	d.st = "duizel"; d.t = .75 if zwaar else .5; w.deel["stuurt"] = _stuur
 	if d.klap == 1: _roep(w)
@@ -113,7 +113,7 @@ func _stuur(w, dt: float) -> void:
 				if vecht:
 					d.st = "vecht"; d.t = .5
 					if not d.has("zei"): d["zei"] = true; g.rijder.zeg("%s vecht terug!" % w.mens.naam.capitalize(), 2.0)
-				else: d.st = "vlucht"; d.t = 7.0; d["weg"] = -naar; if d.steek > 0: g.rijder.zeg("%s strompelt weg, twee handen tegen zijn buik." % w.mens.naam.capitalize() if w.mens.naam in ["henk", "mehmet", "daan"] else "%s strompelt weg, twee handen tegen haar buik." % w.mens.naam.capitalize(), 3.0)
+				else: d.st = "vlucht"; d.t = 7.0; d["weg"] = -naar; if d.steek > 0: g.rijder.zeg("%s strompelt weg, twee handen tegen zijn buik." % w.mens.naam.capitalize() if w.mens.naam in ["henk", "mehmet", "daan", "kees", "winston", "bram"] else "%s strompelt weg, twee handen tegen haar buik." % w.mens.naam.capitalize(), 3.0)
 		"vecht":
 			strijd = maxf(strijd, 3.0); w.deel["buig"] = lerpf(w.deel.get("buig", 0.0), .12, 1 - exp(-dt * 6.0)); w.deel["graai"] = 0.0
 			if g.jebbe.ligt() or af > 12.0 or mes_uit: d.st = "vlucht"; d.t = 6.0; d["weg"] = -naar

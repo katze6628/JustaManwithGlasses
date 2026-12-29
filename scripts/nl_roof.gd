@@ -41,7 +41,7 @@ func _chauffeurs(dt: float) -> void:
 		if w.los and (w.op_afstand or w.chauf_van or w.mee_m or w == R.auto or w == R.mee): _spelers_in(w, dt)
 		if w.chauf and (w.chauf_weg or w.af > (46.0 if w.chauf_van == 0 else 65.0) or not w.bestuurd or w.speler): w.chauf.queue_free(); w.chauf = null
 		if not w.chauf and not w.chauf_weg and w.bestuurd and not w.speler and not w.op_afstand and w.af < 38.0:
-			var h := absi(hash(w.id * 7919 + 13)); var lv: Array = g.spel.schuld.levenden() if g.spel and g.spel.schuld else Mens.NAMEN; w.chauf_n = lv[h % lv.size()] if lv.size() else "henk"; w.chauf_jas = JAS[(h / 8) % JAS.size()]; w.slot = (h / 64) % 100 < 35; var m = Mens.new(); w.lijf.add_child(m); m.maak(w.chauf_n, w.chauf_jas, 0.0, Color(1, 1, 1)); m.greep(true); w.chauf = m; zit(m, w.M, w.stuur, 0.0, w.id)
+			var h := absi(hash(w.id * 7919 + 13)); var lv: Array = (g.spel.schuld.levenden() + Mens.VREEMD.filter(g.spel.schuld.leeft)) if g.spel and g.spel.schuld else Mens.IEDEREEN; w.chauf_n = lv[h % lv.size()] if lv.size() else "henk"; w.chauf_jas = JAS[(h / 8) % JAS.size()]; w.slot = (h / 64) % 100 < 35; var m = Mens.new(); w.lijf.add_child(m); m.maak(w.chauf_n, w.chauf_jas, 0.0, Color(1, 1, 1)); m.greep(true); w.chauf = m; zit(m, w.M, w.stuur, 0.0, w.id)
 		if w.chauf and w.af < 38.0 and (n + w.id) % (2 if w.af < 9.0 else 6) == 0:
 			var kijk := sin(g.klok * .37 + w.id) * 9.0
 			if w.af < 4.5: var l: Vector2 = V._lokaal(w, Vector2(g.jebbe.position.x, g.jebbe.position.z)); kijk = clampf(rad_to_deg(atan2(-(l.x + .37), -(l.y - w.M.stoel.z))), -78, 78)

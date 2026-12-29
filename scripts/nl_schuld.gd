@@ -12,6 +12,12 @@ const WIE := {
 	"mei": {"belt": "Papa", "man": false, "naast": "man", "model": "henk", "zin": "Ze zou zondag bij haar vader eten."},
 	"mehmet": {"belt": "Fatma", "man": true, "naast": "vrouw", "model": "anja", "zin": "Hij ging alleen even melk halen."},
 	"daan": {"belt": "Mam", "man": true, "naast": "vrouw", "model": "anja", "zin": "Hij woonde pas drie weken op zichzelf."},
+	"els": {"belt": "Oppas hond", "man": false, "naast": "vrouw", "model": "truus", "zin": "Ze kwam hier niet vandaan. Haar hond wacht in een andere straat."},
+	"lotte": {"belt": "Mam", "man": false, "naast": "vrouw", "model": "anja", "zin": "Ze was alleen verdwaald."},
+	"aisha": {"belt": "School", "man": false, "naast": "man", "model": "mehmet", "zin": "Haar kinderen staan op het schoolplein."},
+	"kees": {"belt": "Thuis", "man": true, "naast": "vrouw", "model": "truus", "zin": "Hij was op weg naar de fysiotherapeut."},
+	"winston": {"belt": "Lief", "man": true, "naast": "vrouw", "model": "naomi", "zin": "Hij had gezegd dat hij later zou zijn."},
+	"bram": {"belt": "Pa", "man": true, "naast": "man", "model": "henk", "zin": "Zijn vader had al gekookt."},
 }
 var g; var spel; var uur := 0.0; var dood := {}; var gewond := {}; var plekken := {}      # naam -> {t, p, opgebiecht}; naam -> tot wanneer; naam -> Node3D
 var stil := 0.0; var grijs := 0.0; var last := 0.0; var doek_: ColorRect; var mat: ShaderMaterial; var bel = null; var gezegd := {}; var flits_t := 90.0; var straks: Array = []; var naast = null; var naast_n := ""; var praat := ""; var vuil := 0.0; var zwart := 0.0; var zwart_doel := 0.0; var tekst_l: Label; var klok := 0.0; var bloed_mouw := 0.0
@@ -68,7 +74,8 @@ func let_op(s) -> void:
 	if s.has_meta("naaste") and s.dood and not s.has_meta("geteld"):
 		s.set_meta("geteld", true); var n: String = s.get_meta("naaste"); if dood.has(n): dood[n]["naast_weg"] = INF
 		spel.praatjes.zag("dood", s.p, "naaste"); last += 1.0; stil = 10.0; grijs = 1.0; g.rijder.schok = 1.0; straks.append([5.5, _overgeven]); bewaar(); return
-	if s.has_meta("geteld") or s.has_meta("doek") or not WIE.has(s.naam): return
+	if s.has_meta("geteld") or s.has_meta("doek"): return
+	if not WIE.has(s.naam): return
 	var door_mij: bool = s.has_meta("straat") or s.has_meta("schuld") or s.steken > 0 or s.teller.size() > 0
 	if not door_mij or not s.klaar_ and not s.kop_af: return
 	spel.herstel.let_op(s)

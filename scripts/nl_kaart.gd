@@ -70,7 +70,9 @@ func _groot() -> void:
 	for i in PLEK.size(): var q: Array = PLEK[i]; draw_style_box(O_.vlak(Color(1, 1, 1, .10), 6), Rect2(x, y - 22, 32, 32)); draw_string(vet, Vector2(x, y), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 32, 18, O_.WIT); draw_string(vet, Vector2(x + 46, y - 4), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, O_.WIT); draw_string(ft, Vector2(x + 46, y + 14), "%s, %d m" % [q[1], roundi(Vector2(q[2].x, q[2].z).distance_to(ik()))], HORIZONTAL_ALIGNMENT_LEFT, 300, 14, O_.ZACHT); y += 56
 	draw_string(ft, Vector2(70, size.y - 36), "Slepen: verschuiven      Wiel: in- en uitzoomen      M of Esc: sluiten", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, O_.ZACHT)
 func toets(k: int) -> bool:
-	if k == KEY_M and not g.menu.open_: open(not groot); return true
+	if k == KEY_M and not g.menu.open_:
+		if not groot and g.spel.keuzes.size(): g.rijder.zeg("Eerst even antwoord geven.", 2.0); return true      # anders kies je met een cijfer ineens een taxi
+		open(not groot); return true
 	if not groot: return false
 	if k == KEY_ESCAPE: open(false)
 	elif k >= KEY_1 and k < KEY_1 + PLEK.size():

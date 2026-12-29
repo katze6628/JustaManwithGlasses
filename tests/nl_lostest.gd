@@ -46,5 +46,16 @@ func _process(d: float) -> bool:
 			q = alle("kliko")[2]; w = {"pos": 0}; S.los.gooi(q, Vector2(0, 11.0)); st.p = q.global_position; st.max = 0.0; verder()
 		8:
 			st.max = maxf(st.max, q.global_position.y); eis(is_finite(q.global_position.x), "eindig") if not is_finite(q.global_position.x) else null
-			if t > 7.0: var p: Vector3 = q.global_position; eis(q.get_meta("st") == 3, "aangereden kliko komt tot rust (%s) y %.2f rechtop %.2f, hoogst %.1f, %.1f m verder" % [q.get_meta("st"), p.y, q.global_basis.orthonormalized().y.y, st.max, p.distance_to(st.p)]); eis(p.y > -.1 and p.y < .7 and p.distance_to(st.p) < 25.0, "op de grond en niet te ver"); print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
+			if t > 7.0: var p: Vector3 = q.global_position; eis(q.get_meta("st") == 3, "aangereden kliko komt tot rust (%s) y %.2f rechtop %.2f, hoogst %.1f, %.1f m verder" % [q.get_meta("st"), p.y, q.global_basis.orthonormalized().y.y, st.max, p.distance_to(st.p)]); eis(p.y > -.1 and p.y < .7 and p.distance_to(st.p) < 25.0, "op de grond en niet te ver"); verder()
+		9:
+			if not st.has("x"): var r2 = S.los.liggend.filter(func(z): return is_instance_valid(z) and z.get_meta("k") in ["blik", "prop", "doos"]); eis(r2.size() > 0, "er ligt rommel: %d" % S.los.liggend.size()); st.x = r2[0]; st.x.global_position = Vector3(-3.5, .1, 30.6); bij(Vector3(-3.5, 0, 31), 0.0); t = 0.0; return false
+			if t < .6: return false
+			var W = S._wat(); eis(W.size() and W[0] == "lo_pak", "oprapen: %s" % [W]); S.e(); verder()
+		10:
+			if t < 1.0: return false
+			eis(S.los.hand == st.x and st.x.global_position.distance_to(g.jebbe.position) < 1.6, "in de hand (%s)" % [st.x.global_position - g.jebbe.position]); st.x.set_meta("k", "blik")
+			var L = g.buurt._maak_loper("henk", 5, ""); L.p = Vector2(-3.5, 26.0); L.k = Vector2i.ZERO; L.punten = PackedVector2Array([L.p, L.p + Vector2(0, 20)]); L.i = 1; L.plan = {"van": [L.k, 1, 1]}; L.v0 = .1; L.v = 0.0; L.dir = Vector2(0, 1); L.deel["tel_na"] = 1e9; g.buurt.lopers.append(L); st.L = L; g.cp = 0.0; g.cy = 0.0; eis(S.klik(MOUSE_BUTTON_LEFT), "gooien"); verder()
+		11:
+			if t < 3.0: return false
+			eis(S.los.hand == null, "uit de hand"); eis(st.x.get_meta("raak"), "Henk krijgt het blikje tegen zich aan"); eis(S.buur.mening.get("henk", 0.0) < -.3, "en onthoudt dat"); eis(st.x.global_position.y < .2 and is_finite(st.x.global_position.x), "blikje ligt op %s" % st.x.global_position); print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
 	return false

@@ -230,7 +230,7 @@ func e() -> bool:
 	if str(q[0]).begins_with("sz_"): straat.doe(q[0]); return true
 	if q[0] == "or_geef": orgel.doe(q[0]); return true
 	if q[0] == "pk_pak": pakket.doe(q[0]); return true
-	if q[0] == "lo_op": los.doe(q[0]); return true
+	if q[0] in ["lo_op", "lo_pak", "lo_bak"]: los.doe(q[0]); return true
 	if q[0] in ["bu_praat", "bu_aai"]: buur.doe(q[0]); return true
 	if str(q[0]).begins_with("vh_"): verhaal.doe(q[0]); return true
 	if str(q[0]).begins_with("lv_"): leven.doe(q[0]); return true
@@ -333,7 +333,7 @@ func toets(k: int) -> bool:
 	return false
 func geluid_op(n: String, p: Vector3, vol := 0.0, toon := 1.0) -> void: var q := AudioStreamPlayer3D.new(); q.stream = Stem.st(n) if Stem.st(n) else load("res://assets/geluid/%s.res" % n); q.bus = "Omgeving"; q.unit_size = 6.0; q.max_distance = 80.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.92, 1.08); overal.add_child(q); q.position = p; q.finished.connect(q.queue_free); q.play()
 func geluid_stem(n: String, bij: Node3D) -> void: g.sfx.speel(n, bij.global_position + Vector3(0, 1.5, 0), -4, .62)
-func klik(knop: int) -> bool: return kar.klik(knop) or ruzie.klik(knop) or fiets.rit != null or geweld.klik(knop) or knop == MOUSE_BUTTON_RIGHT and g.roof._slachtoffer() == null and not geweld.mes_uit and not g.jebbe.ligt() and g.jebbe.kan_iets() and (los.trap() or orgel.trap())
+func klik(knop: int) -> bool: return los.klik(knop) or kar.klik(knop) or ruzie.klik(knop) or fiets.rit != null or geweld.klik(knop) or knop == MOUSE_BUTTON_RIGHT and g.roof._slachtoffer() == null and not geweld.mes_uit and not g.jebbe.ligt() and g.jebbe.kan_iets() and (los.trap() or orgel.trap())
 func reis(p: Vector3) -> bool:
 	if kar.rit() or fiets.rit or geweld.werk or geweld.doek or film.bezig or g.verkeer.rijdt or g.jebbe.ligt(): g.rijder.zeg("Dat kan nu niet. Stap eerst uit.", 2.0); return false
 	g.wereld.tik(p, true); g.jebbe.plaats(g.wereld.duw_stil(Vector3(p.x, 0, p.z), .35), g.jebbe.yaw); g.vorig_p = Vector3.INF; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); return true

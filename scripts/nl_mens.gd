@@ -2,7 +2,9 @@ extends Node3D
 ## Lichaam van een buurtbewoner: zelfde skelet en rekenwijze als de vechters, maar zonder wonden en veren, zodat er veel tegelijk kunnen.
 ## Alles in de eigen ruimte van deze node: kijkt naar -Z, links = -X. Maten in meters.
 const F := preload("res://scripts/fighter.gd"); const M := preload("res://scripts/moves.gd")
-const NAMEN := ["anja", "sanne", "truus", "naomi", "mei", "henk", "mehmet", "daan"]
+const NAMEN := ["anja", "sanne", "truus", "naomi", "mei", "henk", "mehmet", "daan"]      # bewoners: een huis, een dag, een verleden
+const VREEMD := ["els", "lotte", "aisha", "kees", "winston", "bram"]      # voorbijgangers: een eigen gezicht en stem, maar ze wonen hier niet
+const IEDEREEN := NAMEN + VREEMD; const MANNEN := ["henk", "mehmet", "daan", "kees", "winston", "bram"]
 static var _mat = {}; static var _mesh = {}
 var J: PackedVector3Array; var maat := 1.0; var skel: Skeleton3D; var mi: MeshInstance3D; var ver_: MeshInstance3D; var hand := []; var B: Array[Basis] = []; var HB: Array[Basis] = []; var F0: Array[Basis] = []; var loc: Array[Vector3] = []; var heup := Vector3.ZERO; var dichtbij := true; var knip := 1.0; var naam := ""
 static func laad(n: String) -> ArrayMesh:

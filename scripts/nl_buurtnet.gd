@@ -99,7 +99,7 @@ static func _punten(q, n: int) -> bool: return q is PackedVector3Array and q.siz
 	var van := _van_wie()
 	if van == 0 or pop.has(nid) or gezonden.has(nid) or pop.size() > 90: return
 	var n := str(d.get("naam", ""))
-	if not n in Mens.NAMEN and not n in ["jebbe", "juan"]: return
+	if not n in Mens.IEDEREEN and not n in ["jebbe", "juan"]: return
 	var kl = d.get("kl"); if not (kl is Array and kl.size() == 2 and kl[0] is Vector4 and kl[1] is Vector4): kl = [Vector4(.1, .1, .1, 0), Vector4.ONE]
 	var w = null
 	match str(d.get("s", "")):
@@ -117,7 +117,7 @@ static func _punten(q, n: int) -> bool: return q is PackedVector3Array and q.siz
 			w = Slacht.new(); U.add_child(w); var m := Mens.new(); U.add_child(m); m.maak(n, Color(kl[0].x, kl[0].y, kl[0].z), kl[0].w, Color(kl[1].x, kl[1].y, kl[1].z)); m.romp(m.J[0] * m.maat, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 			for i in 2: m.arm(i, m.schouder(i) + Vector3(0, -.5, 0), Vector3(0, 0, 1)); m.been(i, m.heupkop(i) + Vector3(0, -.8, 0), Vector3(0, 0, -1), Basis())
 			m.klaar(); w.maak(m, Transform3D(Basis(), d.P[0] - Vector3(0, .9, 0)), func(_p): return Vector3.ZERO, g.verkeer, g.sfx); w.op_afstand = true; w.nr = 9000; w.doel_P = d.P; for i in 15: w.mens.P[i] = d.P[i]; w.mens.Q[i] = d.P[i]
-			w.position = w.mens.uit_punten(); w.p = Vector2(d.P[0].x, d.P[0].z); w.t = .1; U.slacht.append(w); g.sfx.speel("dreun1", d.P[0], -4); U.Stem.speel("roep_" + n, w, .8, -2.0) if n in Mens.NAMEN else null
+			w.position = w.mens.uit_punten(); w.p = Vector2(d.P[0].x, d.P[0].z); w.t = .1; U.slacht.append(w); g.sfx.speel("dreun1", d.P[0], -4); U.Stem.speel("roep_" + n, w, .8, -2.0) if n in Mens.IEDEREEN else null
 		"wrak":
 			if not _punten(d.get("P"), 5): return
 			var x := Fiets.new(); w = Slacht.Wrak.new(); U.add_child(w); w.add_child(x); x.maak(n, int(d.get("zaad", 7))); x.set_meta("naam", n); x.set_meta("zaad", int(d.get("zaad", 7))); var fm = x.mens; x.remove_child(fm); fm.queue_free(); x.mens = null; x.lamp.visible = false; w.maak(x, Transform3D(Basis(), d.P[4]), Vector3.ZERO, g.verkeer, g.sfx); for i in 5: w.P[i] = d.P[i]; w.Q[i] = d.P[i]

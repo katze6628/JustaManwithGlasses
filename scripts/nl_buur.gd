@@ -44,7 +44,7 @@ func _menu() -> void:
 	for q in [["hoe", "Hoe gaat het?", _hoe], ["heen", "Waar gaat u heen?", _heen], ["weer", "Weertje, hè?", _weer], ["lief", "Een compliment geven", _lief], ["boos", "Uitschelden", _boos]]: if not gehad.has(q[0]): l.append([q[1], func(): gehad.erase("open"); gehad[q[0]] = true; q[2].call()])
 	if w.hond and not gehad.has("aai"): l.append(["De hond aaien", func(): gehad.erase("open"); gehad["aai"] = true; _aai()])
 	l.append(["Doei", _dag]); gehad["open"] = true; spel._kies(l, "", 25.0, func(): gehad.erase("open"); _dag())
-func _hoe() -> void: if w: _zeg("bu_hoe_" + n, T.HOE[n], _menu); mening[n] = minf(1.0, mening.get(n, 0.0) + .15)
+func _hoe() -> void: if w: _zeg("bu_hoe_" + n, T.HOE.get(n, "Goed hoor."), _menu); mening[n] = minf(1.0, mening.get(n, 0.0) + .15)
 func waarheen() -> String:
 	## het echte antwoord, uit zijn eigen dag
 	if w.deel.get("thuis", false): return "huis"
@@ -59,7 +59,7 @@ func _lief() -> void:
 	var k := "bu_lief%d" % (randi() % 3); mening[n] = minf(1.0, mening.get(n, 0.0) + .4); w.mens.schrikt = 0.0; _zeg("%s_%s" % [k, n], T.BUUR[k], _menu)
 func _boos() -> void:
 	if w == null: return
-	var fel: bool = n in ["mehmet", "daan", "sanne", "naomi"]; var k := ("bu_boos2" if randf() < .5 else "bu_boos0") if fel else "bu_boos1"; mening[n] = maxf(-1.0, mening.get(n, 0.0) - .6)
+	var fel: bool = n in ["mehmet", "daan", "sanne", "naomi", "bram", "lotte", "winston"]; var k := ("bu_boos2" if randf() < .5 else "bu_boos0") if fel else "bu_boos1"; mening[n] = maxf(-1.0, mening.get(n, 0.0) - .6)
 	_zeg("%s_%s" % [k, n], T.BUUR[k], _klap if fel and randf() < (.35 if mening[n] > -.7 else .7) else _weg.bind(not fel)); Geb.zet(w, "nee")
 func _klap() -> void:
 	## hij pikt het niet. Een duw, en dan is het aan jou

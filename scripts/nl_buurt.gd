@@ -16,7 +16,7 @@ const Stem := preload("res://scripts/nl_stem.gd"); var praat_t := 3.0; const Sla
 var slacht: Array = []; var wrakken: Array = []; var sfx; var gevallen := Callable()
 var fietsers: Array = []; var lopers: Array = []; var wereld; var jebbe; var verkeer; var kijk: Camera3D; var r := RandomNumberGenerator.new(); var paden := {}; var teller := 0; var klok := 0.0; var nat := 0.0; var aantal_f := 8; var aantal_l := 8; var id := 0; var g_bel; var g_tik; var geraakt := Callable(); var dichtbij: Array = []; var volgorde: Array = []
 func start(w, j, c: Camera3D, vk) -> void:
-	zoek.start(self); wereld = w; jebbe = j; kijk = c; verkeer = vk; vk.buurt = self; w.buurt = self; r.randomize(); g_bel = load("res://assets/geluid/bel.res"); g_tik = load("res://assets/geluid/ratel.res"); volgorde = Mens.NAMEN.duplicate(); volgorde.shuffle(); vul()
+	zoek.start(self); wereld = w; jebbe = j; kijk = c; verkeer = vk; vk.buurt = self; w.buurt = self; r.randomize(); g_bel = load("res://assets/geluid/bel.res"); g_tik = load("res://assets/geluid/ratel.res"); volgorde = Mens.IEDEREEN.duplicate(); volgorde.shuffle(); vul()
 func vul() -> void:
 	for i in 500:
 		if fietsers.size() < aantal_f: _nieuwe_fietser(true)
@@ -24,14 +24,16 @@ func vul() -> void:
 		if lopers.filter(func(q): return not q.vast).size() < aantal_l: _nieuwe_loper(true)
 var schuld      # nl_schuld: wie er niet meer is
 func _naam() -> String:
-	for i in 8:
+	var vol := volgorde.size()
+	for i in vol:
 		var n: String = volgorde.pop_front(); volgorde.push_back(n)
-		if (schuld == null or schuld.leeft(n)) and (leven == null or leven.vrij(n)) and not lopers.any(func(q): return q.mens.naam == n) and (i > 4 or not fietsers.any(func(q): return q.x.mens.naam == n)): return n
+		if _kan(n) and not lopers.any(func(q): return q.mens.naam == n) and (i > vol / 2 or not fietsers.any(func(q): return q.x.mens.naam == n)): return n
 	if druk < .5: return ""
-	for i in 8:      # overdag mag een gezicht vaker voorkomen, maar niet van iemand die nu zelf op straat of thuis is
+	for i in vol:      # overdag mag een gezicht vaker voorkomen, maar niet van iemand die nu zelf op straat of thuis is
 		var n: String = volgorde.pop_front(); volgorde.push_back(n)
-		if (schuld == null or schuld.leeft(n)) and (leven == null or leven.vrij(n) or leven.deuren.is_empty()): return n
+		if _kan(n) and not lopers.any(func(q): return q.mens.naam == n and q.af < 70.0): return n
 	return ""
+func _kan(n: String) -> bool: return (schuld == null or schuld.leeft(n)) and (leven == null or not leven.WIE.has(n) or leven.vrij(n) or leven.deuren.is_empty())
 func _vol() -> float: return schuld.aantal() if schuld else 1.0      # elke dode maakt de straat leger
 # ------------------------------------------------------------------ fietspaden
 static func rechts(d: int) -> Vector2: return D[(d + 1) % 4]
@@ -102,7 +104,7 @@ func _verder(w: Fietser) -> void:
 # ------------------------------------------------------------------ komen en gaan
 func _goede_plek(q: Vector2, begin: bool) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var af := q.distance_to(p)
-	if af < (9.0 if begin else 45.0) or af > 130.0 or not wereld.vakken.has(Vector2i(roundi(q.x / 60.0), roundi(q.y / 120.0))): return false
+	if af < (9.0 if begin else 45.0) or af > 118.0 or not wereld.vakken.has(Vector2i(roundi(q.x / 60.0), roundi(q.y / 120.0))): return false
 	if not begin and af < 105.0 and kijk.is_position_in_frustum(Vector3(q.x, 1, q.y)) and verkeer._zicht(q): return false
 	for w in fietsers: if w.f.distance_to(q) < 7.0: return false
 	for w in lopers: if w.p.distance_to(q) < 3.0: return false
@@ -148,7 +150,7 @@ func tik(dt: float) -> void:
 		if w.deel.has("film"): continue      # speelt net een scene: niet doorlopen en niet opruimen
 		if w.baas != 0: bn.loper(w, dt); if w.af < 6.0: dichtbij.append(w)
 		if w.baas != 0: continue
-		if (w.af > (150.0 if not w.vast else 95.0) or not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)))) and not (_blijft(w.p) and not w.vast): _weg(w); continue
+		if (w.af > (125.0 if not w.vast else 95.0) or not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)))) and not (_blijft(w.p) and not w.vast): _weg(w); continue
 		_loop(w, dt)
 		if not w.vast and w.af < 50.0 and w.v < .3 and (teller + w.id) % 4 == 0 and stil_auto().size():      # wie stilstaat terwijl er langzaam een auto tegenaan rolt, stapt opzij
 			var u := stap(w.p, w.p, .20, false); if u.distance_to(w.p) > .02: w.p = u; w.n.position.x = u.x; w.n.position.z = u.y
@@ -370,7 +372,7 @@ func _weg_kleding(w, jas: Color, soort: float, broek: Color) -> void:
 	## andere kleren voor iemand die al bestaat
 	var n: String = w.mens.naam; w.mens.free(); w.mens = Mens.new(); w.n.add_child(w.mens); w.mens.maak(n, jas, soort, broek); w.n.set_meta("kleding", [jas, soort, broek])
 func _nieuwe_loper(begin := false) -> bool:
-	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-2, 2), floori(p.y / 120.0) + r.randi_range(-1, 1)); var sx := 1 if r.randf() < .5 else -1; var sz := 1 if r.randf() < .5 else -1
+	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + [0, 0, 0, 1, -1, 1, -1, 2, -2][r.randi() % 9], floori(p.y / 120.0) + r.randi_range(-1, 1)); var sx := 1 if r.randf() < .5 else -1; var sz := 1 if r.randf() < .5 else -1
 	if hoekpunt(k, sx, sz) == Vector2.INF or _vol() <= 0.0: return false
 	var l := _buren(k, sx, sz).filter(func(q): return not q[4])
 	if l.is_empty(): return false

@@ -14,6 +14,8 @@ func _process(_d: float) -> bool:
 		g.jebbe.plaats(Vector3(p.x, 0, p.z) + (Vector3(k.x - p.x, 0, k.z - p.z)).normalized() * 3.0, atan2(-(k.x - p.x), -(k.z - p.z))); g.vorig_p = Vector3.INF; g.wereld.tik(p, true)
 		if OS.has_environment("CODE"): var s := GDScript.new(); s.source_code = "extends RefCounted\nfunc doe(g, t):\n\t" + OS.get_environment("CODE").replace("\n", "\n\t"); s.reload(); s.new().doe(g, self)
 	if f < 4: return false
+	var N_ := int(OS.get_environment("N")) if OS.has_environment("N") else 20
+	RenderingServer.render_loop_enabled = f >= N_ - 3
 	g.env.fog_enabled = OS.has_environment("MIST"); c.look_at_from_position(p, k); c.current = true
 	if f >= (int(OS.get_environment("N")) if OS.has_environment("N") else 20): root.get_texture().get_image().save_png("/tmp/st/%s.png" % OS.get_environment("NAAM")); return true
 	return false

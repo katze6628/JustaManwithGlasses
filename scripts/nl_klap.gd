@@ -1,7 +1,7 @@
 extends Node
 ## Na een botsing met iemand anders: stapt de bestuurder boos uit, of zit hij klem en smeekt hij om hulp?
 const Stem := preload("res://scripts/nl_stem.gd"); const T := preload("res://scripts/nl_stemtekst.gd"); const Wereld := preload("res://scripts/nl_wereld.gd")
-const NAMEN := ["henk", "truus", "anja", "sanne", "naomi", "mei", "mehmet", "daan"]
+const NAMEN := preload("res://scripts/nl_mens.gd").IEDEREEN
 var g; var spel; var l := {}; var proef := -1.0      # wagen -> stand; proef: dobbelsteen vastzetten in een test
 func start(m, s) -> void: g = m; spel = s
 func _jp() -> Vector2: var r = g.verkeer.rijdt; return r.midden() if r else Vector2(g.jebbe.position.x, g.jebbe.position.z)
