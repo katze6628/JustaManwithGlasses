@@ -49,6 +49,7 @@ func na(dt: float) -> void:
 		"terug": if L.deel.get("am_er", false) or r.t > 9.0: _naar("bus")
 		"bus":
 			if L.deel.get("am_er", false) or r.t > 25.0:
+				if w.pos.distance_to(r.sta) > .35 or absf(w.fwd.angle_to(r.sta_f)) > .06: _stop(); return      # de bus is van zijn plek geduwd: hij staat verkeerd voor de weg en blijft hier
 				g.buurt._weg(L); r.L = null; g.sfx.speel("deur", Vector3(w.f.x, 1, w.f.y), 0); w.los = false; w.bestuurd = true; w.v = 0.0; w.a = 0.0; w.gas = 0.0; w.hand = false; w.chauf_weg = false; w.halt = {}; w.stil = 0.0; r.st = "weg"; r.t = 0.0
 		"weg":
 			if w.af > 140.0 or r.t > 40.0: w.spoed = false; g.net.ambu_weg(w) if g.net.aan() else null; r = null
@@ -58,7 +59,7 @@ func _zeg(L, k: String) -> void: Stem.speel("%s_%s" % [k, L.mens.naam], L.n, 1.5
 func _uit() -> void:
 	var w = r.w; var n: String = g.buurt._naam()
 	if n == "": _stop(); return
-	var ri := Vector2(-w.fwd.y, w.fwd.x); var p: Vector2 = w.midden() - ri * (w.M.W + .42) - w.fwd * -.9; w.chauf_weg = true; g.verkeer.botsen.maak_los(w); w.vel = Vector2.ZERO; w.gw = 0.0; w.bestuurd = false; r["sta"] = w.pos; g.sfx.speel("deur", Vector3(p.x, 1, p.y), 0)
+	var ri := Vector2(-w.fwd.y, w.fwd.x); var p: Vector2 = w.midden() - ri * (w.M.W + .42) - w.fwd * -.9; w.chauf_weg = true; g.verkeer.botsen.maak_los(w); w.vel = Vector2.ZERO; w.gw = 0.0; w.bestuurd = false; r["sta"] = w.pos; r["sta_f"] = w.fwd; g.sfx.speel("deur", Vector3(p.x, 1, p.y), 0)
 	var L = g.buurt._maak_loper(n, w.id, ""); g.buurt._weg_kleding(L, JAS, 2.0, BROEK); L.p = g.buurt.stap(p, p); L.dir = (r.d.s - p).normalized(); L.vast = false; L.gang = "loop"; L.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); L.deel["nat_t"] = 1e9; L.deel["stuurt"] = _stuur; L.deel["hsv"] = []; L.punten = PackedVector2Array([L.p, r.d.s]); L.i = 1
 	g.buurt.lopers.append(L); g.buurt._houding(L, .016); L.n.position = Vector3(L.p.x, L.h, L.p.y); var b := doos(); L.n.add_child(b); r["box"] = b; L.deel["draagt"] = b; r.L = L; _naar("stoep")
 func _stuur(L, dt: float) -> void:

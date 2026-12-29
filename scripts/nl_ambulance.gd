@@ -100,6 +100,7 @@ func _tik(dt: float) -> void:
 			if r.t > 2.0: s.meegenomen = true; r.br.queue_free(); r.br = null; r.s = null; _deuren(w, false); _naar("instap"); g.sfx.speel("deur", Vector3(w.r.x, 1, w.r.y), 1, .8)
 		"instap":
 			if r.h.is_empty() or r.h.all(func(h): return h.deel.get("am_er", false)) or r.t > 12.0:
+				if w.pos.distance_to(r.sta) > .35 or absf(w.fwd.angle_to(r.sta_f)) > .06: _klaar_ermee(); return      # van zijn plek geduwd: de wagen blijft hier
 				for h in r.h: if h in U.lopers: U._weg(h)
 				r.h = []; g.sfx.speel("deur", Vector3(w.f.x, 1, w.f.y), 0); _naar("weg"); w.los = false; w.bestuurd = true; w.v = 0.0; w.a = 0.0; w.gas = 0.0; w.hand = false; w.chauf_weg = false; w.halt = {}; w.stil = 0.0; licht(w, true)
 		"weg":
@@ -115,7 +116,7 @@ func _zeg(i: int, k: String) -> void:
 	var h = r.h[i]; var n: String = h.mens.naam; Stem.speel("%s_%s" % [k, n], h.n, 1.6, 4.0)
 	if h.af < 16.0: g.rijder.zeg("Ambulance: \"%s\"" % T.AMBU[k], 4.0)
 func _stap_uit() -> void:
-	var w = r.w; var ri := Vector2(-w.fwd.y, w.fwd.x); g.sfx.speel("deur", Vector3(w.f.x, 1, w.f.y), 1); w.chauf_weg = true; V.botsen.maak_los(w); w.vel = Vector2.ZERO; w.gw = 0.0; w.bestuurd = false; r["sta"] = w.pos      # een gewone, lege auto zolang ze bezig zijn
+	var w = r.w; var ri := Vector2(-w.fwd.y, w.fwd.x); g.sfx.speel("deur", Vector3(w.f.x, 1, w.f.y), 1); w.chauf_weg = true; V.botsen.maak_los(w); w.vel = Vector2.ZERO; w.gw = 0.0; w.bestuurd = false; r["sta"] = w.pos; r["sta_f"] = w.fwd      # een gewone, lege auto zolang ze bezig zijn
 	for i in 2:
 		var p: Vector2 = w.midden() + ri * (1.0 if i else -1.0) * (w.M.W + .42) - w.fwd * .9; var n: String = U._naam()
 		if n == "" or r.h.any(func(h): return h.mens.naam == n) or n == r.s.naam:      # niemand meer over in de buurt: dan iemand die nu niet te zien is

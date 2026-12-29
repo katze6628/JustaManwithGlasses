@@ -172,6 +172,8 @@ func _duwen() -> void:
 		if w.net_id != nid: continue
 		if w == g.rijder.auto or w.op_afstand or (w.zacht and w.zacht.actief): return
 		w.eigen = false; w.pos = p if w.pos.distance_to(p) > 1.5 else w.pos.lerp(p, .4); w.fwd = fwd.normalized(); w.vel = v.limit_length(60.0); w.gw = clampf(gw, -12, 12); w.v = w.vel.dot(w.fwd); V.botsen._na(w); return
+@rpc("any_peer", "call_remote", "reliable") func radio(nid: int, i: int) -> void:
+	if spelers.has(multiplayer.get_remote_sender_id()): for w in V.wagens: if w.net_id == nid: g.spel.radio.zet(w, i)
 func ambu(w, br = null) -> void:
 	if w.net_id == 0: w.net_id = _nieuw_id(w); w.eigen = true; geparkeerd.rpc(w.net_id, w.t, w.kent, w.kleur, w.midden(), w.fwd)
 	stand_los.rpc(w.net_id, w.midden(), w.fwd, w.fwd * w.v, 0.0); var z = w.lijf.get_node_or_null("zwaai"); if z: ambu_stand.rpc(w.net_id, z.aan, z.geluid, z.open_d > .5, Vector4(br.global_position.x, br.global_position.y, br.global_position.z, br.rotation.y) if br else Vector4.INF)
