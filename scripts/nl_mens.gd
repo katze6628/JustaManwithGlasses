@@ -5,7 +5,7 @@ const F := preload("res://scripts/fighter.gd"); const M := preload("res://script
 const NAMEN := ["anja", "sanne", "truus", "naomi", "mei", "henk", "mehmet", "daan"]      # bewoners: een huis, een dag, een verleden
 const VREEMD := ["els", "lotte", "aisha", "kees", "winston", "bram"]      # voorbijgangers: een eigen gezicht en stem, maar ze wonen hier niet
 const OMAS := ["corrie", "nel", "dina"]      # staan aan de stoeprand, zie nl_oma.gd
-const LOPERS := NAMEN + VREEMD; const IEDEREEN := LOPERS + OMAS + ["vera"]; const MANNEN := ["henk", "mehmet", "daan", "kees", "winston", "bram"]
+const LOPERS := NAMEN + VREEMD; const IEDEREEN := LOPERS + OMAS + ["vera", "gerda"]; const MANNEN := ["henk", "mehmet", "daan", "kees", "winston", "bram"]
 static var _mat = {}; static var _mesh = {}
 var J: PackedVector3Array; var maat := 1.0; var skel: Skeleton3D; var mi: MeshInstance3D; var ver_: MeshInstance3D; var hand := []; var B: Array[Basis] = []; var HB: Array[Basis] = []; var F0: Array[Basis] = []; var loc: Array[Vector3] = []; var heup := Vector3.ZERO; var dichtbij := true; var knip := 1.0; var naam := ""
 static func laad(n: String) -> ArrayMesh:

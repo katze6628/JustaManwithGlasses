@@ -102,7 +102,7 @@ func klik(knop: int) -> bool:
 	var af := {"grond": .60, "stamp": .38, "schop": .46}[soort] as float; var ri: Vector3 = d.normalized() if d.length() > .05 else -Basis(Vector3.UP, j.yaw).z; var plek: Vector3 = doel - ri * af; plek.y = 0; j.verplaats(g.wereld.duw_uit(plek, .25), atan2(-ri.x, -ri.z), .16); s = q; j._start(soort); return true
 func _slachtoffer() -> Variant:
 	var b = null; var a := 2.3
-	for q in U.slacht: if q.gebeld <= 0 and q.t > .9 and q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) < a: a = q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); b = q
+	for q in U.slacht: if not q.gedragen and q.gebeld <= 0 and q.t > .9 and q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) < a: a = q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); b = q
 	return b
 func _mik(q) -> void:
 	## het lichaamsdeel dat het dichtst bij het midden van het beeld ligt

@@ -5,7 +5,7 @@ const Bw := preload("res://scripts/nl_bouw.gd"); const Pl := preload("res://scri
 const VAK := Vector2i(4, 1); const O := Vector3(240, 0, 120); const PERS := O + Vector3(22.2, 0, 0); const HENDEL := O + Vector3(18.1, 0, 3.5); const BOX := O + Vector3(18.75, 0, 3.9)
 const TELAAT := .37; const DUUR := 17.0
 var g; var spel; var kast: Node3D; var boven: Node3D; var zij: Array = []; var eind: Node3D; var hendel: Node3D
-var w = null; var p := 0.0; var aan := false; var wie := ""; var m: Mens = null; var dood := false; var klok := 0.0; var t := 0.0; var bonk := 3.0; var zeg_t := 0.0; var h0 := 1.5; var kraak := 0.0; var blokken: Array = []; var straal := []; var plas_ = null; var cam: Camera3D; var begin: Transform3D; var arm_: Node3D; var mijn := false; var hallo := false; var gezien := {}; var rekening := ""; var kz := 1.0; var passa = null; var passa_t := 0.0; var acht_t := 0.0
+var w = null; var p := 0.0; var aan := false; var wie := ""; var m: Mens = null; var dood := false; var klok := 0.0; var t := 0.0; var bonk := 3.0; var zeg_t := 0.0; var h0 := 1.5; var kraak := 0.0; var blokken: Array = []; var straal := []; var plas_ = null; var cam: Camera3D; var begin: Transform3D; var arm_: Node3D; var mijn := false; var hallo := false; var gezien := {}; var rekening := ""; var kz := 1.0; var stom := false; var passa = null; var passa_t := 0.0; var acht_t := 0.0
 static var _vl: StandardMaterial3D
 static func _vlees() -> StandardMaterial3D:
 	if _vl == null: _vl = StandardMaterial3D.new(); _vl.vertex_color_use_as_albedo = true; _vl.vertex_color_is_srgb = true; _vl.albedo_color = Color(.92, .84, .82); _vl.roughness = .30
@@ -64,7 +64,7 @@ func _delen(v: Dictionary) -> void:
 		var n := Node3D.new(); kast.add_child(n); zij.append(n)      # een rooster: je blijft zien wat erachter gebeurt
 		for y in 5: ds.call(n, Vector3(0, .10 + y * .36, s * .06), Vector3(6.1, .12, .12), st)
 		for x in 5: ds.call(n, Vector3(-2.9 + x * 1.45, .82, s * .15), Vector3(.12, 1.6, .10), st)
-		for x in [-1.8, 1.8]: ds.call(n, Vector3(x, .8, s * .75), Vector3(.24, .24, 1.2), ch)
+		for x in [.7, 2.5]: ds.call(n, Vector3(x, .8, s * .75), Vector3(.24, .24, 1.2), ch)
 	eind = Node3D.new(); kast.add_child(eind); ds.call(eind, Vector3(.10, .60, 0), Vector3(.2, 1.15, 1.05), st); ds.call(eind, Vector3(.9, .6, 0), Vector3(1.5, .22, .22), ch)
 	hendel = Node3D.new(); v.n.add_child(hendel); hendel.global_position = HENDEL + Vector3(0, 1.0, 0); ds.call(hendel, Vector3(0, .28, 0), Vector3(.035, .56, .035), ch); ds.call(hendel, Vector3(0, .58, 0), Vector3(.075, .10, .075), ro); _platen()
 func _maten() -> Vector3:
@@ -126,7 +126,9 @@ func haal(kast_w = null, naam := "", ik_ := true) -> void:
 		return
 	var a = kast_w if kast_w else _in_pers(); if a == null: g.sfx.speel("blok", HENDEL + Vector3(0, 1, 0), 0, .8); _rinus("leeg"); return
 	if a.op_afstand: g.rijder.zeg("Er zit nog een medespeler in. Zo ver ga je niet.", 3.0); return
-	w = a; mijn = ik_; wie = naam if not ik_ else str(a.get_meta("klem", "")); p = 0.0; aan = true; dood = false; kraak = 0.0; h0 = a.M.h; g.sfx.speel("blok", HENDEL + Vector3(0, 1, 0), 2, .7)
+	w = a; mijn = ik_; wie = naam if not ik_ else str(a.get_meta("klem", "")); p = 0.0; aan = true; dood = false; kraak = 0.0; stom = false
+	var ld = spel.lading.lading(a) if ik_ else null; if ld != null: wie = ld.naam; stom = ld.dood or ld.bewust < .5; a.set_meta("al_dood", ld.dood); g.buurt.slacht.erase(ld); ld.queue_free(); a.remove_meta("lading")
+	h0 = a.M.h; g.sfx.speel("blok", HENDEL + Vector3(0, 1, 0), 2, .7)
 	if ik_: _meld({"a": "begin", "nid": a.net_id, "wie": wie, "p": a.pos})
 	g.verkeer.botsen.vergeet(a); g.verkeer.wagens.erase(a); g.verkeer.dichtbij.erase(a); var tf: Transform3D = a.n.global_transform; if a.n.get_parent(): a.n.get_parent().remove_child(a.n)
 	add_child(a.n); a.n.global_transform = tf; begin = tf; kz = signf(tf.basis.x.z) if absf(tf.basis.x.z) > .01 else 1.0; spel.radio.zet(a, -1); a.band_g.stop(); a.motor_g.stop(); a.lamp.visible = false
@@ -178,13 +180,15 @@ func _slachtoffer(dt: float, M: Dictionary) -> void:
 	if m and is_instance_valid(m):
 		## hij ligt op zijn zij in de kofferbak, hoofd aan de kant van de hendel, en klopt tegen de ruit
 		var bg := smoothstep(.16, TELAAT, p); var pa: float = .3 + .7 * bg; var a := sin(klok * 11.0) * pa; var z := bak(M); var vl: float = M.gord - .24 - .06 * bg; var hp := Vector3(-kz * .16, vl + .14, z); var y := Vector3(kz, .10 + .05 * a, 0).normalized(); var ge := Vector3(0, .42 - .3 * bg, 1).normalized(); var zz := -(ge - y * ge.dot(y)).normalized(); var B := Basis(y.cross(zz), y, zz); var e := func(b: Basis) -> Vector3: return b.get_euler() * (180.0 / PI)
-		m.romp(hp, e.call(B), Vector3(-10 - 8 * bg, 6.0 * a, 0), Vector3(-8 - 8 * bg, 0, -kz * 16.0 + 4.0 * a), e.call(B * Basis.from_euler(Vector3(.10 - .35 * bg, .5 * sin(klok * 2.3) * (1.0 - bg), -kz * .55 + .10 * a)))); m.schrikt = 1.0; m.mond = maxf(m.mond, Stem.mond(m)); m.ogen(dt)
+		m.romp(hp, e.call(B), Vector3(-10 - 8 * bg, 6.0 * a, 0), Vector3(-8 - 8 * bg, 0, -kz * 16.0 + 4.0 * a), e.call(B * Basis.from_euler(Vector3(.10 - .35 * bg, .5 * sin(klok * 2.3) * (1.0 - bg), -kz * .55 + .10 * a)))); m.schrikt = 0.0 if stom else 1.0; m.mond = maxf(m.mond, Stem.mond(m)); m.ogen(dt)
 		for i in 2:
 			var sd := -1.0 if i == 0 else 1.0; m.been(i, Vector3(-kz * (.52 + .06 * i), vl + .10 + .10 * i, z + .10 - .1 * i), Vector3(-kz * .2, .5 + .4 * i, 1.0), Basis(Vector3.UP, kz * 1.2) * Basis(Vector3.RIGHT, .5))
 			var sl2: float = maxf(0.0, sin(klok * 9.0 + i * PI)); var ruit := Vector3(kz * (.20 + .26 * i), M.gord + .10 + .05 * i, z + .20 + .14 * sl2); var dak := Vector3(kz * (.12 + .34 * i), M.h - .20 - .14 * bg, z + .12); m.arm(i, ruit.lerp(dak, smoothstep(.20, .27, p)), Vector3(kz * sd * .3, -1, .2), Mens.handstand(i, Vector3(0, 1, .1), Vector3(0, 0, 1)) if p < .22 else Mens.handstand(i, Vector3(0, .1, 1), Vector3(0, 1, 0)))
 		m.klaar()
-		if aan and int(klok * 2.6) != int((klok - dt) * 2.6) and p < TELAAT: g.sfx.speel("dreun0", w.lijf.global_position + Vector3(0, .9, 0), -4, 1.2)
-	if aan and not dood:
+		if aan and not stom and int(klok * 2.6) != int((klok - dt) * 2.6) and p < TELAAT: g.sfx.speel("dreun0", w.lijf.global_position + Vector3(0, .9, 0), -4, 1.2)
+	if stom:
+		if aan and not dood and p >= TELAAT: _sterft(M)
+	elif aan and not dood:
 		for q in [[.02, "hallo"], [.11, "wat"], [.19, "nee"], [.29, "klem"]]: if p > q[0] and not gezien.has(q[1]): gezien[q[1]] = 1; Stem.speel("kb_%s_%s" % [q[1], wie], w.lijf, 1.0, 5.0); g.rijder.zeg("%s: \"%s\"%s" % [wie.capitalize(), T.KLEM[q[1]], "\nE  pers stoppen" if mijn else ""], 3.6)
 		if p > .27 and not gezien.has("k1"): gezien["k1"] = 1; g.sfx.speel("knap0", w.lijf.global_position, 5, .8); g.sfx.speel("breek", w.lijf.global_position, 2, .8); Stem.speel("roep_" + wie, w.lijf, 1.0, 7.0)
 		if p > .33 and not gezien.has("k2"): gezien["k2"] = 1; g.sfx.speel("krak", w.lijf.global_position, 5, .6); Stem.speel("roep_" + wie, w.lijf, 1.0, 8.0, .92); m.huidletsel([Vector4(.030, 1.690, -.092, .040), Vector4(-.028, 1.628, -.098, .040), Vector4(.0, 1.72, -.02, .06)], [Vector4(1, .8, .6, .3), Vector4(1, .6, .3, .2), Vector4(1, 1, .8, .5)]); g.verkeer.botsen.ruitbloed(w, Vector3(kz * .75, M.gord + .22, bak(M) - .1), .30); g.verkeer.botsen.beeld(w)
@@ -205,8 +209,8 @@ func _sterft(M: Dictionary) -> void:
 	for i in 6: straal.append(spel.overal.buisstraal(B, B, .0035, .8, .3, .25, 30.0, .10))
 	var gp := Vector3(kop.x + .3, 0, PERS.z + signf((w.n.global_transform * Vector3(kant, 0, 0) - w.n.global_position).z) * 1.1); gp.y = Wereld.hoogte(gp) + .035; plas_ = spel.overal.plas(gp, B); Vies.groei(plas_, .25, 1.6)
 	var oog := MeshInstance3D.new(); oog.mesh = load("res://assets/slager/oog.res"); oog.material_override = _vlees(); add_child(oog); oog.global_position = kop; var tw := oog.create_tween(); var naar := gp + Vector3(-1.4, .012, signf(gp.z - PERS.z) * .7); tw.tween_property(oog, "global_position", Vector3(gp.x - .4, gp.y + .012, gp.z + signf(gp.z - PERS.z) * .2), .45).set_ease(Tween.EASE_IN); tw.tween_property(oog, "global_position", naar, 1.4).set_ease(Tween.EASE_OUT); tw.parallel().tween_property(oog, "rotation", Vector3(9, 3, 7), 1.4); get_tree().create_timer(120.0).timeout.connect(oog.queue_free)
-	g.rijder.zeg("Het houdt op met roepen.", 5.0)
-	if mijn: spel.praatjes.zag("dood", Vector2(PERS.x, PERS.z), wie); rekening = wie
+	if not stom: g.rijder.zeg("Het houdt op met roepen.", 5.0)
+	if mijn and not w.get_meta("al_dood", false): spel.praatjes.zag("dood", Vector2(PERS.x, PERS.z), wie); rekening = wie
 func _red() -> void:
 	## de pers gaat omhoog en hij kan eruit. Hoe ver was je?
 	var ver := p; var n := wie; wie = ""; w.set_meta("klem", ""); _rinus("stop"); _cam(false); if m: m.queue_free(); m = null
@@ -219,11 +223,11 @@ func _cam(ja: bool) -> void:
 		if cam and is_instance_valid(cam) and cam.current: g.cam.current = true
 		return
 	if cam == null or not is_instance_valid(cam): cam = Camera3D.new(); add_child(cam); cam.fov = 48
-	cam.current = true; var M: Dictionary = w.M; var kant: float = signf((w.n.global_transform * Vector3(kz, 0, 0) - w.n.global_position).z); var st: Vector3 = w.n.global_transform * Vector3(kz * .45, 0, bak(M)); var y := _maten().y; var tr := Vector3(sin(klok * 31.0), cos(klok * 37.0), 0) * .008 * float(aan)
+	cam.current = true; spel.schuld.grijs = 0.0; var M: Dictionary = w.M; var kant: float = signf((w.n.global_transform * Vector3(kz, 0, 0) - w.n.global_position).z); var st: Vector3 = w.n.global_transform * Vector3(kz * .45, 0, bak(M)); var y := _maten().y; var tr := Vector3(sin(klok * 31.0), cos(klok * 37.0), 0) * .008 * float(aan)
 	var ar_: float = w.n.global_position.x - M.L * signf(-begin.basis.z.x); var ach := -signf(-begin.basis.z.x)
 	if p < .20: cam.fov = 52; cam.look_at_from_position(Vector3(ar_ + ach * 2.3, 1.55, PERS.z + kant * 2.3) + tr, Vector3(PERS.x + ach * .6, .95, PERS.z))
-	elif p < TELAAT + .03: var z := smoothstep(.20, TELAAT, p); cam.fov = lerpf(46, 36, z); cam.look_at_from_position(Vector3(ar_ + ach * lerpf(1.25, .95, z), minf(1.55, y * 1.0), PERS.z + kant * .75) + tr, Vector3(st.x - ach * .05, minf(.92, y * .66), PERS.z + kant * .16))
-	elif p < .62: cam.fov = 50; cam.look_at_from_position(Vector3(st.x - 1.9, .42, PERS.z + kant * 2.9) + tr, Vector3(st.x + .1, .42, PERS.z + kant * .9))
+	elif p < TELAAT + .03: var z := smoothstep(.20, TELAAT, p); cam.fov = lerpf(46, 36, z); cam.look_at_from_position(Vector3(PERS.x + ach * maxf(3.45, absf(ar_ - PERS.x) + lerpf(1.25, .95, z)), minf(1.50, y * .84), PERS.z + kant * .75) + tr, Vector3(st.x - ach * .05, minf(.92, y * .66), PERS.z + kant * .16))
+	elif p < .62: cam.fov = 50; cam.look_at_from_position(Vector3(st.x - .9, 1.15, PERS.z + kant * 3.6) + tr, Vector3(st.x + .15, .52, PERS.z + kant * .8))
 	else: cam.fov = 46; cam.look_at_from_position(Vector3(PERS.x - 2.1, 1.75, PERS.z + kant * 3.9) + tr, Vector3(PERS.x + .1, .55, PERS.z))
 func _blok() -> void:
 	## klaar: er rolt een blokje uit

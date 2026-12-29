@@ -23,7 +23,7 @@ func na(dt: float) -> void:
 			g.net.mensen.neem(s); s.set_meta("ambu", true); _roep(s); break
 		return
 	_tik(dt)
-func _telt(s) -> bool: return is_instance_valid(s) and s in U.slacht and not s.meegenomen and s.gebeld > 0.0 and (s.rest > 1.0 or s.t > 8.0) and not s.has_meta("ambu")
+func _telt(s) -> bool: return is_instance_valid(s) and not (s.gedragen and (r == null or r.s != s)) and s in U.slacht and not s.meegenomen and s.gebeld > 0.0 and (s.rest > 1.0 or s.t > 8.0) and not s.has_meta("ambu")
 func _andere(p: Vector2) -> bool:
 	## rijdt of staat er al een ambulance met zwaailicht die niet van mij is?
 	if not g.net.aan(): return false

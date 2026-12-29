@@ -94,6 +94,8 @@ const HOE := {
 	"corrie": "Ach jongen. Alles doet het nog. Alleen niet tegelijk.",
 	"nel": "Slecht. Maar ik heb erger gehad. In vierenveertig.",
 	"dina": "Ik ben wakker geworden. Op mijn leeftijd is dat al een feest.",
+	"vera": "Ik drink niet meer. Vandaag nog niet.",
+	"gerda": "Zolang het orgel het doet, doe ik het ook.",
 }
 const HEEN := {
 	"winkel": "Even naar de winkel. Het brood is op.",
@@ -148,9 +150,9 @@ const HOND := {
 const ORGEL := {
 	"or_vraag0": "Iets voor het orgel?",
 	"or_vraag1": "Een euro. Anders speelt hij morgen weer hetzelfde.",
-	"or_dank0": "Dank u wel! Hij kent maar één liedje, maar dat kent hij goed.",
+	"or_dank0": "Dank je wel. Hij kent maar één liedje, maar dat kent hij goed.",
 	"or_dank1": "Dank u. Ik hoor het al veertig jaar niet meer.",
-	"or_schop": "Van het orgel blijf je af!",
+	"or_schop": "Blijf met je poten van mijn orgel af!",
 	"or_weer": "U weer. U mag er ook een verzoekje bij doen. Dan speelt hij dit.",
 }
 const SMEEK := {

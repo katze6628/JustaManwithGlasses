@@ -109,7 +109,7 @@ func starten() -> void:
 func _dichtste() -> Dictionary:
 	## waar kan Jebbe nu iets mee
 	var jp := Vector2(g.jebbe.position.x, g.jebbe.position.z); var best := {}; var d := 3.2
-	for s in U.slacht: if s.rest > .8 and s.p.distance_to(jp) < d: d = s.p.distance_to(jp) - 1.0; best = {"wat": "mens", "s": s}
+	for s in U.slacht: if not s.gedragen and s.rest > .8 and s.p.distance_to(jp) < d: d = s.p.distance_to(jp) - 1.0; best = {"wat": "mens", "s": s}
 	for w in V.wagens:
 		if w.op_afstand and w.los:      # hier zit een andere speler achter het stuur: je kunt ernaast
 			var sp = g.net.bestuurder(w); var m: Vector2 = V._lokaal(w, jp)

@@ -53,8 +53,8 @@ func na(dt: float) -> void:
 		for i in 3: var f := fposmod(m, 1.0) if int(m) % 3 == i else 1.0; pop[i][1].rotation.x = -.5 + 1.0 * exp(-f * 7.0); pop[i][0].rotation.y = sin(m * PI / 3.0 + i) * .35
 	if man: _bakje(dt)
 func _man() -> void:
-	var n: String = g.buurt._naam(); if n == "": return
-	var p := Vector2(P.x + .95, P.z + 1.75); var L = g.buurt._maak_loper(n, 4711, ""); g.buurt._weg_kleding(L, JAS, 1.0, Color(.12, .11, .10)); L.p = p; L.dir = Vector2(1, 0); L.vast = false; L.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); L.deel["nat_t"] = 1e9; L.deel["hsv"] = []; L.deel["stuurt"] = _sta; L.punten = PackedVector2Array([p, p + Vector2(0, 3)]); L.i = 1
+	var n := "gerda"; if not spel.schuld.leeft(n) or g.buurt.slacht.any(func(s): return s.naam == n): return
+	var p := Vector2(P.x + .95, P.z + 1.75); var L = g.buurt._maak_loper(n, 4711, ""); g.buurt._weg_kleding(L, Color(.30, .09, .16), 2.0, Color(.24, .23, .25)); L.p = p; L.dir = Vector2(1, 0); L.vast = false; L.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); L.deel["nat_t"] = 1e9; L.deel["hsv"] = []; L.deel["stuurt"] = _sta; L.punten = PackedVector2Array([p, p + Vector2(0, 3)]); L.i = 1
 	g.buurt.lopers.append(L); g.buurt._houding(L, .016); L.n.position = Vector3(p.x, L.h, p.y); man = L; Geb.zet(L, "bak")
 	var b := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = .055; c.bottom_radius = .045; c.height = .10; c.radial_segments = 14; b.mesh = c; b.material_override = _m(Color(.75, .55, .15), .3, .8); L.n.add_child(b); L.deel["bakje"] = b
 func _sta(x, dt: float) -> void:
@@ -65,7 +65,7 @@ func _bakje(dt: float) -> void:
 	vraag_t -= dt
 	if vraag_t > 0.0 or man.af > 5.5 or g.verkeer.rijdt or not spel.straat.Geb or geef_t > 0.0: return
 	vraag_t = randf_range(14.0, 26.0); _zeg("or_weer" if gaf > 1 else "or_vraag%d" % (randi() % 2))
-func _zeg(k: String) -> void: if man: Stem.speel("%s_%s" % [k, man.mens.naam], man.n, 1.6, 4.0); g.rijder.zeg("Orgelman: \"%s\"" % T.ORGEL[k], 3.5)
+func _zeg(k: String) -> void: if man: Stem.speel("%s_%s" % [k, man.mens.naam], man.n, 1.6, 4.0); g.rijder.zeg("Gerda van het orgel: \"%s\"" % T.ORGEL[k], 3.5)
 func wat() -> Array:
 	if man == null or man.af > 1.9 or geef_t > 0.0 or not g.jebbe.kan_iets() or g.verkeer.rijdt or spel.geweld.mes_uit: return []
 	return ["or_geef", "E   een euro geven"]
