@@ -53,7 +53,7 @@ func gebeurt(d: Dictionary) -> void:
 			if e == "cor": cor_tot = maxf(cor_tot, nu() + 72.0)
 			if e == da: for n in weet: if weet[n].has(id): weet[n][id]["d"] = da; weet[n][id]["zeker"] = true; spijt["%s_%s" % [n, da]] = nu() - 49.0      # wie het toegeeft, kan verder
 			if u > 0:
-				if not g.net.aan() or g.net.is_host(): g.dag.vooruit(u * 24.0); g.dag.meteen()
+				if not g.net.aan() or g.net.is_host(): g.dag.vooruit(u * 24.0); g.dag.meteen(); g.net.weer_t = 0.0
 				if da != ik(): g.rijder.zeg("%s zat vast. Het is %d %s later." % [da.capitalize(), u, "dag" if u == 1 else "dagen"], 7.0)
 func politie_weet() -> void: for id in feiten: if feiten[id].d == ik() and not feiten[id].has("af"): spel.meld("praat", {"a": "slot", "id": id, "d": ik(), "eind": ik(), "dagen": 0})
 func _oproep() -> void:

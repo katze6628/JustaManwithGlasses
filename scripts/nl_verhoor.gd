@@ -12,7 +12,7 @@ func begin(i: int) -> void:
 	if open_ or not P.feiten.has(i): return
 	id = i; open_ = true; visible = true; licht = 0.0; mijn = {}; einde = {}; ander = {} if ander.get("id", 0) != i else ander; kop.text = "Politiebureau, kamer 2\nBetreft: %s%s" % [WANNEER.get(P.feiten[i].s, "het voorval"), ", " + str(P.feiten[i].w).capitalize() if P.feiten[i].w != "" else ""]
 	_zeg("zit", func(): _zeg("waar", _waar))
-	if spel.samen(): spel.meld("praat", {"a": "zit", "id": id})
+	if spel.samen(): spel.meld("praat", {"a": "zit", "id": id, "d": P.ik()})
 # ------------------------------------------------------------------ wat er gezegd wordt
 func _zeg(k: String, dan := Callable()) -> void:
 	_leeg(); fase = k; zin.text = "\"%s\"" % Stem.VERHOOR[k]; var st = Stem.st("vh_" + k); var l := 2.5
@@ -41,11 +41,12 @@ func _wie() -> void:
 	l.append(["Cor.", _wd.bind("cor")]); l.append(["Daar zeg ik niets over.", _wd.bind("niets")]); _vraag(l)
 func _wd(a: String) -> void:
 	mijn["wie"] = a
-	if _maat() != "": spel.meld("praat", {"a": "zegt", "id": id, "wie": a}); _zeg("wacht", func(): fase = "hiernaast"; zin.text = ""; t = 40.0 if ander.get("id", 0) == id else 3.0)
+	if _maat() != "": spel.meld("praat", {"a": "zegt", "id": id, "wie": a, "d": P.ik()}); _zeg("wacht", func(): fase = "hiernaast"; zin.text = ""; t = 40.0 if ander.get("id", 0) == id else 3.0)
 	elif a == P.ik(): _klaar(a)
 	else: _zeg("solo", func(): _zeg("blijf", _blijf))
 func hoort(d: Dictionary) -> void:
 	## wat er in de andere kamer gebeurt
+	if str(d.get("d", "")) == P.ik(): return
 	if str(d.get("a")) == "zit": ander = {"id": int(d.get("id", 0))}
 	elif str(d.get("wie", "")) in ["jebbe", "juan", "cor", "niets"]: ander = {"id": int(d.get("id", 0)), "wie": str(d.wie)}
 func _hiernaast() -> void:
