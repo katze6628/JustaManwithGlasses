@@ -2,7 +2,7 @@ extends Node3D
 ## Open Nederlandse wijk. Vakken van 60 x 120 meter worden gemaakt terwijl je loopt en opgeruimd als je weg bent.
 ## Zelfde plek = zelfde huizen: alles volgt uit de coordinaten.
 const Bw := preload("res://scripts/nl_bouw.gd"); const Borden := preload("res://scripts/nl_borden.gd"); const Auto := preload("res://scripts/nl_auto.gd")
-const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const Dijk := preload("res://scripts/nl_dijk.gd"); const CX := 60.0; const CZ := 120.0
+const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const Dijk := preload("res://scripts/nl_dijk.gd"); const Verte := preload("res://scripts/nl_verte.gd"); const Koe := preload("res://scripts/nl_koe.gd"); const CX := 60.0; const CZ := 120.0
 const STEEN := [Color(.30, .165, .115), Color(.36, .255, .165), Color(.40, .33, .22), Color(.255, .150, .125), Color(.33, .215, .155), Color(.44, .40, .33)]      # partijen baksteen: rood, geelbruin, geel, paarsrood, bruin, grijsgeel
 const STEEN30 := [Color(.33, .150, .095), Color(.29, .135, .095), Color(.36, .18, .11)]; const STEENN := [Color(.155, .125, .115), Color(.24, .19, .165), Color(.40, .37, .33)]
 const PAN := [Color(.120, .110, .108), Color(.165, .085, .060), Color(.095, .095, .105), Color(.27, .115, .060)]
@@ -21,7 +21,9 @@ static func soort(cx: int, cz: int) -> String:
 	if a == 8: return "bedrijf"
 	if a == 4 and b == 2: return "70"
 	return ["70", "30", "nieuw", "70", "30"][posmod(a * 7 + b * 3 + cx / 13, 5)]
+var verte
 func tik(p: Vector3, alles := false) -> void:
+	if verte == null: verte = Verte.new(); add_child(verte); verte.start(self); alles = true
 	speler = p; var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var nodig = {}
 	for dx in range(-2 - ver, 3 + ver):
 		for dz in range(-1 - ver / 2, 2 + ver / 2):
@@ -42,6 +44,7 @@ func tik(p: Vector3, alles := false) -> void:
 		var q: Array = rij.pop_front()
 		if vakken.has(q[0]):
 			q[1].call()
+	verte.tik(p, alles); Koe.tik(p, get_process_delta_time())
 func _nieuw(k: Vector2i) -> void:
 	var n = Node3D.new(); n.position = Vector3(k.x * CX, 0, k.y * CZ); add_child(n); var s = soort(k.x, k.y); vakken[k] = {"n": n, "s": s, "d": [], "mm": {}}
 	var v: Dictionary = vakken[k]; var gm = _i(n, _grond(s), Vector3.ZERO, 0); gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -556,8 +559,13 @@ func _laan(k: Vector2i, v: Dictionary) -> void:
 		_boompje(v, Vector3(9.2, 0, -36.0 + i * 13.0), q, 1.35)
 		_boompje(v, Vector3(-9.2, 0, -31.0 + i * 13.0), q, 1.35)
 	for zz in [-28, 12]: _lamp(v, Vector3(4.0, 0, zz), true, -PI / 2)
+func bp_vrij(s: String) -> bool: return s == "" or s == "mast"      # aan beide kanten van de sloot ruimte voor koeien
 func _polder(k: Vector2i, v: Dictionary) -> void:
-	var q = _rng(k, 1); var y = -.45
+	var q = _rng(k, 1); var y = -.45; var bk: String = Verte.baken(k)
+	if bk != "":
+		var bp: Vector3 = Verte.plek(bk)
+		var h_: Array = {"mast": [-3.0, -3.0, 3.0, 3.0], "molen": [-2.1, -2.1, 2.1, 2.1], "kerk": [-4.6, -3.2, 4.6, 26.0], "stolp": [-8.5, -8.5, 8.5, 8.5]}[bk]; _dicht(v, bp + Vector3(h_[0], 0, h_[1]), bp + Vector3(h_[2], 9, h_[3]))
+	Koe.kudde(self, k, v, bp_vrij(bk))
 	for e in [-1, 1]:
 		for i in 90:
 			var x = q.randf_range(-29, 29)
