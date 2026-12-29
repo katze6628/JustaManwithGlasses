@@ -29,5 +29,10 @@ func _process(d: float) -> bool:
 		6: if t > .3: S.e(); verder()
 		7: if S.keuzes.size() or t > 8: kies("Uitschelden"); m["ja"] = 1; stap = 8; t = 0.0
 		8: if t > 9.0: eis(a.deel.has("gw") or not a.deel.has("stuurt"), "uitgescholden: %s" % ("hij pikt het niet en komt op je af" if a.deel.has("gw") else "hij loopt weg")); eis(B.mening.daan < -.5, "en hij onthoudt het"); verder()
-		9: print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
+		9: leeg(); bij(Vector2(-3.5, 31.5)); a = g.buurt._maak_loper("anja", 5, "hond"); a.p = Vector2(-3.5, 28.5); a.dir = Vector2(0, 1); a.k = Vector2i.ZERO; a.punten = PackedVector2Array([a.p, a.p + Vector2(0, 20)]); a.i = 1; a.plan = {"van": [a.k, 1, 1]}; a.v = 0.0; a.v0 = .5; a.deel["tel_na"] = 1e9; g.buurt.lopers.append(a); verder()
+		10: if t > .4 and S._wat().size() and S._wat()[0] == "bu_aai" or t > 9.0: eis(S._wat().size() and S._wat()[0] == "bu_aai", "de hond komt langs en je kunt hem aaien: %s" % [S._wat()]); S.e(); verder()
+		11: if t > 2.0: eis(a.hond.aai > .9 and a.hond.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) < 1.0, "hij gaat voor je zitten (%.2f m)" % a.hond.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z))); verder()
+		12: if S.keuzes.size() or t > 12.0: eis(S.keuzes.size() == 6, "de baas zegt iets en je kunt verder praten"); kies("Doei"); verder()
+		13: if t > 6.0: eis(a.hond.aai < .1, "en de hond gaat weer mee"); verder()
+		14: print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
 	return false

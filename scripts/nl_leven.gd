@@ -119,7 +119,7 @@ func _ik_ben(p: Vector2) -> bool:
 		var q = g.net.spelers[i]; if not q.klaar: continue
 		var d: float = q.p.distance_to(p); if d < mij - 6.0 or absf(d - mij) <= 6.0 and i < spel.ik(): return false
 	return true
-func _ongezien(p: Vector2) -> bool: return p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) > 55.0 or not g.cam.is_position_in_frustum(Vector3(p.x, 1.0, p.y))
+func _ongezien(p: Vector2) -> bool: return p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) > 55.0 or not g.cam.is_position_in_frustum(Vector3(p.x, 1.0, p.y)) or g.wereld.straal(g.cam.global_position, Vector3(p.x, 1.4, p.y)) < .95
 func _een(n: String) -> void:
 	var w = figuur(n); var l: Array = g.buurt.lopers.filter(func(q): return q.deel.get("leven") == n)
 	if l.size() > 1:      # net samen gaan spelen: allebei hadden we hem al. Die van de laagste speler blijft
@@ -151,7 +151,10 @@ func _een(n: String) -> void:
 	else:
 		var x := _op(s); p = x[1]
 		if x[0] < 0: return
-	var af: float = p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); var bij_deur: bool = s.waar == "voor" or s.s < 3.5
+	var af: float = p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); var bij_deur: bool = false
+	if not _ongezien(p):      # je kijkt ernaar: dan komt hij zijn eigen voordeur uit, en anders wacht hij tot je wegkijkt
+		if s.waar == "voor" or s.s > 3.5 or p.distance_to(d.p) > 4.5: return
+		p = d.p + (d.s - d.p).normalized() * .05; bij_deur = true
 	if af > 105.0 or not g.wereld.vakken.has(Vector2i(roundi(p.x / 60.0), roundi(p.y / 120.0))) or not _ik_ben(p) or not bij_deur and not _ongezien(p) or af < 1.2: return
 	_maak(n, s, p)
 func _op(s: Dictionary) -> Array:

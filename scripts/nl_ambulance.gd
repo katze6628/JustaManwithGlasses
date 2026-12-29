@@ -117,8 +117,8 @@ func _stap_uit() -> void:
 	var w = r.w; var ri := Vector2(-w.fwd.y, w.fwd.x); g.sfx.speel("deur", Vector3(w.f.x, 1, w.f.y), 1); w.chauf_weg = true; V.botsen.maak_los(w); w.vel = Vector2.ZERO; w.gw = 0.0; w.bestuurd = false; r["sta"] = w.pos      # een gewone, lege auto zolang ze bezig zijn
 	for i in 2:
 		var p: Vector2 = w.midden() + ri * (1.0 if i else -1.0) * (w.M.W + .42) - w.fwd * .9; var n: String = U._naam()
-		if n == "" or r.h.any(func(h): return h.mens.naam == n): n = ["sanne", "daan", "naomi", "mehmet"].filter(func(x): return x != r.s.naam and not r.h.any(func(h): return h.mens.naam == x) and not U.lopers.any(func(q): return q.mens.naam == x) and (spel.schuld == null or spel.schuld.leeft(x))).front() if true else n
-		if n == null or str(n) == "": n = "daan" if i else "sanne"
+		if n == "" or r.h.any(func(h): return h.mens.naam == n) or n == r.s.naam:      # niemand meer over in de buurt: dan iemand die nu niet te zien is
+			var l: Array = Mens.NAMEN.filter(func(x): return x != r.s.naam and not r.h.any(func(h): return h.mens.naam == x)); var vrij: Array = l.filter(func(x): return not U.lopers.any(func(q): return q.mens.naam == x and q.af < 60.0) and (spel.schuld == null or spel.schuld.leeft(x))); n = (vrij if vrij.size() else l)[i % maxi(1, (vrij if vrij.size() else l).size())]
 		var L = U._maak_loper(n, w.id + i, ""); U._weg_kleding(L, JAS, 1.0, BROEK); L.p = U.stap(p, p); L.dir = (r.s.p - p).normalized(); L.vast = false; L.gang = "loop"; L.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); L.deel["nat_t"] = 1e9; L.deel["stuurt"] = _stuur; L.deel["ambu"] = i; L.deel["hsv"] = []; L.punten = PackedVector2Array([L.p, r.s.p]); L.i = 1
 		U.lopers.append(L); U._houding(L, .016); L.n.position = Vector3(L.p.x, L.h, L.p.y); r.h.append(L)
 	_naar("loop")

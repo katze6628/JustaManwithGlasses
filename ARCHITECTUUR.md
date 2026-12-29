@@ -21,6 +21,14 @@ Drie van de vier hebben dezelfde kern: **niet duidelijk wie de baas is over een 
 - Eén functie waarmee mensen lopen (`stap` in `nl_buurt.gd`): muren, auto's en sloten op één plek
 - Een zoekraster voor botsingen, dus niet meer elk obstakel van de straat nalopen (`_vlakbij` in `nl_wereld.gd`)
 
+## Al gedaan in 0.20.0
+
+- Eén manier om iemand een taak te geven: `deel.stuurt` zegt wie hem bestuurt en `loop()` in `nl_ambulance.gd` brengt hem ergens heen, om alles heen. De ambulance, de bezorger en de orgelman gebruiken hetzelfde
+- Eén manier om een busje ergens heen te laten rijden: `stuur_wagen()` in `nl_ambulance.gd`
+- Een zoeker die een weg om heggen en huizen vindt (`nl_zoekpad.gd`), met een vast tijdbudget per beeld
+- Wie klem staat wordt niet meer dwars door iets heen geduwd (`duw_veilig` in `nl_wereld.gd`)
+- Nieuwe onderdelen staan elk in een eigen bestand en hebben een eigen test
+
 ## De volgende stappen, in deze volgorde
 
 1. **Eén eigenaar per persoon.** Nu is er een losse zak met ruim dertig gegevens (`deel`) waar tien bestanden in schrijven. Dat wordt een vaste toestand: loopt, vlucht, vecht, wordt vastgehouden, speelt in een film, ligt, staat op. Eén functie draagt iemand over. Een test controleert elk beeld dat niemand dubbel bestaat of verdwijnt.

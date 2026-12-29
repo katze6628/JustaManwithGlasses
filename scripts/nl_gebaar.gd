@@ -13,6 +13,7 @@ static func tik(w, dt: float) -> void:
 		var x := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(.072, .150, .008); x.mesh = b; var m := StandardMaterial3D.new(); m.albedo_color = Color(.02, .02, .025); m.roughness = .15; x.material_override = m; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.n.add_child(x); w.deel["tel"] = x
 	if w.deel.has("tel") and is_instance_valid(w.deel.tel): w.deel.tel.visible = tel
 static func na(w) -> void:
+	if w.deel.has("bakje") and is_instance_valid(w.deel.bakje): w.deel.bakje.position = w.mens.loc[10] * w.mens.maat + w.mens.B[10] * Vector3(-.02, -.075, -.02) * w.mens.maat; w.deel.bakje.visible = w.af < 40.0
 	## na de houding: wat hij vasthoudt op zijn plek leggen
 	var m = w.mens; var ma: float = m.maat
 	if w.deel.has("tel") and is_instance_valid(w.deel.tel) and w.deel.tel.visible: w.deel.tel.transform = Transform3D(m.B[10] * Basis(Vector3.RIGHT, .1), m.loc[10] * ma + m.B[10] * Vector3(-.012, -.085, -.035) * ma)
@@ -37,6 +38,7 @@ static func hand(w, i: int, h: Vector3, pl: Vector3, hb, mond: Vector3) -> Array
 			var fel: float = clampf(Stem.mond(w.n) * 1.6, 0.0, 1.0); var arm: float = 1.0 if (int(t * .23) + w.id) % 2 == i or fel > .8 else .35
 			d = sc + Vector3(-s * .03 + sin(t * 2.6 + i * 2.0) * .07, -.33 + sin(t * 3.7 + i * 1.3) * .07 * (.4 + fel), -.27 + cos(t * 2.9 + i) * .05) * ma; k *= clampf(arm * (.35 + .9 * fel), 0.0, 1.0); p = Vector3(s * .8, -.9, .3); b = Mens.handstand(i, Vector3(-s * .35, .35, -.8), Vector3(-s * .6, .7, 0)) if k > .5 else hb
 		"luister": if i == (w.id % 2) and w.id % 3 == 0: d = mond + m.B[4] * Vector3(s * .02, -.075, -.125) * ma; p = Vector3(s * .5, -1, .2); b = Mens.handstand(i, Vector3(-s * .5, .8, .0), Vector3(0, .2, 1)) if k > .5 else hb
+		"bak": if i == 1: d = sc + Vector3(-.06 + sin(t * 13.0) * .018, -.27 + absf(sin(t * 13.0)) * .02, -.40) * ma; p = Vector3(.8, -.8, .2); b = Mens.handstand(1, Vector3(-.6, .0, -.8), Vector3(-.8, .0, .6)) if k > .4 else hb
 		"zwaai": if i == 1: d = sc + Vector3(.12 + sin(t * 10.0) * .06, .27, -.16) * ma; p = Vector3(.9, -.7, .1); b = Mens.handstand(1, Vector3(sin(t * 10.0) * .35, 1, -.05), Vector3(0, .05, -1)) if k > .4 else hb
 		"bel": if i == 1: d = mond + m.B[4] * Vector3(.115, .035, -.045) * ma; p = Vector3(.8, -.8, .2); b = Mens.handstand(1, Vector3(-.15, .95, .15), Vector3(-1, 0, 0)) if k > .5 else hb
 		"app": if i == 1: d = m.loc[2] * ma + m.B[2] * Vector3(.055, .04, -.31) * ma; p = Vector3(.8, -1, .2); b = Mens.handstand(1, Vector3(-.35, .65, -.65), Vector3(-.1, .7, .7)) if k > .5 else hb

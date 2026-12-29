@@ -18,17 +18,22 @@ func maak(k: int) -> void:
 	maat = [1.32, .72, 1.12][k]; top_level = true; romp = Node3D.new(); add_child(romp); _deel("romp", romp, Vector3.ZERO, k); kop = _deel("kop", romp, Vector3(0, .505, -.315), k); _deel("neus", kop, Vector3.ZERO, -1); staart = _deel("staart", romp, Vector3(0, .42, .27), k)
 	for i in 4: pt.append([_deel("boven", self, Vector3.ZERO, k), _deel("onder", self, Vector3.ZERO, k)])
 	scale = Vector3.ONE * maat; lijn = MeshInstance3D.new(); lijn.mesh = im; lijn.top_level = true; add_child(lijn); var lm := StandardMaterial3D.new(); lm.albedo_color = Color(.25, .03, .03); lm.roughness = .7; lm.cull_mode = BaseMaterial3D.CULL_DISABLED; lijn.material_override = lm
+var aai := 0.0; var aai_bij := Vector2.INF      # iemand aait hem: hij komt ernaartoe, gaat zitten en kwispelt
 var til := 0.0; var til_wil := 0.0      # achterpoot omhoog
 func volg(w, dt: float) -> void:
 	klok += dt; var ri := Vector2(-w.dir.y, w.dir.x); snuif_t -= dt
 	if snuif_t < 0: snuif_t = randf_range(3, 9) if snuif > .5 else randf_range(1.2, 3.0); snuif = 0.0 if snuif > .5 else 1.0
 	var doel: Vector2 = w.p + ri * (.42 + sin(klok * .5) * .10) + w.dir * (.75 - .35 * snuif + sin(klok * .33) * .25)
+	aai = move_toward(aai, 1.0 if aai_bij != Vector2.INF else 0.0, dt * 1.8)
+	if aai_bij != Vector2.INF: snuif = 0.0; doel = aai_bij + (w.p - aai_bij).normalized() * minf(.62, aai_bij.distance_to(w.p) * .5)
 	if p == Vector2.INF or p.distance_to(w.p) > 4.0: p = doel; dir = w.dir
 	var d := doel - p; var wv := clampf(d.length() * 2.2, 0, 2.6) if d.length() > .06 or w.v > .2 else 0.0; v = lerpf(v, wv, 1 - exp(-dt * 5))
 	if v > .08 and d.length() > .02: dir = Vector2.from_angle(lerp_angle(dir.angle(), d.angle() if d.length() > .12 else w.dir.angle(), 1 - exp(-dt * 5)))
+	if aai_bij != Vector2.INF and d.length() < .3: dir = Vector2.from_angle(lerp_angle(dir.angle(), (aai_bij - p).angle(), 1 - exp(-dt * 7)))
 	var st := dir * minf(v * dt, d.length() + .02); p += st; h = lerpf(h, load("res://scripts/nl_wereld.gd").hoogte(Vector3(p.x, 0, p.y)), 1 - exp(-dt * 10)); global_transform = Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)).scaled(Vector3.ONE * maat), Vector3(p.x, h, p.y))
 	var pas := .40 + minf(v / maat, 2.0) * .13; fase = fposmod(fase + st.length() / (pas * maat), 1.0); var e := clampf(v * 4.0, 0, 1); var s := snuif * (1.0 - clampf(v - 1.0, 0, 1))
 	romp.position = Vector3(0, sin(fase * TAU * 2.0) * .006 * e - .01 * s, 0); romp.rotation = Vector3(-.10 * s + sin(fase * TAU * 2.0 + 1.0) * .012 * e, sin(fase * TAU) * .035 * e, sin(fase * TAU) * .03 * e); kop.rotation = Vector3(lerpf(.08 + sin(fase * TAU * 2.0) * .04 * e, -1.05 + sin(klok * 9.0) * .05, s), sin(klok * .8) * .35 + sin(klok * 2.9) * .2 * s, 0); kop.position = Vector3(0, .505, -.315).lerp(Vector3(0, .40, -.355), s); staart.rotation = Vector3(-.35, sin(klok * (9.0 if s < .5 else 13.0)) * .55, 0)
+	if aai > 0.0: var za := aai * (1.0 - e); romp.rotation.x += .34 * za; romp.position.y -= .05 * za; kop.rotation = kop.rotation.lerp(Vector3(.10 + sin(klok * 3.0) * .05, sin(klok * 2.1) * .12, sin(klok * 1.3) * .22), aai); staart.rotation.y = lerpf(staart.rotation.y, sin(klok * 17.0) * .75, aai)
 	til = move_toward(til, til_wil, dt * 3.0); romp.rotation.z += -signf(POOT[2].x) * .22 * til
 	for i in 4:
 		var f := fposmod(fase + FASE[i], 1.0); var z := 0.0; var y := 0.0

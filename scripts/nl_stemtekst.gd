@@ -130,3 +130,17 @@ const PAK := {
 	"pk_zie": "Dat pakje is niet van u. Ik zag het.",
 	"pk_open": "O, eindelijk. Dank je wel.",
 }
+const HOND := {
+	"ho_0": "Dat vindt hij lekker. Niemand aait hem ooit.",
+	"ho_1": "Hij mag u. Meestal bijt hij eerst.",
+	"ho_2": "Iets naar links. Daar zit een bult.",
+	"ho_3": "Hij heet Meneer. Meer weten we ook niet.",
+}
+const ORGEL := {
+	"or_vraag0": "Iets voor het orgel?",
+	"or_vraag1": "Een euro. Anders speelt hij morgen weer hetzelfde.",
+	"or_dank0": "Dank u wel! Hij kent maar één liedje, maar dat kent hij goed.",
+	"or_dank1": "Dank u. Ik hoor het al veertig jaar niet meer.",
+	"or_schop": "Van het orgel blijf je af!",
+	"or_weer": "U weer. U mag er ook een verzoekje bij doen. Dan speelt hij dit.",
+}

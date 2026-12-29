@@ -8,6 +8,9 @@
 - Wie gips of krukken heeft kun je vragen wat er gebeurd is. Sommigen herkennen je. Anderen zijn blij dat eindelijk iemand het vraagt, en vertellen alles
 - Je kunt op bankjes en in bushokjes zitten. Anderen doen dat ook
 - Kliko's en fietsen kunnen om: tegenaan rennen, schoppen of rijden. Een rijtje gaat als dominostenen. Rechtop zetten kan ook, en dat wordt gezien
+- Een pakketbezorger brengt overdag dozen rond. Hij belt aan en legt het pakje neer. Jij kunt het openmaken, maar het is niet van jou
+- Bij de winkels staat een draaiorgel. Je kunt de orgelman een euro geven, of tegen het orgel schoppen
+- Honden kun je aaien
 - Duiven en kauwen op straat. Ze vliegen op als je te dichtbij komt
 - Mensen lopen met boodschappentassen, honden plassen tegen palen, een voetbal rolt echt
 

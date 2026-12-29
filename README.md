@@ -154,6 +154,18 @@ Je kunt aanbellen. Soms doet er iemand open. Doe het niet om drie uur 's nachts.
 
 ![Aanbellen bij Anja](docs/aanbellen.jpg)
 
+### 🚑 Op straat
+
+De straat redt zich prima zonder jou. Mensen kletsen, bellen, vegen hun stoep, wachten op de bus en laten de hond uit. De pakketbezorger heeft nog honderdveertig stops en legt een doos op de stoep. Wat erin zit gaat je niets aan. Je kunt het natuurlijk wel even openmaken.
+
+Bij de winkels staat een draaiorgel. Het kent één liedje.
+
+![De ambulance neemt iemand mee](docs/ambulance.jpg)
+
+Bel je 112, dan komt er ook echt een ambulance. Twee mensen helpen wie er ligt en nemen hem mee. Je kunt blijven kijken, doorlopen, of instappen en met de ambulance wegrijden. Dat laatste maakt je niet populair.
+
+En kom je later iemand tegen met zijn arm in het gips? Vraag gerust wat er gebeurd is. Hopelijk was jij het niet.
+
 ### 🗣️ De roddels
 
 Er zijn geen sterren en er is geen politie die alles ziet. Er is Truus, die achter haar raam zat. Zij vertelt het aan Anja, en Anja vertelt het net iets erger aan Naomi. Drie dagen later heeft Cor het gedaan.

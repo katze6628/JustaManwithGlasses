@@ -13,13 +13,20 @@ func dichtbij():
 func wat() -> Array:
 	if w != null or spel.keuzes.size() or not g.jebbe.kan_iets() or spel.geweld.mes_uit or g.verkeer.rijdt or spel.verhaal.w != null: return []
 	if dichtbij() == null or not g.rijder._dichtste().is_empty() or g.roof.aan_deur() != null: return []
-	return ["bu_praat", "E   praatje maken"]
+	return ["bu_aai", "E   de hond aaien"] if _hond(dichtbij()) else ["bu_praat", "E   praatje maken"]
+func _hond(q) -> bool: return q != null and q.hond != null and q.hond.p.distance_to(_jp()) < 1.15 and q.hond.p.distance_to(_jp()) < q.p.distance_to(_jp()) and Vector2(-sin(g.cy), -cos(g.cy)).dot((q.hond.p - _jp()).normalized()) > .3
+func _aai() -> void:
+	## aaien telt: de hond onthoudt het niet, zijn baas wel
+	if w == null: return
+	w.hond.aai_bij = _jp(); if g.jebbe.kan_iets(): g.jebbe.draai(Vector3(w.hond.p.x - _jp().x, 0, w.hond.p.y - _jp().y), 1.0); g.jebbe._start("oprapen")
+	var k := "ho_%d" % (randi() % 4); mening[n] = minf(1.0, mening.get(n, 0.0) + .25); _zeg("%s_%s" % [k, n], T.HOND[k], func(): if w: w.hond.aai_bij = Vector2.INF; _menu()); t += 1.2
 func doe(_k: String) -> void:
 	w = dichtbij(); if w == null: return
 	n = w.mens.naam; g.net.mensen.neem(w); w.v = minf(w.v, .8); w.deel["stuurt"] = _staat; w.deel["voor_t"] = -20.0; gehad = {}
 	if w.deel.get("geb", "") in ["bel", "app"]: w.v0 /= .8; Geb.weg(w)
 	if spel.praatjes.bang(n) or mening.get(n, 0.0) < -.7:      # die moet niets van je hebben
 		w.deel["schrik"] = .7; _zeg("echt_%s_jij" % n if spel.praatjes.bang(n) else "bu_boos1_" + n, "Jij was het. Ik heb het gezien." if spel.praatjes.bang(n) else T.BUUR["bu_boos1"], _weg.bind(true)); return
+	if _k == "bu_aai": gehad["aai"] = true; t = .25; straks = _aai; return
 	Geb.zet(w, "zwaai"); t = .9; straks = _menu
 func _staat(x, dt: float) -> void: x.deel["let_op"] = g.jebbe.position + Vector3(0, 1.62, 0); spel.straat.sta(x, dt, _jp() - x.p)
 func na(dt: float) -> void:
@@ -35,6 +42,7 @@ func _menu() -> void:
 	if w == null: return
 	Geb.zet(w, "luister"); var l := []
 	for q in [["hoe", "Hoe gaat het?", _hoe], ["heen", "Waar gaat u heen?", _heen], ["weer", "Weertje, hè?", _weer], ["lief", "Een compliment geven", _lief], ["boos", "Uitschelden", _boos]]: if not gehad.has(q[0]): l.append([q[1], func(): gehad.erase("open"); gehad[q[0]] = true; q[2].call()])
+	if w.hond and not gehad.has("aai"): l.append(["De hond aaien", func(): gehad.erase("open"); gehad["aai"] = true; _aai()])
 	l.append(["Doei", _dag]); gehad["open"] = true; spel._kies(l, "", 25.0, func(): gehad.erase("open"); _dag())
 func _hoe() -> void: if w: _zeg("bu_hoe_" + n, T.HOE[n], _menu); mening[n] = minf(1.0, mening.get(n, 0.0) + .15)
 func waarheen() -> String:
@@ -56,10 +64,11 @@ func _boos() -> void:
 func _klap() -> void:
 	## hij pikt het niet. Een duw, en dan is het aan jou
 	if w == null: return
-	var x = w; w = null; Geb.weg(x); x.deel.erase("let_op"); var d: Dictionary = spel.geweld._deel(x); d["moed"] = 1.0; d.st = "vecht"; d.t = .5; x.deel["stuurt"] = spel.geweld._stuur; spel.geweld.strijd = 6.0
+	var x = w; w = null; if x.hond: x.hond.aai_bij = Vector2.INF
+	Geb.weg(x); x.deel.erase("let_op"); var d: Dictionary = spel.geweld._deel(x); d["moed"] = 1.0; d.st = "vecht"; d.t = .5; x.deel["stuurt"] = spel.geweld._stuur; spel.geweld.strijd = 6.0
 func _dag() -> void: if w: _zeg("bu_dag_" + n, T.BUUR["bu_dag"], _weg.bind(false)); Geb.zet(w, "zwaai")
 func _weg(vlucht: bool) -> void:
-	var x = w; w = null; straks = Callable()
+	var x = w; w = null; straks = Callable(); if x and x.hond: x.hond.aai_bij = Vector2.INF
 	if x == null or not is_instance_valid(x.n) or not x in g.buurt.lopers: return
 	Geb.weg(x); x.deel.erase("let_op"); x.deel["jij_na"] = spel.straat.klok + 12.0; x.stil = 0.0
 	if x.deel.get("stuurt") == Callable(self, "_staat"): x.deel.erase("stuurt")
