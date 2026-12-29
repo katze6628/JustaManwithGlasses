@@ -127,7 +127,7 @@ func vingers_klaar(k: int) -> void:
 	hand_m.set_shader_parameter("vm", a); hand_m.set_shader_parameter("vj", b)
 	if x_hand == null:
 		x_hand = MeshInstance3D.new(); x_hand.mesh = load("res://assets/handbot.res"); x_m = ShaderMaterial.new(); x_m.shader = load("res://shaders/xhand.gdshader"); x_hand.material_override = x_m; x_hand.visible = false; skel.add_child(x_hand); x_hand.extra_cull_margin = 1.0
-		var K: Array = load("res://assets/mens/kevin.res").get_meta("vingers")[1]; var c := PackedVector3Array(); var e := PackedVector3Array(); var kv := func(f, j): return Vector3(K[f][j][0], K[f][j][1], K[f][j][2])
+		var K: Array = load("res://assets/vingers.res").get_meta("vingers")[1]; var c := PackedVector3Array(); var e := PackedVector3Array(); var kv := func(f, j): return Vector3(K[f][j][0], K[f][j][1], K[f][j][2])
 		for f in 4: c.append(kv.call(f, 0)); var u: float = v_b[f].y; var j := clampi(int(u), 0, 2); e.append((kv.call(f, j) as Vector3).lerp(kv.call(f, j + 1), u - j))
 		x_m.set_shader_parameter("vm", c); x_m.set_shader_parameter("vj", e); x_m.set_shader_parameter("vdor", Vector3(.70711, .70711, 0)); x_m.set_shader_parameter("vas", Vector3(.70711, -.70711, 0).cross(Vector3(-.70711, -.70711, 0)))
 func vingers_zet() -> void:
@@ -140,7 +140,7 @@ func v_wereld(f: int, u: float) -> Vector3:
 func _vingers() -> void:
 	if v_kant < 0: return
 	var h := 7 + v_kant * 3; hand_m.set_shader_parameter("hb", B[h])
-	var spi := Basis.from_scale(Vector3(-1, 1, 1)) if v_kant == 0 else Basis(); var kj: Vector3 = x_hand.get_meta("j") if x_hand.has_meta("j") else (load("res://assets/mens/kevin.res").get_meta("joints") as PackedVector3Array)[10]; x_hand.set_meta("j", kj)
+	var spi := Basis.from_scale(Vector3(-1, 1, 1)) if v_kant == 0 else Basis(); var kj: Vector3 = x_hand.get_meta("j") if x_hand.has_meta("j") else (load("res://assets/vingers.res").get_meta("joints") as PackedVector3Array)[10]; x_hand.set_meta("j", kj)
 	x_hand.transform = Transform3D(B[h] * spi, to_l(jp[h]) - B[h] * spi * kj)
 func arm_mid(k: int) -> Vector3: return (jp[6 + k * 3] + global_basis * B[6 + k * 3] * (J[7 + k * 3] - J[6 + k * 3]) * .5 * maat)
 func arm_knik(k: int, th: float) -> void:
