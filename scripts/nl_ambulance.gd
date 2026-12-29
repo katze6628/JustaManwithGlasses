@@ -33,7 +33,7 @@ func _dichtstbij(p: Vector2) -> Dictionary:
 					i += 2
 	return b
 func _roep(s) -> void:
-	if spel.schuld and Mens.IEDEREEN.filter(spel.schuld.leeft).size() < 3: return      # er is niemand meer om te komen
+	if spel.schuld and Mens.LOPERS.filter(spel.schuld.leeft).size() < 3: return      # er is niemand meer om te komen
 	var w = stuur_wagen(s.p, GEEL, 1.3); if w == null: return
 	licht(w, true); r = {"s": s, "w": w, "st": "rijdt", "t": 0.0, "T": 0.0, "h": [], "br": null, "k": 0.0, "van": [], "naar": []}
 func stuur_wagen(doel: Vector2, kleur: Color, factor: float):
@@ -120,7 +120,7 @@ func _stap_uit() -> void:
 	for i in 2:
 		var p: Vector2 = w.midden() + ri * (1.0 if i else -1.0) * (w.M.W + .42) - w.fwd * .9; var n: String = U._naam()
 		if n == "" or r.h.any(func(h): return h.mens.naam == n) or n == r.s.naam:      # niemand meer over in de buurt: dan iemand die nu niet te zien is
-			var l: Array = Mens.IEDEREEN.filter(func(x): return x != r.s.naam and (spel.schuld == null or spel.schuld.leeft(x)) and not r.h.any(func(h): return h.mens.naam == x)); var vrij: Array = l.filter(func(x): return not U.lopers.any(func(q): return q.mens.naam == x and q.af < 60.0) and (spel.schuld == null or spel.schuld.leeft(x))); n = (vrij if vrij.size() else l)[i % maxi(1, (vrij if vrij.size() else l).size())]
+			var l: Array = Mens.LOPERS.filter(func(x): return x != r.s.naam and (spel.schuld == null or spel.schuld.leeft(x)) and not r.h.any(func(h): return h.mens.naam == x)); var vrij: Array = l.filter(func(x): return not U.lopers.any(func(q): return q.mens.naam == x and q.af < 60.0) and (spel.schuld == null or spel.schuld.leeft(x))); n = (vrij if vrij.size() else l)[i % maxi(1, (vrij if vrij.size() else l).size())]
 		var L = U._maak_loper(n, w.id + i, ""); U._weg_kleding(L, JAS, 1.0, BROEK); L.p = U.stap(p, p); L.dir = (r.s.p - p).normalized(); L.vast = false; L.gang = "loop"; L.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); L.deel["nat_t"] = 1e9; L.deel["stuurt"] = _stuur; L.deel["ambu"] = i; L.deel["hsv"] = []; L.punten = PackedVector2Array([L.p, r.s.p]); L.i = 1
 		U.lopers.append(L); U._houding(L, .016); L.n.position = Vector3(L.p.x, L.h, L.p.y); r.h.append(L)
 	_naar("loop")
@@ -139,6 +139,12 @@ func _plek(i: int) -> Array:
 	return [m + dw * r.get("kant", 1.0) * (-zij) * .62, m]
 func loop(L, z: Vector2, kijkt: Vector2, top: float, dt: float, kn := 0.0) -> bool:
 	## een mens met een taak: loopt naar z, om alles heen, en kijkt daar naar kijkt. L.deel.am_er = hij is er
+	for a in U.stil_auto():      # staat er een auto op die plek, dan ernaast
+		var l: Vector2 = V._lokaal(a, z); var X: float = a.M.W + .26; var Z: float = a.M.L + .26
+		if absf(l.x) < X and absf(l.y) < Z:
+			if X - absf(l.x) < Z - absf(l.y): l.x = X * (1.0 if l.x >= 0 else -1.0)
+			else: l.y = Z * (1.0 if l.y >= 0 else -1.0)
+			z = a.midden() + Vector2(-a.fwd.y, a.fwd.x) * l.x - a.fwd * l.y
 	var d: Vector2 = z - L.p; var af: float = d.length()
 	var er: bool = af < .16 or L.deel.get("am_er", false) and af < .5
 	if not er and af > 3.0 and not L.deel.has("weg") and not L.deel.get("zoekt", false) and L.klok > L.deel.get("zk", 0.0): L.deel["zk"] = L.klok + 2.0; U.zoek.vraag(L, z)

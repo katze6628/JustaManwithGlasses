@@ -16,7 +16,7 @@ const Stem := preload("res://scripts/nl_stem.gd"); var praat_t := 3.0; const Sla
 var slacht: Array = []; var wrakken: Array = []; var sfx; var gevallen := Callable()
 var fietsers: Array = []; var lopers: Array = []; var wereld; var jebbe; var verkeer; var kijk: Camera3D; var r := RandomNumberGenerator.new(); var paden := {}; var teller := 0; var klok := 0.0; var nat := 0.0; var aantal_f := 8; var aantal_l := 8; var id := 0; var g_bel; var g_tik; var geraakt := Callable(); var dichtbij: Array = []; var volgorde: Array = []
 func start(w, j, c: Camera3D, vk) -> void:
-	zoek.start(self); wereld = w; jebbe = j; kijk = c; verkeer = vk; vk.buurt = self; w.buurt = self; r.randomize(); g_bel = load("res://assets/geluid/bel.res"); g_tik = load("res://assets/geluid/ratel.res"); volgorde = Mens.IEDEREEN.duplicate(); volgorde.shuffle(); vul()
+	zoek.start(self); wereld = w; jebbe = j; kijk = c; verkeer = vk; vk.buurt = self; w.buurt = self; r.randomize(); g_bel = load("res://assets/geluid/bel.res"); g_tik = load("res://assets/geluid/ratel.res"); volgorde = Mens.LOPERS.duplicate(); volgorde.shuffle(); vul()
 func vul() -> void:
 	for i in 500:
 		if fietsers.size() < aantal_f: _nieuwe_fietser(true)
@@ -603,6 +603,8 @@ func _houding(w: Loper, dt: float) -> void:
 				else: h = m.schouder(0) + Vector3(.13, -.36, -.22) * ma; pl = Vector3(-.8, -.8, .2); hb = Mens.handstand(0, Vector3(1, .05, -.15), Vector3(0, 0, 1))
 			"armen":      # armen over elkaar
 				var b2: Vector3 = m.loc[2] * ma; h = b2 + m.B[2] * (Vector3(.115, .055, -.225) if i == 0 else Vector3(-.105, .015, -.255)) * ma; pl = Vector3(s * 1.0, -.75, -.1); hb = Mens.handstand(i, Vector3(-s, .22, .12), Vector3(0, .0, 1))
+		if w.deel.get("arm_om") != null and i == (0 if (w.n.transform.affine_inverse() * (w.deel.arm_om as Vector3)).x < 0.0 else 1): h = w.n.transform.affine_inverse() * (w.deel.arm_om as Vector3); var sch: Vector3 = m.schouder(i); if h.distance_to(sch) > .52 * ma: h = sch + (h - sch).normalized() * .52 * ma      # hand om de arm van wie haar helpt
+		if w.deel.has("trekt"): h = w.n.transform.affine_inverse() * (w.deel.trekt as Vector3) + Vector3(s * .10, 0, 0); pl = Vector3(s, -.6, .3); hb = Mens.handstand(i, Vector3(-s * .4, .1, -1), Vector3(-s, 0, 0))      # houdt haar tas vast
 		if w.deel.has("draagt"):      # een doos voor de buik
 			h = Vector3(s * .175, 1.02 * ma, -.33 * ma); pl = Vector3(s, -.8, .3); hb = Mens.handstand(i, Vector3(-s * .35, .1, -1), Vector3(-s, .15, .1)); if i == 0: w.deel.draagt.position = Vector3(0, 1.04 * ma, -.40 * ma)
 		if w.deel.has("duwt"): h = Vector3(s * .25, 1.02 * ma, -.47 * ma); pl = Vector3(s, -.6, .4); hb = Mens.handstand(i, Vector3(0, -.2, -1), Vector3(0, -1, 0))      # handen aan de brancard
@@ -624,7 +626,7 @@ func _houding(w: Loper, dt: float) -> void:
 	if w.deel.has("schrik"): w.deel.schrik = maxf(0.0, w.deel.schrik - dt * .55)
 	m.greep(w.soort == "hond" or w.soort == "paraplu"); m.klaar()
 	if geb or w.deel.has("bezem"): Gebaar.na(w)
-	if w.soort == "tas": Gebaar.tas_mee(w)
+	if w.deel.has("tas"): Gebaar.tas_mee(w)
 	if hsl: leven.spel.herstel.plaats(w)
 	if w.hond: w.hond.volg(w, dt)
 	if w.soort == "rook" and w.deel.has("vuur"): w.deel.vuur.position = m.loc[10] * ma + m.B[10] * Vector3(.062, -.075, -.045) * ma; w.deel.vuur.get_child(0).emitting = w.af < 25

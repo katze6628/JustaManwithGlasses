@@ -3,7 +3,7 @@ extends Control
 ## ingedrukt blijft: loslaten is ophouden. Wie nog kan lopen, vlucht of vecht terug. 112 bellen kan altijd.
 const Vies := preload("res://scripts/nl_vies.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const Fighter := preload("res://scripts/fighter.gd"); const Mens := preload("res://scripts/nl_mens.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const O_ := preload("res://scripts/nl_menudelen.gd"); const Slacht := preload("res://scripts/nl_slachtoffer.gd")
 const BLOED := Color(.56, .022, .018); const PAD := "user://geweld.cfg"; const VINGER := ["wijsvinger", "middelvinger", "ringvinger", "pink"]
-const DUUR := {"arm": 2.6, "vingers": 5.2, "buik": 5.0, "hoofd": 6.5}      # seconden vasthouden
+const DUUR := {"ring": 6.5, "arm": 2.6, "vingers": 5.2, "buik": 5.0, "hoofd": 6.5}      # seconden vasthouden
 var g; var spel; var klok := 0.0; var mes_heb := false; var mes_uit := false; var mes: Node3D; var lem: StandardMaterial3D; var bebloed := 0.0; var slag = null; var combo := 0; var combo_t := 0.0; var werk = null; var vast := Callable(); var koppen: Array = []; var spuit: Array = []; var bang_t := 0.0; var strijd := 0.0; var doek = null; var kreet_t := 0.0; var doekje: MeshInstance3D; var hang: Node3D
 func start(m, s) -> void:
 	g = m; spel = s; mouse_filter = MOUSE_FILTER_IGNORE; var c := ConfigFile.new()
@@ -180,7 +180,7 @@ func begin(q, soort: String, k: int) -> void:
 func _punt(q, soort: String, k: int) -> Vector3:
 	match soort:
 		"arm": return q.mens.P[4 + k * 3].lerp(q.mens.P[5 + k * 3], .5)
-		"vingers": return q.mens.P[5 + k * 3]
+		"vingers", "ring": return q.mens.P[5 + k * 3]
 		"buik": return q.mens.P[0].lerp(q.mens.P[1], .22)
 	return q.mens.P[1].lerp(q.mens.P[2], .35)
 func stop() -> void:
@@ -208,6 +208,16 @@ func _werk_tik(dt: float) -> void:
 			if int(w.v * 4.0) > w.n:
 				q.breek_vinger(w.k, w.n); g.rijder.schud = .4; _gil(q, 2.0); g.rijder.zeg("De %s.%s" % [VINGER[w.n], ["", "", " Er zit een trouwring om.", ""][w.n]], 1.6); w.n += 1; w.t = .15 if w.n < 4 else w.t
 				if w.n >= 4: stop_na(); return
+		"ring":      # een ring die er zestig jaar om zit, gaat er niet zomaar af
+			var h: Vector3 = m.P[5]; q.trek = {5: Vector3(h.x, Wereld.hoogte(h) + .15 + .02 * sin(klok * 14.0) * float(aan), h.z)}; var hd: Vector3 = (h - m.P[4]).normalized(); j.hand_doel[0] = m.P[4].lerp(h, .7) + Vector3(0, .05, 0) - hv; j.hand_doel[1] = h + hd * (.10 + .05 * w.v) + Vector3(0, .05 + .01 * sin(klok * 16.0) * float(aan), 0) - hv
+			if aan and w.n == 0 and w.v > .22: w.n = 1; g.rijder.zeg("Hij zit vast. Haar knokkel is dikker geworden dan de ring.", 3.0)
+			if aan and w.n == 1 and w.v > .50: w.n = 2; g.sfx.speel("scheur", pt, 0, 1.4); g.sfx.speel("splat", pt, -8, 1.5); spel.overal.spat(pt, BLOED, 14, .7, .003); g.rijder.schud = .3; _gil(q, 5.0); g.rijder.zeg("De huid schuift mee. Als een handschoen die te krap is.", 3.5)
+			if aan and w.n == 2 and w.v > .80: w.n = 3; g.sfx.speel("knap1", pt, 4, 1.3); _gil(q, 5.0)
+			if w.v >= 1.0:
+				spel.overal.spat(pt, BLOED, 30, 1.2, .004); g.sfx.speel("splat", pt, 2, 1.2); q.plas_doel = maxf(q.plas_doel, .16); q.set_meta("ring", true); bebloed = maxf(bebloed, .7); g.rijder.schud = .5
+				if mes_uit: q.breek_vinger(0, 2); q._zet("vinger0", 3, "Hand links", "ringvinger afgesneden", "mes", 4.0); g.rijder.zeg("Je neemt de vinger mee. Dat scheelt tijd. Binnenin de ring staat: 'Voor altijd. Gerrit, 1964.'", 7.0)
+				else: q._zet("vinger0", 3, "Hand links", "huid van de ringvinger afgestroopt tot op de pees", "handen", 4.0); g.rijder.zeg("De ring komt los, met wat er omheen zat. Binnenin staat: 'Voor altijd. Gerrit, 1964.'", 7.0)
+				stop_na(); return
 		"buik":
 			j.hand_doel[0] = pt + zij * -.16 + Vector3(0, .12, 0) - hv; j.hand_doel[1] = pt + (m.P[12] - m.P[9]).normalized() * lerpf(-.12, .12, clampf(w.v * 1.6, 0, 1)) + voor * za * .5 + Vector3(0, .13, 0) - hv
 			if aan: q.snijd_buik(w.v); _snijgeluid(pt, dt, q)
@@ -314,7 +324,7 @@ func na(dt: float) -> void:
 func _draw() -> void:
 	if spel.film.bezig or g.menu.open_: return
 	var v := -1.0; var t := ""
-	if werk: v = werk.v; t = {"arm": "Arm breken", "vingers": "Vingers breken", "buik": "Buik opensnijden", "hoofd": "Hoofd eraf"}[werk.s]
+	if werk: v = werk.v; t = {"ring": "Ring afpakken", "arm": "Arm breken", "vingers": "Vingers breken", "buik": "Buik opensnijden", "hoofd": "Hoofd eraf"}[werk.s]
 	elif doek: v = doek.v; t = "Doek"
 	if v >= 0.0: _balk(Vector2(size.x * .5 - 130, size.y - 176), 260.0, v, Color(.70, .06, .05) if werk else Color(.78, .76, .66), t + "   (loslaten is ophouden)")
 	elif strijd > 0.0 and spel.ruzie.ik_hp < 99.0 and not spel.ruzie.bezig(): _balk(Vector2(size.x * .5 - 100, size.y - 150), 200.0, spel.ruzie.ik_hp / 100.0, Color(.55, .70, .25), spel.Kar.L[g.karakter].naam)

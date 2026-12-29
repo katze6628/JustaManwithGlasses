@@ -75,6 +75,7 @@ func toets(k: int) -> bool:
 		open(not groot); return true
 	if not groot: return false
 	if k == KEY_ESCAPE: open(false)
+	elif k >= KEY_1 and k < KEY_1 + PLEK.size() and g.spel.keuzes.size(): return false      # het cijfer is voor het gesprek
 	elif k >= KEY_1 and k < KEY_1 + PLEK.size():
 		var n := k - KEY_1
 		if g.spel.reis(PLEK[n][2]): open(false); g.rijder.zeg("De taxi zet je af bij: %s." % PLEK[n][0], 3.0)

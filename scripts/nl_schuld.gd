@@ -17,6 +17,9 @@ const WIE := {
 	"aisha": {"belt": "School", "man": false, "naast": "man", "model": "mehmet", "zin": "Haar kinderen staan op het schoolplein."},
 	"kees": {"belt": "Thuis", "man": true, "naast": "vrouw", "model": "truus", "zin": "Hij was op weg naar de fysiotherapeut."},
 	"winston": {"belt": "Lief", "man": true, "naast": "vrouw", "model": "naomi", "zin": "Hij had gezegd dat hij later zou zijn."},
+	"corrie": {"belt": "Dochter", "man": false, "naast": "vrouw", "model": "anja", "zin": "Het eten stond nog op."},
+	"nel": {"belt": "Peter", "man": false, "naast": "man", "model": "kees", "zin": "Ze noemde iedereen Peter."},
+	"dina": {"belt": "Kerk", "man": false, "naast": "vrouw", "model": "naomi", "zin": "Ze bad voor iedereen. Ook voor jou."},
 	"bram": {"belt": "Pa", "man": true, "naast": "man", "model": "henk", "zin": "Zijn vader had al gekookt."},
 }
 var g; var spel; var uur := 0.0; var dood := {}; var gewond := {}; var plekken := {}      # naam -> {t, p, opgebiecht}; naam -> tot wanneer; naam -> Node3D
