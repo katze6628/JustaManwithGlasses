@@ -24,9 +24,9 @@ const WIE := {
 	"bram": {"belt": "Pa", "man": true, "naast": "man", "model": "henk", "zin": "Zijn vader had al gekookt."},
 }
 var g; var spel; var uur := 0.0; var dood := {}; var gewond := {}; var plekken := {}      # naam -> {t, p, opgebiecht}; naam -> tot wanneer; naam -> Node3D
-var stil := 0.0; var grijs := 0.0; var last := 0.0; var doek_: ColorRect; var mat: ShaderMaterial; var bel = null; var gezegd := {}; var flits_t := 90.0; var straks: Array = []; var naast = null; var naast_n := ""; var praat := ""; var vuil := 0.0; var zwart := 0.0; var zwart_doel := 0.0; var tekst_l: Label; var klok := 0.0; var bloed_mouw := 0.0
+var stil := 0.0; var grijs := 0.0; var last := 0.0; var doek_: ColorRect; var mat: ShaderMaterial; var bel = null; var gezegd := {}; var flits_t := 90.0; var straks: Array = []; var naast = null; var naast_n := ""; var praat := ""; var vuil := 0.0; var zwart := 0.0; var zwart_doel := 0.0; var tekst_l: Label; var klok := 0.0; var bloed_mouw := 0.0; var warp := 0.0
 func start(m, s) -> void:
-	g = m; spel = s; mouse_filter = MOUSE_FILTER_IGNORE; doek_ = ColorRect.new(); doek_.mouse_filter = MOUSE_FILTER_IGNORE; mat = ShaderMaterial.new(); mat.shader = Shader.new(); mat.shader.code = "shader_type canvas_item; uniform sampler2D beeld : hint_screen_texture, filter_linear; uniform float grijs=0.; uniform float rand=0.; uniform float zwart=0.; void fragment(){ vec3 c=texture(beeld,SCREEN_UV).rgb; float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l)*vec3(.94,.97,1.),grijs*.92); vec2 q=UV-.5; c*=1.-rand*smoothstep(.12,.75,dot(q,q)*2.2); COLOR=vec4(c*(1.-zwart),1.); }"; doek_.material = mat; doek_.visible = false; add_child(doek_)
+	g = m; spel = s; mouse_filter = MOUSE_FILTER_IGNORE; doek_ = ColorRect.new(); doek_.mouse_filter = MOUSE_FILTER_IGNORE; mat = ShaderMaterial.new(); mat.shader = Shader.new(); mat.shader.code = "shader_type canvas_item; uniform sampler2D beeld : hint_screen_texture, filter_linear; uniform float grijs=0.; uniform float rand=0.; uniform float zwart=0.; uniform float warp=0.; uniform float tijd=0.; void fragment(){ vec2 sv=SCREEN_UV; vec2 md=sv-.5; if(warp>.002){ sv+=warp*.0075*vec2(sin(sv.y*8.+tijd*.55),cos(sv.x*6.5+tijd*.42))*(.35+1.6*dot(md,md)*2.); sv=.5+(sv-.5)*(1.-warp*.022*(1.+sin(tijd*.9))); } vec3 c=texture(beeld,sv).rgb; if(warp>.002){ vec2 o=vec2(.0065*sin(tijd*.31),.0025*cos(tijd*.27))*warp; vec3 c2=vec3(texture(beeld,sv+o*1.3).r,texture(beeld,sv+o).g,texture(beeld,sv+o*.6).b); c=mix(c,c2,.45*warp); } float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l)*vec3(.94,.97,1.),grijs*.92); vec2 q=UV-.5; c*=1.-rand*smoothstep(.12,.75,dot(q,q)*2.2); COLOR=vec4(c*(1.-zwart),1.); }"; doek_.material = mat; doek_.visible = false; add_child(doek_)
 	tekst_l = O_.tekst(self, "", 24, Color(.88, .88, .86)); tekst_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tekst_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; tekst_l.visible = false; tekst_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lees()
 var proef := false      # tijdens een test niets lezen of bewaren
@@ -47,6 +47,7 @@ func bewaar() -> void:
 func _exit_tree() -> void: if vuil > 0.0: bewaar()
 func opnieuw() -> void:
 	## alleen via het menu: een nieuwe buurt, alsof er niets gebeurd is
+	if spel.psyche: spel.psyche.opnieuw()
 	spel.praatjes.opnieuw(); spel.herstel.l = {}; dood = {}; gewond = {}; for n in plekken.keys(): plekken[n].queue_free()
 	plekken = {}; last = 0.0; grijs = 0.0; stil = 0.0; bewaar()
 # ------------------------------------------------------------------ wie is er nog
@@ -57,6 +58,7 @@ static func hij(n: String, h := "Hij", z := "Ze") -> String: return h if WIE[n].
 # ------------------------------------------------------------------ terwijl het gebeurt
 func zeg_echt(k: String, bij: Node3D, h := .5, vol := 2.0) -> float:
 	var s = Stem.st("echt_" + k); if s == null: return 0.0
+	if bij is Slacht: g.net.gil(bij, "echt_" + k, vol)
 	Stem.speel("echt_" + k, bij, h, vol, 1.0); return s.get_length()
 func smeek(q) -> void:
 	## hun gewone stem, elke zin een keer
@@ -77,7 +79,8 @@ func let_op(s) -> void:
 	## kijkt naar elk slachtoffer dat bij mij hoort en door mij is geraakt
 	if s.has_meta("naaste") and s.dood and not s.has_meta("geteld"):
 		s.set_meta("geteld", true); var n: String = s.get_meta("naaste"); if dood.has(n): dood[n]["naast_weg"] = INF
-		spel.praatjes.zag("dood", s.p, "naaste"); last += 1.0; stil = 10.0; grijs = 1.0; g.rijder.schok = 1.0; straks.append([5.5, _overgeven]); bewaar(); return
+		spel.praatjes.zag("dood", s.p, "naaste"); last += 1.0; if spel.psyche: spel.psyche.erbij("", 1.0)
+		stil = 10.0; grijs = 1.0; g.rijder.schok = 1.0; straks.append([5.5, _overgeven]); bewaar(); return
 	if s.has_meta("geteld") or s.has_meta("doek"): return
 	if not WIE.has(s.naam): return
 	var door_mij: bool = s.has_meta("straat") or s.has_meta("schuld") or s.steken > 0 or s.teller.size() > 0
@@ -91,9 +94,10 @@ func gebeurt(d: Dictionary, wie: int) -> void:
 		"dood":
 			if not WIE.has(n) or dood.has(n) or not d.get("p") is Vector2 or not (d.p as Vector2).is_finite(): return
 			dood[n] = {"t": uur, "p": d.p, "opgebiecht": false, "ik": wie == spel.ik()}; gewond.erase(n); bewaar(); _leegte(n)
+			if wie == spel.ik() and spel.psyche: spel.psyche.erbij(n, 1.0)
 			if wie == spel.ik(): _nasleep(n)
 			else: g.rijder.zeg("Verderop valt iets stil.", 4.0); grijs = maxf(grijs, .5)
-		"gewond": if WIE.has(n) and not dood.has(n): gewond[n] = uur + ZIEKENHUIS; bewaar()
+		"gewond": if WIE.has(n) and not dood.has(n): gewond[n] = uur + ZIEKENHUIS; bewaar(); if wie == spel.ik() and n != "vera" and spel.psyche: spel.psyche.erbij(n, .4)
 		"bloem": if dood.has(n): dood[n]["opgebiecht"] = bool(d.get("ja", false)); bewaar()
 func alles() -> Dictionary: return {"dood": dood, "gewond": gewond.keys()}
 func neem(d) -> void:
@@ -219,8 +223,8 @@ func na(dt: float) -> void:
 		if flits_t <= 0.0: flits_t = randf_range(150.0, 330.0) / (1.0 + last * .25); var l: Array = dood.keys().filter(func(n): return dood[n].ik); grijs = maxf(grijs, .8); g.rijder.schok = maxf(g.rijder.schok, .55); _hoor(l.pick_random())
 	if naast: naast.tik(dt, g.cam.global_position); if naast_n != "" and bij_naast() and praat == "vraag": var r: Vector3 = g.jebbe.position - naast.position; naast.rotation.y = lerp_angle(naast.rotation.y, atan2(-r.x, -r.z), 1 - exp(-dt * 3.0))
 	if zwart_doel > 0.0: g.jebbe.wil.move = Vector3.ZERO; g.jebbe.walk = Vector3.ZERO
-	var aan: bool = (grijs > .01 or zwart > 0.0) and not spel.film.bezig and not g.menu.open_; doek_.visible = aan
-	if aan: mat.set_shader_parameter("grijs", grijs); mat.set_shader_parameter("rand", clampf(grijs - .3, 0, 1) * .8); mat.set_shader_parameter("zwart", zwart)
+	var aan: bool = (grijs > .01 or zwart > 0.0 or warp > .002) and not spel.film.bezig and not g.menu.open_; doek_.visible = aan
+	if aan: mat.set_shader_parameter("warp", warp); mat.set_shader_parameter("tijd", fmod(klok, 3600.0)); mat.set_shader_parameter("grijs", grijs); mat.set_shader_parameter("rand", clampf(grijs - .3, 0, 1) * .8); mat.set_shader_parameter("zwart", zwart)
 	tekst_l.visible = zwart > .95; tekst_l.position = Vector2(size.x * .2, 0); tekst_l.size = Vector2(size.x * .6, size.y); queue_redraw()
 func _uitdunnen() -> void:
 	## dubbelgangers van wie dood is of in het ziekenhuis ligt, verdwijnen zodra niemand kijkt

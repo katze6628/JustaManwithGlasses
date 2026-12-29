@@ -22,7 +22,7 @@ func _meter() -> void:
 	if bakstand == 2: meter.draw_rect(Rect2(-14, 40, 8, 130), Color(0, 0, 0, .5)); meter.draw_rect(Rect2(-14, 40 + 130 * kopp, 8, 130 * (1 - kopp)), Color(.35, .65, .9))
 func _lus(n: String) -> AudioStreamPlayer: var p := AudioStreamPlayer.new(); p.stream = load("res://assets/geluid/%s.res" % n); p.volume_db = -70; p.bus = "Voertuigen"; add_child(p); p.play(); return p
 func _label(o: Node, m: int) -> Label: var l := Label.new(); l.add_theme_font_size_override("font_size", m); l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8)); o.add_child(l); return l
-func zeg(s: String, d := 5.0) -> void: midden.text = s; midden_t = d
+func zeg(s: String, d := 5.0) -> void: midden.text = g.spel.psyche.hoor(s) if g.spel and g.spel.psyche else s; midden_t = d
 # ------------------------------------------------------------------ toetsen
 func toets(k: int) -> bool:
 	if g.spel and g.spel.radio and g.spel.radio.toets(k): return true

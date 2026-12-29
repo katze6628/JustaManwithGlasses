@@ -2,13 +2,14 @@ extends Node
 ## De ambulance komt echt. Is er 112 gebeld, dan rijdt hij over de weg naar je toe, stappen er twee mensen uit, helpen ze wie er ligt en nemen die mee op de brancard.
 const Wereld := preload("res://scripts/nl_wereld.gd"); const Verkeer := preload("res://scripts/nl_verkeer.gd"); const Auto := preload("res://scripts/nl_auto.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const T := preload("res://scripts/nl_stemtekst.gd"); const Mens := preload("res://scripts/nl_mens.gd")
 const GEEL := Color(.72, .55, .015); const JAS := Color(.46, .60, .03); const BROEK := Color(.02, .035, .08)
-var g; var spel; var V; var U; var r = null; var wacht := 0.0; var net_t := 0.0
+var g; var spel; var V; var U; var r = null; var wacht := 0.0; var net_t := 0.0; const PLEKKEN := 5; const BIJ := 45.0; var laatst := INF      # een ambulance neemt er vijf mee, van wie er in de buurt ligt
 func start(m, s) -> void: g = m; spel = s; V = g.verkeer; U = g.buurt
 func _jp() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
 static func is_ambu(t: int, k: Color) -> bool: return t == 2 and absf(k.r - GEEL.r) + absf(k.g - GEEL.g) + absf(k.b - GEEL.b) < .02
-func bezig_met(s) -> bool: return r != null and r.s == s
+func bezig_met(s) -> bool: return r != null and (r.s == s or r.get("n", 0) < PLEKKEN and r.st not in ["weg"] and _telt(s) and r.w.midden().distance_to(s.p) < BIJ)
 func stand_van(s) -> String:
-	if not bezig_met(s): return ""
+	if r == null or not bezig_met(s): return ""
+	if r.s != s: return "De ambulance is er al. Ze komen zo ook hier."
 	return "De ambulance is onderweg. Je kunt blijven, of doorlopen." if r.st == "rijdt" else "Ze zijn ermee bezig."
 func na(dt: float) -> void:
 	wacht -= dt
@@ -16,9 +17,31 @@ func na(dt: float) -> void:
 		if wacht > 0.0: return
 		wacht = .5
 		for s in U.slacht:
-			if s.baas == 0 and s.gebeld > 7.0 and (s.rest > 1.0 or s.t > 8.0) and s.af < 90.0 and not s.has_meta("ambu") and not s.op_afstand: s.set_meta("ambu", true); _roep(s); break
+			if not _telt(s) or s.gebeld <= (7.0 if s.baas == 0 else 11.0) or s.af > 90.0: continue
+			if _andere(s.p): wacht = 3.0; break      # de ambulance van je medespeler is er al
+			if s.baas != 0 and not g.net.is_host(): continue
+			g.net.mensen.neem(s); s.set_meta("ambu", true); _roep(s); break
 		return
 	_tik(dt)
+func _telt(s) -> bool: return is_instance_valid(s) and s in U.slacht and not s.meegenomen and s.gebeld > 0.0 and (s.rest > 1.0 or s.t > 8.0) and not s.has_meta("ambu")
+func _andere(p: Vector2) -> bool:
+	## rijdt of staat er al een ambulance met zwaailicht die niet van mij is?
+	if not g.net.aan(): return false
+	for w in V.wagens: if (r == null or w != r.w) and w.net_id != 0 and not w.eigen and not w.speler: var z = w.lijf.get_node_or_null("zwaai"); if z and z.aan and w.midden().distance_to(p) < 160.0: return true
+	return false
+func _volgende() -> bool:
+	## ligt er nog iemand in de buurt en is er nog plek, dan pakken ze die ook mee. Wie leeft en er het slechtst aan toe is eerst
+	if r.get("n", 0) >= PLEKKEN or r.h.size() < 2 or r.h.any(func(h): return not h in U.lopers): return false
+	var best = null; var bk := -INF
+	for s in U.slacht:
+		if not _telt(s) or s.gebeld < 1.0: continue
+		var af: float = r.w.midden().distance_to(s.p); if af > BIJ: continue
+		var k: float = (-100.0 if s.dood else 0.0) + s.iss * .6 - af; if k > bk: bk = k; best = s
+	if best == null: return false
+	g.net.mensen.neem(best); best.set_meta("ambu", true); r.s = best
+	for k in ["z0", "z1", "gil", "dank", "kant", "om", "b0", "bri", "laatste", "klem_t", "om_k"]: r.erase(k)
+	r["ver"] = r.w.midden().distance_to(best.p); _naar("loop"); g.rijder.zeg("Ze lopen door naar de volgende.", 3.0) if best.af < 25.0 else null; return true
+func _tijd(a: float) -> float: return a + maxf(0.0, r.get("ver", 0.0) - 8.0) * .9
 # ------------------------------------------------------------------ de weg erheen
 func _dichtstbij(p: Vector2) -> Dictionary:
 	## de rijstrook waar hij kan stoppen, vlak voor het slachtoffer
@@ -65,7 +88,10 @@ static func licht(w, aan: bool) -> void: var z = w.lijf.get_node_or_null("zwaai"
 func _tik(dt: float) -> void:
 	var w = r.w; var s = r.s; r.t += dt; r["T"] += dt
 	if not w in V.wagens or w.speler or w.los and (r.st in ["rijdt", "weg"] or w.pos.distance_to(r.sta) > 1.0): _klaar_ermee(true); return      # hij is geramd of gestolen
-	if (not is_instance_valid(s) or not s in U.slacht) and not r.st in ["instap", "weg"]: s = null; r.s = null; _naar("instap")
+	if (not is_instance_valid(s) or not s in U.slacht) and not r.st in ["instap", "weg"]:
+		s = null; r.s = null; if r.br and is_instance_valid(r.br): r.br.queue_free(); r.br = null
+		if r.st == "rijdt" or not _volgende(): _naar("instap")
+		s = r.s
 	if g.net.aan():
 		net_t -= dt
 		if net_t <= 0.0 and (w.v > .02 or r.br != null or net_t < -1.0): net_t = .066; g.net.ambu(w, r.br)
@@ -74,32 +100,34 @@ func _tik(dt: float) -> void:
 			var af_: float = w.f.distance_to(s.p)
 			if w.v < .1 and V.tot_halt(w) < 1.6 or w.stil > 4.0 and af_ < 32.0 or w.stil > 9.0 and af_ < 75.0:      # staat er iets in de weg, dan gaan ze te voet verder
 				licht(w, false); _stap_uit(); return
-			if r.t > 75.0: r = null; w.spoed = false; w.halt = {}      # komt er niet door: dan maar zoals vroeger
+			if r.t > 75.0: wacht = 40.0; r = null; w.spoed = false; w.halt = {}      # komt er niet door: dan maar zoals vroeger
 		"loop":
 			var er := 0
 			for i in 2: if r.h[i].deel.get("am_er", false): er += 1
-			if er == 2 or r.t > 14.0: _naar("help"); _zeg(1, "am_ruimte") if U.lopers.any(func(q): return q.deel.get("kijkt") == s) and randf() < .7 else null
+			if er == 2 or r.t > _tijd(14.0): _naar("help"); _zeg(1, "am_ruimte") if U.lopers.any(func(q): return q.deel.get("kijkt") == s) and randf() < .7 else null
 		"help":
 			if r.t > 2.2 and not r.has("z0"): r["z0"] = true; _zeg(0, "am_hoi" if not s.dood else "am_stil")
 			if r.t > 6.8 and not r.has("z1"): r["z1"] = true; _zeg(1, "am_dood" if s.dood else ("am_bot" if s.bot.size() or s.mens.breuk[0] != Vector3.ZERO or s.mens.breuk[1] != Vector3.ZERO else ("am_bloed" if s.iss >= 9 else "am_licht")))
 			if r.has("z1") and r.t > 8.5 and s.bot.size() and s.bewust > .5 and not s.dood and not r.has("gil"): r["gil"] = true; g.sfx.speel("gil%d" % (randi() % 2), s.mens.P[2], -2, s.stem)
-			if r.t > 13.5: _naar("haal")
+			if r.t > (13.5 if r.get("n", 0) == 0 else 8.5): _naar("haal")
 			elif r.t > 11.0 and not r.has("dank") and _jp().distance_to(s.p) < 6.0 and s.hulp: r["dank"] = true; _zeg(0, "am_dank")
 		"haal":      # de een haalt de brancard
-			if r.h[0].deel.get("am_er", false) or r.t > 12.0:
+			if r.h[0].deel.get("am_er", false) or r.t > _tijd(12.0):
 				if r.br == null: _brancard(); _deuren(w, true); r.t = 0.0; r.h[0].deel["am_er"] = true
 				elif r.t > .8: _naar("tot")
 		"tot":
-			if r.h[0].deel.get("am_er", false) or r.t > 14.0: _naar("til"); _zeg(1, "am_til"); s.gedragen = true; s.rest = .5; r.van = s.mens.P.duplicate()
+			if r.h[0].deel.get("am_er", false) or r.t > _tijd(14.0): _naar("til"); _zeg(1, "am_til"); s.gedragen = true; s.rest = .5; r.van = s.mens.P.duplicate()
 		"til":
 			var u: float = smoothstep(1.9, 3.1, r.t); _draag(s, u)
 			if r.t > 3.3: _naar("terug")
 		"terug":
 			_draag(s, 1.0)
-			if r.h[0].deel.get("am_er", false) and r.has("om") or r.t > 22.0: _naar("in"); r["b0"] = r.br.global_transform
+			if r.h[0].deel.get("am_er", false) and r.has("om") or r.t > _tijd(22.0): _naar("in"); r["b0"] = r.br.global_transform
 		"in":
 			var u2: float = smoothstep(.6, 2.1, r.t); var ach := Vector3(-w.fwd.x, 0, -w.fwd.y); var goed := Transform3D(Basis(Vector3.UP, atan2(-w.fwd.x, -w.fwd.y)), Vector3(w.midden().x, r.b0.origin.y, w.midden().y) + ach * (w.M.L + 1.33)); var t0: Transform3D = (r.b0 as Transform3D).interpolate_with(goed, smoothstep(0.0, .6, r.t)); t0.origin += -ach * 2.35 * u2 + Vector3(0, .12 * smoothstep(0.0, .4, u2), 0); r.br.global_transform = t0; _draag(s, 1.0)
-			if r.t > 2.3: s.meegenomen = true; r.br.queue_free(); r.br = null; r.s = null; _deuren(w, false); _naar("instap"); g.sfx.speel("deur", Vector3(w.r.x, 1, w.r.y), 1, .8)
+			if r.t > 2.3:
+				s.meegenomen = true; r.br.queue_free(); r.br = null; r.s = null; r["n"] = r.get("n", 0) + 1; _deuren(w, false); g.sfx.speel("deur", Vector3(w.r.x, 1, w.r.y), 1, .8)
+				if not _volgende(): _naar("instap")
 		"instap":
 			if r.h.is_empty() or r.h.all(func(h): return h.deel.get("am_er", false)) or r.t > 12.0:
 				if w.pos.distance_to(r.sta) > .35 or absf(w.fwd.angle_to(r.sta_f)) > .06: _klaar_ermee(); return      # van zijn plek geduwd: de wagen blijft hier
@@ -107,7 +135,7 @@ func _tik(dt: float) -> void:
 				r.h = []; g.sfx.speel("deur", Vector3(w.f.x, 1, w.f.y), 0); _naar("weg"); w.los = false; w.bestuurd = true; w.v = 0.0; w.a = 0.0; w.gas = 0.0; w.hand = false; w.chauf_weg = false; w.halt = {}; w.stil = 0.0; licht(w, true)
 		"weg":
 			if r.t > 6.0: w.spoed = w.af < 60.0
-			if w.af > 150.0 or r.t > 45.0: w.spoed = false; g.net.ambu_weg(w) if g.net.aan() else null; r = null
+			if w.af > 150.0 or r.t > 45.0: w.spoed = false; g.net.ambu_weg(w) if g.net.aan() else null; wacht = 6.0 if r.get("n", 0) >= PLEKKEN else 60.0; r = null      # daarna is het even stil
 	if r and r.st not in ["rijdt", "weg", "instap"]:
 		for h in r.h: if not h in U.lopers or h.deel.get("stuurt") != Callable(self, "_stuur"): _aangevallen(h); return
 func _naar(st: String) -> void:
@@ -218,7 +246,7 @@ func _aangevallen(h) -> void:
 	r.w.halt = {}; r.w.spoed = false; if r.br: r.br.queue_free()
 	if g.net.aan() and r.w in V.wagens: g.net.ambu(r.w)
 	if h.deel.has("gw") or h not in U.lopers: spel.praatjes.zag("slaan", h.p, h.mens.naam)
-	r = null
+	r = null; wacht = 120.0
 func _klaar_ermee(weg_ := false) -> void:
 	r.w.halt = {}; r.w.spoed = false
 	if weg_ and r.w.speler and r.h.size(): _zeg(0, "am_af"); spel.praatjes.zag("auto", r.w.pos, r.h[0].mens.naam)
@@ -226,7 +254,7 @@ func _klaar_ermee(weg_ := false) -> void:
 	if g.net.aan() and r.w in V.wagens: g.net.ambu(r.w)
 	var s = r.s; if s and is_instance_valid(s): s.gedragen = false; s.ontdooi()
 	for h in r.h: if h in U.lopers and h.deel.get("stuurt") == Callable(self, "_stuur"): h.deel.erase("kniel"); h.deel.erase("duwt"); h.deel.erase("stuurt"); spel.leven.bijkomen(h)
-	r = null
+	r = null; wacht = 60.0
 # ------------------------------------------------------------------ brancard en lichaam
 static var _st: ArrayMesh
 func _brancard() -> void:

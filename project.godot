@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="De Man met de Bril"
 config/description="Een absurde Nederlandse open-worldgame waarin normale dagen niet bestaan."
-config/version="0.21.0"
+config/version="0.22.0"
 config/staat="pre-alpha"
 config/bouw="29-12-2026 23:50"
 run/main_scene="res://scenes/start.tscn"

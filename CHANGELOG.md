@@ -1,5 +1,18 @@
 # Wat is er nieuw
 
+## 0.22.0-pre-alpha
+**In je hoofd**
+- Maak je te veel slachtoffers, dan word je psychotisch. Je hoort gefluister, je verstaat dingen die niemand zegt en er staan mensen die er niet meer kunnen zijn. Kijk je weg, dan staan ze dichterbij
+- Je houdt zelf de besturing. Met G kun je hulp zoeken. Wacht je te lang, dan belt iemand anders
+
+**Samen spelen**
+- Je ziet precies wat de ander doet: slaan, trappen, snijden, vingers breken, knielen, vallen
+- Je ziet het mes in zijn hand, en of er bloed aan zit. Je hoort en ziet ook wat het aanricht
+
+**Ambulance**
+- Eén ambulance helpt tot vijf slachtoffers die bij elkaar liggen, de ergste eerst. Daarna is het even stil
+- Er rijdt er nooit meer dan één tegelijk, ook niet als je samen speelt
+
 ## 0.21.0-pre-alpha
 **Apsurt**
 - Het stadje heeft een naam: Apsurt, ver in Noord-Friesland. Op de hoofdweg staan plaatsnaamborden

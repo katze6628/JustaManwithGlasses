@@ -29,7 +29,9 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		p.stream = st[n]; p.volume_db = -80; p.bus = groep(n); add_child(p); lus[n] = p
 		if not n in ["piep", "sirene"]: p.play()
+var door := Callable()      # samen spelen: wat ik doe, hoort de ander ook
 func speel(n: String, waar: Vector3, vol := 0.0, toon := 1.0) -> void:
+	if door.is_valid(): door.call(n, waar, vol, toon)
 	var p := pool[i]; i = (i + 1) % pool.size()
 	p.bus = groep(n); p.stream = st[n]; p.global_position = waar; p.volume_db = vol
 	p.pitch_scale = toon * randf_range(.93, 1.07); p.play()

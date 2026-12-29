@@ -237,11 +237,11 @@ func _werk_tik(dt: float) -> void:
 		if w.sm <= 0.0: w.sm = 3.6; spel.schuld.smeek(q)
 	if aan and w.v > .35: spel.schuld.telefoon(q)
 func stop_na() -> void: werk.v = 1.0; stop()
-func _gil(q, vol: float) -> void: if q.bewust > .5: Stem.speel("roep_" + q.get_meta("stem", q.naam), q, .5, vol, randf_range(.95, 1.12))
+func _gil(q, vol: float) -> void: if q.bewust > .5: g.net.gil(q, "roep_" + q.get_meta("stem", q.naam), vol); Stem.speel("roep_" + q.get_meta("stem", q.naam), q, .5, vol, randf_range(.95, 1.12))
 func _snijgeluid(p: Vector3, dt: float, q) -> void:
 	bebloed = 1.0
 	if int(klok * 3.2) != int((klok - dt) * 3.2): g.sfx.speel("snij%d" % (randi() % 2), p, -3, randf_range(.75, .95)); spel.overal.spat(p + Vector3(0, .05, 0), BLOED, 9, .9, .004); if randf() < .4: q.plas_doel = maxf(q.plas_doel, .2)
-func _straal(q, duur: float) -> void: spuit.append({"q": q, "t": 0.0, "d": duur, "n": spel.overal.buisstraal(BLOED, BLOED, .0035, .85, .3, .25, 30.0, .10)})
+func _straal(q, duur: float) -> void: g.net.straal(q, duur); spuit.append({"q": q, "t": 0.0, "d": duur, "n": spel.overal.buisstraal(BLOED, BLOED, .0035, .85, .3, .25, 30.0, .10)})
 func _spuiten(dt: float) -> void:
 	## slagaderlijk bloed: met stoten, steeds zwakker
 	for s in spuit.duplicate():

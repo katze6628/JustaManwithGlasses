@@ -91,7 +91,6 @@ const HOE := {
 	"kees": "Mijn rug. Maar verder alles. Nou ja, ook mijn knie.",
 	"winston": "Rustig. Ik ben de enige in deze straat die rustig is, geloof ik.",
 	"bram": "Best. Ik ben net gestopt met hardlopen. Halverwege.",
-	"vera": "Ik drink niet meer. Vandaag nog niet.",
 	"corrie": "Ach jongen. Alles doet het nog. Alleen niet tegelijk.",
 	"nel": "Slecht. Maar ik heb erger gehad. In vierenveertig.",
 	"dina": "Ik ben wakker geworden. Op mijn leeftijd is dat al een feest.",
@@ -235,4 +234,18 @@ const VERA := {
 	"dank": "Zet jij mijn scooter even op slot? Anders steelt iemand hem nog.",
 	"bel": "Zeg maar dat het haast heeft. En dat ik niet gedronken heb.",
 	"zing": "Uit de weg! Ik kan dit met mijn ogen dicht!",
+}
+const FLUISTER := {
+	"0": "Ze weten het.",
+	"1": "Iedereen heeft het gezien.",
+	"2": "Er staat iemand achter je.",
+	"3": "Waarom deed je dat?",
+	"4": "Hoor je ons nog?",
+	"5": "Wij liggen daar nog steeds.",
+	"6": "Kijk dan. Kijk dan naar ons.",
+	"7": "Jouw naam staat op de lijst.",
+	"8": "Ze praten over jou.",
+	"9": "Hij doet alsof hij normaal loopt.",
+	"10": "Het zit in de radio.",
+	"11": "Niemand gelooft jou.",
 }

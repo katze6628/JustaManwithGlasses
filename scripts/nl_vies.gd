@@ -67,7 +67,9 @@ static func groei(n: MeshInstance3D, d: float, mx: float) -> void: var s := minf
 static func _op(id: int) -> void: 
 	var n := instance_from_id(id) as Node
 	if n: n.queue_free()
+var door := Callable()
 func spat(p: Vector3, k: Color, n := 40, kracht := 2.5, dik := .008) -> void:
+	if door.is_valid(): door.call(p, k, n, kracht, dik)
 	var d := bron(k, dik, n, 180.0); d.one_shot = true; d.explosiveness = 1.0; d.lifetime = .9; var m: ParticleProcessMaterial = d.process_material; m.direction = Vector3.UP; m.initial_velocity_min = .4; m.initial_velocity_max = kracht; d.position = to_local(p); d.emitting = true; get_tree().create_timer(2.0).timeout.connect(_op.bind(d.get_instance_id()))
 static var _vt: ImageTexture
 static func veer() -> ImageTexture:

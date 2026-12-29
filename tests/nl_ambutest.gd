@@ -7,6 +7,7 @@ func eis(ok: bool, wat: String) -> void:
 	else: fout += 1; print("FOUT  ", wat)
 func _initialize() -> void: seed(int(OS.get_environment("ZAAD")) if OS.has_environment("ZAAD") else 4); g = load("res://scenes/open_wereld.tscn").instantiate(); root.add_child(g)
 func begin() -> void:
+	g.spel.ambu.wacht = 0.0
 	var p: Vector2 = PL[plek]; for q in g.buurt.lopers.duplicate(): if q.p.distance_to(p) < 6.0: g.buurt._weg(q)
 	g.jebbe.plaats(Vector3(p.x + 1.8, 0, p.y + 2.0), 0); g.vorig_p = Vector3.INF; g.wereld.tik(g.jebbe.position, true)
 	var L = g.buurt._maak_loper("henk", 5, ""); L.p = p; L.h = g.Wereld.hoogte(Vector3(p.x, 0, p.y)); L.n.position = Vector3(p.x, L.h, p.y); g.buurt.lopers.append(L); g.buurt._houding(L, .016); s = g.buurt.omver(L, null, Vector3(1.0, .5, .3)); t = 0.0; st = ""; tijd = {}; vp = {}; sprong = 0; w = null; einde = 0.0
