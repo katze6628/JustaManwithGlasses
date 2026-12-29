@@ -252,6 +252,9 @@ func _greep(w, dt: float) -> void:
 	var sj := Vector2(sin(w.klok * 4.3), cos(w.klok * 3.7)) * fel * dt * .55; var np: Vector3 = g.wereld.duw_stil(Vector3(w.p.x + sj.x, 0, w.p.y + sj.y), .3); w.p = Vector2(np.x, np.z); w.h = Wereld.hoogte(np); g.buurt._houding(w, dt); w.n.position = Vector3(w.p.x, w.h - .28 * smoothstep(.75, 1.0, v), w.p.y); w.n.rotation = Vector3(0, atan2(-w.dir.x, -w.dir.y), 0)
 	# de speler staat er strak achter en beweegt mee
 	var j = g.jebbe; var a: Vector2 = w.p - w.dir * .34; j.position.x = a.x; j.position.z = a.y; g.vorig_p = j.position; j.yaw = atan2(-w.dir.x, -w.dir.y); j.rotation.y = j.yaw
+	j.walk = Vector3.ZERO; j.vel = Vector3.ZERO
+	for i in 2:      # voeten schuifelen mee, met kleine pasjes
+		var vt: Vector3 = j.to_w(Vector3(-.17 if i == 0 else .19, 0, -.08 if i == 0 else .20)); vt.y = absf(sin(w.klok * 9.0 + i * PI * .5)) * .03 * fel; j.foot[i] = j.foot[i].lerp(vt, 1 - exp(-dt * 14.0)); j.foot_t[i] = 1.0; j.foot_a[i] = j.foot[i]; j.foot_yaw[i] = j.yaw; j.foot_ya[i] = j.yaw
 	var ma: float = w.mens.maat; var mond: Vector3 = w.n.global_transform * ((w.mens.loc[4] + w.mens.B[4] * Vector3(0, .055, -.115)) * ma); var hv := Vector3(0, g.houder.position.y, 0); j.hand_doel[1] = mond + w.n.global_basis * Vector3(.02, 0, -.045) - hv; j.hand_doel[0] = w.n.global_transform * (w.mens.loc[2] * ma + Vector3(-.06, .02, -.20)) - hv; j.hand_w = move_toward(j.hand_w, 1.0, dt * 6.0)
 	doekje.visible = true; doekje.global_position = mond; doekje.global_basis = w.n.global_basis * Basis(Vector3.RIGHT, .1)
 func _doek_tik(dt: float) -> void:

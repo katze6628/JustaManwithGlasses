@@ -146,6 +146,16 @@ Geeft Cor op, dan bepaal jij of het klaar is.
 
 ![Ruzie met Cor](docs/parkeerruzie.jpg)
 
+### 🔪 Als het misgaat
+
+Je kunt voorbijgangers slaan, en sommigen slaan terug. In de keuken van De Uitbuiter ligt een koksmes. Wat je daarmee doet is grof, bloederig en helemaal jouw keuze: zwaar letsel gebeurt alleen zolang je de knop ingedrukt houdt. Loslaten is ophouden, en 112 bellen kan altijd.
+
+### 🚲 Fietsen en sloten
+
+Trap iemand van zijn fiets, of zeg dat hij moet afstappen, en rijd er zelf op weg. In de polder liggen sloten. Daar rijd je vroeg of laat in.
+
+![Juan op een fiets die niet van hem is](docs/fiets.jpg)
+
 ### 💨 Scheten en plassen
 
 Met `X` laat je een scheet. Hoe langer je perst, hoe verder de buurt vlucht. Wie er te dichtbij staat, gaat over zijn nek. In de auto zitten jullie allebei in de walm. En ja, je kunt te lang persen.
@@ -198,8 +208,9 @@ Samen spelen uitproberen op één computer: `./samen_test.sh`, of op Windows `Sa
 | `1` `2` `3` | kiezen in een menu, of een opdracht van Jebbe doen of weigeren |
 | `X` | scheet. Tikken is een kleintje, inhouden is persen. Te lang persen is een risico |
 | `P` | plassen, ingedrukt houden en mikken met de muis |
+| `K` | mes pakken of opbergen, als je er een hebt |
 | `M` | kaart en taxi |
-| muisknoppen | slaan en trappen, ruit inslaan, winkelwagen wegduwen, kliko of kabouter gooien (links), opzij duiken (rechts) |
+| muisknoppen | slaan, steken en trappen, ruit inslaan, winkelwagen wegduwen, kliko of kabouter gooien (links), opzij duiken (rechts) |
 | `T` / `R` | middag, schemer, avond / motregen |
 | `F2` | samen spelen |
 | `Esc` | menu met karakter, beeld, geluid en besturing |

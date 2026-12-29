@@ -37,7 +37,9 @@ Wie met je meespeelt, kan je IP-adres zien. Deel de code dus alleen met iemand d
 
 Wel: elkaar zien lopen en rijden, deuken en losse onderdelen, auto's die van hun plek zijn, dagdeel en regen (de host regelt die), bij elkaar in de auto stappen, de dienst in De Uitbuiter, de missies en de scenes.
 
-Nog niet: rijdend verkeer, fietsers, buurtbewoners en slachtoffers. Die ziet ieder voor zich.
+Ook wel: voorbijgangers, fietsers en slachtoffers. Iedereen hoort bij een van jullie, en wie iets met hem doet, neemt hem over.
+
+Nog niet: rijdend verkeer. Die auto's ziet ieder voor zich.
 
 ## Voor later: meer spelers
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Beelden van vechten, mes, zwaar letsel, de doek en de gestolen fiets. VAN = eerste beeld.
-var g; var c: Camera3D; var f := 0; var i := int(OS.get_environment("VAN")); var tot_ := int(OS.get_environment("TOT")) if OS.has_environment("TOT") else 8; var t := 0.0; var begonnen := false; var w; var s; var in_ := false; var snap := -1.0; var st := Vector2(0.25, 1)
+var g; var c: Camera3D; var f := 0; var i := int(OS.get_environment("VAN")); var tot_ := int(OS.get_environment("TOT")) if OS.has_environment("TOT") else 8; var t := 0.0; var begonnen := false; var w; var s; var in_ := false; var snap := -1.0; var st := Vector2(0, 1)
 func _vast() -> bool: return in_
 func _st() -> Vector2: return st
 func _initialize() -> void: seed(5); g = load("res://" + (OS.get_environment("SCENE") if OS.get_environment("SCENE") != "" else "scenes/open_wereld.tscn")).instantiate(); root.add_child(g)
@@ -18,7 +18,9 @@ func doe(q, soort: String, k: int, v: float) -> void: g.jebbe.plaats(Vector3(q.p
 func _process(d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1; var S = g.spel; var W = S.geweld; g.tekst.visible = false; g.tekst.text = ""; S.kaart.visible = false
-	if f == 3: g.verkeer.aantal = 0; g.buurt.aantal_f = 0; g.buurt.aantal_l = 0; W.vast = _vast; S.fiets.stuur = _st; W.mes_heb = true; g.nat = 0.0; g._licht(1.0); g.kies_karakter("juan"); c = Camera3D.new(); c.fov = 48; root.add_child(c); RenderingServer.render_loop_enabled = false
+	if f == 3:
+		for q in g.verkeer.wagens.duplicate(): g.verkeer._weg(q)
+		g.verkeer.aantal = 0; g.buurt.aantal_f = 0; g.buurt.aantal_l = 0; W.vast = _vast; S.fiets.stuur = _st; W.mes_heb = true; g.nat = 0.0; g._licht(1.0); g.kies_karakter("juan"); c = Camera3D.new(); c.fov = 48; root.add_child(c); RenderingServer.render_loop_enabled = false
 	if f < 6: return false
 	t += d; W.bang_t = 9.0; g.nat = 0.0
 	if snap >= 0.0:
@@ -57,8 +59,9 @@ func _process(d: float) -> bool:
 			if t > 1.6: var p: Vector3 = w.n.position; var v := Vector3(w.dir.x, 0, w.dir.y); kijk(p + v * 1.9 + v.cross(Vector3.UP) * 1.0 + Vector3(0, 1.6, 0), p + Vector3(0, 1.3, 0)); klaar = true
 		9:      # fiets
 			if not begonnen:
-				begonnen = true; in_ = false; W._doek_weg(); leeg(); g.jebbe.plaats(Vector3(0, 0, 30), 0); g.vorig_p = Vector3.INF; var x = load("res://scripts/nl_fiets.gd").new(); g.buurt.add_child(x); x.maak("daan", 7); var kr = g.buurt.Slacht.Wrak.new(); g.buurt.add_child(kr); var m = x.mens; x.remove_child(m); m.queue_free(); x.mens = null; x.get_parent().remove_child(x); kr.add_child(x); kr.maak(x, Transform3D(Basis(), Vector3(0, 0, 30)), Vector3.ZERO, g.verkeer, g.sfx); S.fiets.opstappen(kr)
-			if t > 2.6: var p: Vector3 = jp; var v: Vector3 = Vector3(S.fiets.rit.f.x, 0, S.fiets.rit.f.y); kijk(p + v * 1.6 + v.cross(Vector3.UP) * 2.0 + Vector3(0, 1.3, 0), p + v * .3 + Vector3(0, .95, 0)); klaar = true
+				begonnen = true; in_ = false; W._doek_weg(); leeg(); for q in g.verkeer.wagens.duplicate(): g.verkeer._weg(q)
+				g.jebbe.plaats(Vector3(1.0, 0, 34), 0); g.vorig_p = Vector3.INF; var x = load("res://scripts/nl_fiets.gd").new(); g.buurt.add_child(x); x.maak("daan", 7); var kr = g.buurt.Slacht.Wrak.new(); g.buurt.add_child(kr); var m = x.mens; x.remove_child(m); m.queue_free(); x.mens = null; x.get_parent().remove_child(x); kr.add_child(x); kr.maak(x, Transform3D(Basis(), Vector3(1.0, 0, 34)), Vector3.ZERO, g.verkeer, g.sfx); S.fiets.opstappen(kr)
+			if t > 2.6: var p: Vector3 = jp; var v: Vector3 = Vector3(S.fiets.rit.f.x, 0, S.fiets.rit.f.y); kijk(p + v * 2.4 - v.cross(Vector3.UP) * 1.5 + Vector3(0, 1.4, 0), p + v * .3 + Vector3(0, .95, 0)); klaar = true
 	if t > 25.0: print("GEEN beeld ", i); i += 1; t = 0.0; begonnen = false
 	if klaar: snap = 0.0; RenderingServer.render_loop_enabled = true
 	return i > tot_

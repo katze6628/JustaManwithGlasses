@@ -48,7 +48,7 @@ func _plas_en_bot(dt: float) -> void:
 	if plas_doel > 0 and rest > .2:
 		plas_r = move_toward(plas_r, plas_doel, dt * .012)
 		if not plas: _maak_plas()
-		plas.position = Vector3(mens.P[2].x, _grond(mens.P[2]) + .008, mens.P[2].z) - position; (plas.material_override as ShaderMaterial).set_shader_parameter("R", plas_r)
+		var bron: Vector3 = mens.P[1] if kop_af else (mens.P[0].lerp(mens.P[1], .2) if letsel.has("buik") else mens.P[2]); plas_p = bron if plas_p == Vector3.INF else plas_p.lerp(bron, .02); plas.position = Vector3(plas_p.x, _grond(plas_p) + .008, plas_p.z) - position; (plas.material_override as ShaderMaterial).set_shader_parameter("R", plas_r)
 	for q in sliert:
 		if q.scale.y < .98: q.scale.y = minf(1.0, q.scale.y + dt * .45)
 	for b in bot: if is_instance_valid(b[0]): b[0].transform = Transform3D(mens.B[12 + b[1] * 3], mens.breukpunt(b[1]) + mens.B[12 + b[1] * 3] * Vector3(0, -.03, -.035))
@@ -235,12 +235,12 @@ func klop(i: int, v: float, soort: String, ri: Vector3) -> Dictionary:
 			else: _zet("arm%d" % kant, 1, "Onderarm " + zijde, "bloeduitstortingen van het afweren", soort, v)
 	return u
 # ------------------------------------------------------------------ mes en blote handen
-var kop_af := false; var buik_open := 0.0; var gat = null; var sliert: Array = []; var steken := 0; var vingers := [0, 0]
+var plas_p := Vector3.INF; var kop_af := false; var buik_open := 0.0; var gat = null; var sliert: Array = []; var steken := 0; var vingers := [0, 0]
 const Mv := preload("res://scripts/nl_vies.gd")
 static func _vlees(n: String) -> Mesh: return load("res://assets/slager/%s.res" % n)
 static var _vm: StandardMaterial3D
 static func vleesstof() -> StandardMaterial3D:
-	if not _vm: _vm = StandardMaterial3D.new(); _vm.vertex_color_use_as_albedo = true; _vm.roughness = .20; _vm.metallic_specular = .55; _vm.albedo_color = Color(.90, .84, .82)
+	if not _vm: _vm = StandardMaterial3D.new(); _vm.vertex_color_use_as_albedo = true; _vm.roughness = .11; _vm.metallic_specular = .7; _vm.albedo_color = Color(.56, .27, .25)
 	return _vm
 static func buik_z(n: String) -> float:
 	## hoe ver steekt de buik van dit model naar voren

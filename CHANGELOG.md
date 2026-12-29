@@ -1,5 +1,25 @@
 # Wat is er nieuw
 
+## 0.15.0-test
+**Samen spelen**
+- Jullie zien nu dezelfde voorbijgangers en fietsers, op dezelfde plek
+- Wie wordt aangereden, geslagen of gestoken, ligt bij allebei, met hetzelfde letsel
+- In de winkelwagen zie je de ander niet meer dubbel
+- Opgelost: na een kleine deuk trok de auto veel te hard scheef
+
+**Geweld, altijd een keuze**
+- Voorbijgangers die staan kun je slaan. Sommigen vluchten, sommigen vechten terug
+- Koksmes, te vinden in de keuken van De Uitbuiter. Wie het ziet, loopt weg
+- Armen en vingers breken, een buik opensnijden, onthoofden. Alleen zolang je de muisknop vasthoudt: loslaten is ophouden
+- Ontvoeren voor de slagerij gaat met een doek en een worsteling. Laat je los, dan ontsnapt hij
+
+**Ook nieuw**
+- Fietsen stelen: iemand van zijn fiets trappen of hem laten afstappen, en zelf wegfietsen
+- Door slootjes rijden, fietsen en lopen
+- Plassen in de auto. Wie naast je zit, merkt het
+- 25 nieuwe zinnen voor de buurt
+- Er staat geen opdracht meer in beeld waar je niet om gevraagd hebt
+
 ## 0.14.0-test
 - Samen spelen met een kamercode: geen IP-adres meer nodig, en meestal ook geen open poort
 - Zes verschillende klanten in De Uitbuiter, elk met een eigen stem en eigen zinnen
