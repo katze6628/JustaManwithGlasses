@@ -74,12 +74,13 @@ func _volg(dt: float) -> void:
 	position = mens.uit_punten(); p = Vector2(mens.P[0].x, mens.P[0].z); _plas_en_bot(dt)
 	if bewust > .5: mens.schrikt = maxf(mens.schrikt, .75 if iss >= 9 else (.45 if iss >= 4 else .2)); mens.ogen(dt)
 	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, .30) if dood else Vector4(1, 1, 0, .18))
-var rem_v := -1.0      # zo snel mag een lijf dat op straat ligt hooguit nog bewegen
+var lig_t := 0.0; var rem_v := -1.0      # zo snel mag een lijf dat op straat ligt hooguit nog bewegen
 func _uitglijden() -> void:
 	## Wie op straat ligt, raakt alleen snelheid kwijt. Zonder deze grens kon een dubbelgevouwen lijf zichzelf aan de gang houden en meters wegglijden
-	var gr := _grond(mens.P[0]); var hoog := maxf(mens.P[0].y, mens.P[1].y) - gr
-	if hoog > .55 or trek.size() or negeer: rem_v = -1.0; return
+	var gr := _grond(mens.P[0]); var hoog := maxf(maxf(mens.P[0].y, mens.P[1].y), mens.P[2].y) - gr
+	if hoog > .55 or trek.size() or negeer: rem_v = -1.0; lig_t = 0.0; return
 	if hoog > .32 and rem_v < 0.0: return
+	lig_t += 1.0 / 120.0; if lig_t < .16: return      # eerst helemaal neerkomen, ook het hoofd
 	if rem_v < 0.0:      # komt net neer: vanaf nu remt hij af zoals kleding over straat
 		var v := Vector3.ZERO; for i in 15: v += (mens.P[i] - mens.Q[i]) * mens.GEW[i]
 		rem_v = v.length() * 120.0 / 1.022 + 1.6

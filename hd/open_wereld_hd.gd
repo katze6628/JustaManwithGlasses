@@ -170,22 +170,30 @@ func _licht(dt: float) -> void:
 	for m in [rm_, sm_]: m.set_shader_parameter("schemer", clampf(b + c, 0, 1))
 	var g: float = wereld.hoogte(cam.global_position); pm_r.set_shader_parameter("grond", g); pm_s.set_shader_parameter("grond", g)
 var opwarm: Array = []; var opgewarmd := false; var warm_n: Array = []
+var warm_laag: CanvasLayer; var warm_t := 0.0; var warm_tot := 1; var warm_l: Label
 func _warm() -> void:
-	## elke shader een keer heel klein voor de camera zetten terwijl het menu nog open staat. Anders maakt de videokaart hem pas klaar als je hem nodig hebt, en dan hapert het
+	## elke shader een keer heel klein voor de camera zetten, achter een laadscherm. Anders maakt de videokaart hem pas klaar als je hem nodig hebt, en dan hapert het
 	if not opgewarmd:
 		opgewarmd = true
 		if DisplayServer.get_name() == "headless" and not OS.has_environment("WARM"): return
 		for map in ["res://shaders/", "res://hd/shaders/"]: for f in ResourceLoader.list_directory(map): if f.ends_with(".gdshader"): var s = load(map + f); if s is Shader and s.get_mode() == Shader.MODE_SPATIAL: var m := ShaderMaterial.new(); m.shader = s; opwarm.append(m)
 		for k in Bw._m: if Bw._m[k] is Material: opwarm.append(Bw._m[k])
+		warm_tot = maxi(1, opwarm.size())
+		if not OS.has_environment("KWAL"):
+			var O := preload("res://scripts/nl_menudelen.gd"); warm_laag = CanvasLayer.new(); warm_laag.layer = 110; add_child(warm_laag); var z := ColorRect.new(); z.color = Color(.035, .037, .042); z.set_anchors_preset(Control.PRESET_FULL_RECT); warm_laag.add_child(z)
+			warm_l = O.tekst(warm_laag, "", 18, O.ZACHT); warm_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER); warm_l.grow_horizontal = Control.GROW_DIRECTION_BOTH; warm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if opwarm.size():
-		for i in 2:
+		for i in 4:
 			if opwarm.is_empty(): break
 			var x := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3.ONE * .002; x.mesh = b; x.material_override = opwarm.pop_back(); x.position = Vector3(randf_range(-.02, .02), randf_range(-.02, .02), -.35); cam.add_child(x); warm_n.append([x, 4])
 	for q in warm_n.duplicate():
 		q[1] -= 1
 		if q[1] <= 0: q[0].queue_free(); warm_n.erase(q)
+	if warm_laag:
+		var k := 1.0 - float(opwarm.size() + warm_n.size()) / warm_tot; warm_l.text = "De straat wordt klaargezet ...  %d%%%s" % [clampi(int(k * 100.0), 0, 99), "\nDe eerste keer na een nieuwe versie duurt dit wat langer." if warm_t > 4.0 else ""]
+		if opwarm.is_empty() and warm_n.is_empty(): warm_laag.queue_free(); warm_laag = null
 func _process(d: float) -> void:
-	if not opgewarmd or opwarm.size() or warm_n.size(): _warm()
+	if not opgewarmd or opwarm.size() or warm_n.size() or warm_laag: warm_t += d; _warm()
 	Haper.begin(d); _verwerk(); Haper.merk("materiaal"); super(d); if halmen: halmen.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
 	Haper.merk("gras")
 	if rommel: rommel.tik(jebbe.position if not verkeer.rijdt else cam.global_position)

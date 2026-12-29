@@ -1,5 +1,5 @@
 extends RefCounted
-## De teksten bij nieuwe stemmen (assets/geluid/stem). vh_<naam>_<plek>_<oorzaak>, vg_<naam>_<plek>, st_a<n>/st_b<n> gesprekjes, en losse zinnen <sleutel>_<naam>
+## De teksten bij nieuwe stemmen (assets/geluid/stem): verhalen van gewonden (vh_, vg_), bestuurders (au_), straatpraat (st_), buren (bu_)
 const VERHAAL := {
 	"arm_slaan": "Hij trapte op mijn arm, en ik hoorde hem breken. Zo'n nat geluid, als een tak die nog groen is. Toen ik keek, stak het bot er aan de onderkant uit. Wit, met een stukje vlees eraan. Mijn vingers deden niks meer. Die hingen er gewoon bij.",
 	"arm_auto": "De bumper kwam op me af en ik stak mijn arm uit. Dat moet je nooit doen. Allebei de botten in mijn onderarm zijn dwars doormidden gegaan. De huid stond eroverheen als een tent. Ik heb ernaar zitten kijken tot de ambulance kwam.",
@@ -75,4 +75,37 @@ const STRAAT := {
 	"st_bal": "Pas op, bal!",
 	"st_help": "Gaat het? Moet ik iemand bellen?",
 	"st_dank": "Dank u wel. Dat ziet u niet vaak meer.",
+}
+const HOE := {
+	"henk": "Ach. De knieën. Maar verder mag ik niet klagen, dus dat doe ik ook niet. Hardop.",
+	"truus": "Goed, jongen. De poes eet weer. Dan eet ik ook weer.",
+	"anja": "Druk. Ik word oma, in maart. Ik heb al drie keer behang gekocht.",
+	"sanne": "Ik heb morgen een gesprek. Ziet dit er netjes uit? Eerlijk zeggen.",
+	"naomi": "Gaat wel. Mijn zusje heeft vanochtend pindakaas in mijn camera gedaan.",
+	"mei": "Goed. Dat zeg ik altijd. Soms is het ook zo.",
+	"mehmet": "Drie hoog, een piano. Vraag het morgen nog maar eens aan mijn rug.",
+	"daan": "Ik heb pizza als ontbijt gehad. Ik weet nog niet of dat goed of slecht is.",
+}
+const HEEN := {
+	"winkel": "Even naar de winkel. Het brood is op.",
+	"winkelterug": "Ik kom net van de winkel. Zes euro voor een zak chips.",
+	"werk": "Naar mijn werk. Ik ben al laat.",
+	"hond": "De hond moest eruit. Of ik. Een van ons tweeën.",
+	"rondje": "Een rondje. Dat moet van de dokter.",
+	"bezoek": "Op de koffie bij de buren. Dan hoor je nog eens wat.",
+	"voor": "Ik sta hier gewoon even. Dat mag toch?",
+	"anders": "Nergens heen. Dat is ook een richting.",
+	"huis": "Naar huis. Ik heb het gehad voor vandaag.",
+}
+const BUUR := {
+	"bu_lief0": "O. Nou. Dat hoor ik niet vaak.",
+	"bu_lief1": "Dank u. Daar kan ik weer een week mee vooruit.",
+	"bu_lief2": "Zegt u dat tegen iedereen?",
+	"bu_boos0": "Wat zeg je daar?",
+	"bu_boos1": "Dat hoeft toch niet. Ik doe u toch niks.",
+	"bu_boos2": "Zeg dat nog eens. Toe dan. Zeg het nog eens.",
+	"bu_droog": "Het is droog. Dat is ook iets.",
+	"bu_nat": "Het regent. Maar dat zag u zelf ook al.",
+	"bu_dag": "Nou. Fijne dag nog.",
+	"bu_toet": "Ja! Ik hoor je wel!",
 }

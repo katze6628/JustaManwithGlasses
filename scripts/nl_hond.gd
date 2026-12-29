@@ -18,6 +18,7 @@ func maak(k: int) -> void:
 	maat = [1.32, .72, 1.12][k]; top_level = true; romp = Node3D.new(); add_child(romp); _deel("romp", romp, Vector3.ZERO, k); kop = _deel("kop", romp, Vector3(0, .505, -.315), k); _deel("neus", kop, Vector3.ZERO, -1); staart = _deel("staart", romp, Vector3(0, .42, .27), k)
 	for i in 4: pt.append([_deel("boven", self, Vector3.ZERO, k), _deel("onder", self, Vector3.ZERO, k)])
 	scale = Vector3.ONE * maat; lijn = MeshInstance3D.new(); lijn.mesh = im; lijn.top_level = true; add_child(lijn); var lm := StandardMaterial3D.new(); lm.albedo_color = Color(.25, .03, .03); lm.roughness = .7; lm.cull_mode = BaseMaterial3D.CULL_DISABLED; lijn.material_override = lm
+var til := 0.0; var til_wil := 0.0      # achterpoot omhoog
 func volg(w, dt: float) -> void:
 	klok += dt; var ri := Vector2(-w.dir.y, w.dir.x); snuif_t -= dt
 	if snuif_t < 0: snuif_t = randf_range(3, 9) if snuif > .5 else randf_range(1.2, 3.0); snuif = 0.0 if snuif > .5 else 1.0
@@ -28,11 +29,14 @@ func volg(w, dt: float) -> void:
 	var st := dir * minf(v * dt, d.length() + .02); p += st; h = lerpf(h, load("res://scripts/nl_wereld.gd").hoogte(Vector3(p.x, 0, p.y)), 1 - exp(-dt * 10)); global_transform = Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)).scaled(Vector3.ONE * maat), Vector3(p.x, h, p.y))
 	var pas := .40 + minf(v / maat, 2.0) * .13; fase = fposmod(fase + st.length() / (pas * maat), 1.0); var e := clampf(v * 4.0, 0, 1); var s := snuif * (1.0 - clampf(v - 1.0, 0, 1))
 	romp.position = Vector3(0, sin(fase * TAU * 2.0) * .006 * e - .01 * s, 0); romp.rotation = Vector3(-.10 * s + sin(fase * TAU * 2.0 + 1.0) * .012 * e, sin(fase * TAU) * .035 * e, sin(fase * TAU) * .03 * e); kop.rotation = Vector3(lerpf(.08 + sin(fase * TAU * 2.0) * .04 * e, -1.05 + sin(klok * 9.0) * .05, s), sin(klok * .8) * .35 + sin(klok * 2.9) * .2 * s, 0); kop.position = Vector3(0, .505, -.315).lerp(Vector3(0, .40, -.355), s); staart.rotation = Vector3(-.35, sin(klok * (9.0 if s < .5 else 13.0)) * .55, 0)
+	til = move_toward(til, til_wil, dt * 3.0); romp.rotation.z += -signf(POOT[2].x) * .22 * til
 	for i in 4:
 		var f := fposmod(fase + FASE[i], 1.0); var z := 0.0; var y := 0.0
 		if f < .62: z = lerpf(-.5, .5, f / .62) * pas * .62      # aan de grond: precies zo snel naar achteren als het lijf vooruit gaat
 		else: var q := (f - .62) / .38; z = lerpf(.5, -.5, q * q * (3 - 2 * q)) * pas * .62; y = sin(q * PI) * .055
-		var o: Vector3 = romp.transform * POOT[i]; var t := Vector3(POOT[i].x, .163 - .150 + y * e, POOT[i].z + z * e + (.01 if i < 2 else .035)); var dd := t - o; var L := clampf(dd.length(), .05, .303); dd = dd.normalized(); var knie := Vector3(0, 0, 1.0 if i < 2 else -1.0); knie = (knie - dd * knie.dot(dd)).normalized(); var c := clampf((.155 * .155 + L * L - .15 * .15) / (2 * .155 * L), -1, 1); var mid := o + dd * .155 * c + knie * .155 * sqrt(1 - c * c)
+		if i == 2 and til > 0.0: z = 0.0; y = 0.0
+		var o: Vector3 = romp.transform * POOT[i]; var t := Vector3(POOT[i].x, .163 - .150 + y * e, POOT[i].z + z * e + (.01 if i < 2 else .035)); if i == 2: t += Vector3(signf(POOT[2].x) * .16, .13, .05) * til
+		var dd := t - o; var L := clampf(dd.length(), .05, .303); dd = dd.normalized(); var knie := Vector3(0, 0, 1.0 if i < 2 else -1.0); knie = (knie - dd * knie.dot(dd)).normalized(); var c := clampf((.155 * .155 + L * L - .15 * .15) / (2 * .155 * L), -1, 1); var mid := o + dd * .155 * c + knie * .155 * sqrt(1 - c * c)
 		pt[i][0].transform = Transform3D(_langs(mid - o), o); pt[i][1].transform = Transform3D(_langs(o + dd * L - mid), mid)
 	# lijn: hangt door zolang hij niet strak staat
 	im.clear_surfaces()

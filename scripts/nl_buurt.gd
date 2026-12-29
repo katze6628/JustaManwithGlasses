@@ -362,6 +362,7 @@ func _maak_loper(n: String, zaad: int, soort: String) -> Loper:
 	w.n.set_meta("kleding", kl); w.mens.maak(n, kl[0], kl[1], kl[2]); w.v0 = {"truus": .82, "henk": .95, "daan": 1.5}.get(n, 1.28) * q.randf_range(.93, 1.08); w.gang = "loop_moe" if n in ["truus", "henk"] else "loop"
 	if soort == "hond": w.hond = load("res://scripts/nl_hond.gd").new(); w.n.add_child(w.hond); w.hond.maak(q.randi() % 3); w.v0 = minf(w.v0, 1.2)
 	elif soort == "paraplu": w.plu = _paraplu([Color(.02, .02, .022), Color(.03, .05, .13), Color(.28, .02, .03), Color(.05, .13, .09)][q.randi() % 4]); w.n.add_child(w.plu)
+	elif soort == "tas": Gebaar.tas(w); w.v0 *= .92
 	return w
 func _weg_kleding(w, jas: Color, soort: float, broek: Color) -> void:
 	## andere kleren voor iemand die al bestaat
@@ -485,9 +486,9 @@ func _loop(w: Loper, dt: float) -> void:
 		doel = _omstander(w, doel)
 		w.opzij = lerpf(w.opzij, w.deel.get("bot", 0.0), 1 - exp(-dt * 2.2)); var ri := Vector2(-naar.y, naar.x)
 		if w.v > .2: naar = (naar + ri * (w.deel.get("bot", 0.0) - w.opzij) * .9).normalized()
-		if w.af < 1.1 and (jp - w.p).dot(naar) > .3:
+		if w.af < 1.1 and (jp - w.p).dot(naar) > .3 and not w.deel.has("om"):
 			if w.stil < 1.2: doel = 0.0
-			elif not w.deel.has("om"):      # hij gaat niet opzij: dan maar om hem heen
+			else:      # hij gaat niet opzij: dan maar om hem heen
 				var zi := Vector2(-naar.y, naar.x); if (jp - w.p).dot(zi) > 0.0: zi = -zi
 				for y in [zi, -zi]:
 					var o: Vector2 = jp + y * .95 + naar * .15; if stap(w.p, o).distance_to(o) < .15 and Wereld.hoogte(Vector3(o.x, 0, o.y)) > NAT: w.deel["om"] = o; w.stil = 0.0; break
@@ -536,7 +537,22 @@ func _aandacht(w: Loper) -> void:
 var geweld_t := 0.0; var geweld_p := Vector2.ZERO
 func geweld(p: Vector2) -> void: geweld_t = 9.0; geweld_p = p
 const Gebaar := preload("res://scripts/nl_gebaar.gd")
+func _houding_zit(w: Loper, dt: float) -> void:
+	## op een bankje: rug tegen de leuning, handen op schoot
+	var m = w.mens; var ma: float = m.maat; m.afstand(w.af); var kp = w.deel.get("let_op"); m.ogen(dt, w.n.transform.affine_inverse() * (kp as Vector3) if kp != null else null); var geb: bool = w.deel.has("geb"); if geb: Gebaar.tik(w, dt)
+	var kd := 14.0 * sin(w.klok * .21 + w.id); var ad := sin(w.klok * 1.5); if kp != null: var kl := Vector2(kp.x, kp.z) - w.p; kd = clampf(-rad_to_deg(w.dir.angle_to(kl)) * .82, -78, 78) if kl.length() > .3 else 0.0
+	w.kijk = lerpf(w.kijk, kd, 1 - exp(-dt * 2.4)); m.romp(Vector3(0, .575, .05), Vector3(7, 0, 0), Vector3(ad * .4 - 2.0, w.kijk * .08, 0), Vector3(ad * .7 - 5.0, w.kijk * .14, 0), Vector3(2.0, w.kijk, 0) + (Gebaar.hoofd(w) if geb else Vector3.ZERO))
+	var mond: Vector3 = m.loc[4] * ma if m.loc[4] != Vector3.ZERO else m.schouder(1) + Vector3(-.15, .15, 0)
+	for i in 2:
+		var s := -1.0 if i == 0 else 1.0; m.been(i, Vector3(s * (.11 + .02 * (w.id % 3)), .088, -.42 - .05 * (w.id % 2) * i), Vector3(s * .12, 1.0, -1), Basis(Vector3.UP, -s * .14)); var h := Vector3(s * .12, .655, -.27) * ma; var hb = Mens.handstand(i, Vector3(-s * .25, -.12, -1), Vector3(0, -1, 0)); var pl := Vector3(s, -.5, .4)
+		if geb: var gz: Array = Gebaar.hand(w, i, h, pl, hb, mond); h = gz[0]; pl = gz[1]; hb = gz[2]
+		m.arm(i, h, pl, hb)
+	if w.deel.has("schrik"): w.deel.schrik = maxf(0.0, w.deel.schrik - dt * .55)
+	m.greep(false); m.klaar(); if geb: Gebaar.na(w)
 func _houding(w: Loper, dt: float) -> void:
+	if w.soort == "zit":
+		if not w.deel.has("gw") and not w.deel.has("spring"): _houding_zit(w, dt); return
+		w.soort = ""; w.vast = false      # opgesprongen
 	var geb: bool = w.deel.has("geb"); if geb: Gebaar.tik(w, dt)
 	var m = w.mens; var ma: float = m.maat; m.afstand(w.af); var kp = w.deel.get("let_op"); m.ogen(dt, w.n.transform.affine_inverse() * (kp as Vector3) if kp != null else null); w.loop = move_toward(w.loop, 1.0 if w.v > .12 else 0.0, dt * 3.5); var e := w.loop * w.loop * (3 - 2 * w.loop); var J: PackedVector3Array = m.J
 	var a := F._loopbeeld(w.gang, w.fase); var k := clampf(sqrt(maxf(w.v, .3) / (1.45 if w.gang == "loop" else 1.0)), .62, 1.15); w.fase = fposmod(w.fase + w.v * dt / (a[M.COUNT].z * k * ma), 1.0); var c := []
@@ -590,6 +606,7 @@ func _houding(w: Loper, dt: float) -> void:
 	if w.deel.has("schrik"): w.deel.schrik = maxf(0.0, w.deel.schrik - dt * .55)
 	m.greep(w.soort == "hond" or w.soort == "paraplu"); m.klaar()
 	if geb or w.deel.has("bezem"): Gebaar.na(w)
+	if w.soort == "tas": Gebaar.tas_mee(w)
 	if hsl: leven.spel.herstel.plaats(w)
 	if w.hond: w.hond.volg(w, dt)
 	if w.soort == "rook" and w.deel.has("vuur"): w.deel.vuur.position = m.loc[10] * ma + m.B[10] * Vector3(.062, -.075, -.045) * ma; w.deel.vuur.get_child(0).emitting = w.af < 25

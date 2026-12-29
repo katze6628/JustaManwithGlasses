@@ -28,7 +28,7 @@ func toets(k: int) -> bool:
 	match k:
 		KEY_E, KEY_F: return _gebruik()
 		KEY_H:
-			if auto: V.toet(auto); g.net.toeter_ook(auto); return true
+			if auto: V.toet(auto); g.net.toeter_ook(auto); g.spel.buur.toeter(auto.midden(), auto.fwd); return true
 		KEY_C:
 			if auto or mee: stand = (stand + 1) % 3; return true
 		KEY_Z: traag = not traag; Engine.time_scale = .2 if traag else 1.0; zeg("Vertraagd beeld aan" if traag else "Vertraagd beeld uit", 1.0); return true
@@ -253,7 +253,7 @@ func na(dt: float) -> void:
 		elif q.get("wat") == "auto": h = "E   instappen"
 		elif q.get("wat") == "mee": h = "E   instappen bij %s" % q.s.naam
 		elif q.get("wat") == "mens":
-			bij = q.s; paneel.visible = bij.klaar_; tekst.text = bij.rapport(); g.roof._mik(bij); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen\nlinkermuis  slaan     rechtermuis  trappen  (%s)          ophouden kan altijd" % g.roof.deelnaam() if bij.gebeld <= 0 else ("De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
+			bij = q.s; paneel.visible = bij.klaar_ and g.spel.rontgen.t < 0.0; tekst.text = bij.rapport(); g.roof._mik(bij); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen\nlinkermuis  slaan     rechtermuis  trappen  (%s)          ophouden kan altijd" % g.roof.deelnaam() if bij.gebeld <= 0 else ("De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
 	if h == "" and g.spel and not auto and not mee and not g.jebbe.ligt(): h = g.spel.hint()
 	if g.spel and g.spel.film.bezig: h = ""
 	hint.text = h; var ge := 0.0

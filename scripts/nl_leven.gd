@@ -168,6 +168,7 @@ func _maak(n: String, s: Dictionary, p: Vector2):
 	var soort := ""
 	if s.waar == "voor": soort = "rook" if n in ["mehmet", "daan"] else "armen"
 	elif s.get("doel", "") == "hond": soort = "hond"
+	elif s.get("doel", "") == "winkel" and s.get("terug", false): soort = "tas"
 	elif g.dag.nat > .5: soort = "paraplu"
 	var w = g.buurt._maak_loper(n, hash(n) % 9999, soort); w.p = p; w.v0 = SNEL.get(n, 1.25) * spel.herstel.traag(n); w.deel["leven"] = n; w.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); var d := deur(n)
 	if s.waar == "voor":
@@ -242,5 +243,6 @@ func groet(n: String, bij_) -> bool:
 	if gegroet.get(n, -1) == g.dag.dag or n in spel.schuld.gewond or spel.geweld.mes_uit: return false
 	gegroet[n] = g.dag.dag
 	if spel.herstel.zegt(n, bij_): return true
+	var fw = figuur(n); if fw and not fw.deel.has("stuurt") and fw.deel.get("geb", "") == "": spel.straat.Geb.zet(fw, "zwaai"); _straks(1.7, func(): if is_instance_valid(fw.n) and fw.deel.get("geb", "") == "zwaai": spel.straat.Geb.weg(fw))
 	zeg(n, "hoi", deur(n), bij_); return true
 func _straks(s: float, f: Callable) -> void: get_tree().create_timer(s, false).timeout.connect(f)

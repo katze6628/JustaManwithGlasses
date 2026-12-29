@@ -787,7 +787,8 @@ func _beweeg(dt: float) -> void:
 	var voor := position
 	position += (walk + vel) * dt
 	position.y = 0
-	var na: Vector3 = game.wereld.duw_uit(position, .30)
+	var na: Vector3 = game.wereld.duw_veilig(voor, position, .30) if game.wereld.has_method("duw_veilig") else game.wereld.duw_uit(position, .30)
+	if na.distance_to(position) > .30: na = position.move_toward(na, .30)      # diep in een auto beland: er in een paar beelden uit schuiven, niet verspringen
 	if na.distance_to(position) > .001 and vel.length() > 2.0 and state == S.GERAAKT:
 		klap_muur.emit(self, vel.length()); stoot(-(na - position).normalized(), .5, false); vel *= .1
 	position = na

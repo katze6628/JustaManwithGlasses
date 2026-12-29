@@ -112,7 +112,13 @@ func _i(o: Node3D, m: Mesh, p: Vector3, yaw: float, inst := {}, ver_ := 0.0, van
 		n.visibility_range_end_margin = 3.0
 	if van > 0: n.visibility_range_begin = van
 	return n
-func _z(v: Dictionary, n: String, p: Vector3, yaw := 0.0, inst := {}, ver_ := 0.0) -> MeshInstance3D: return _i(v.n, Bw.stuk(n), p, yaw, inst, ver_)
+func _z(v: Dictionary, n: String, p: Vector3, yaw := 0.0, inst := {}, ver_ := 0.0) -> MeshInstance3D:
+	var x := _i(v.n, Bw.stuk(n), p, yaw, inst, ver_)
+	if n == "kliko" or n.begins_with("fiets"):      # kan omvallen (nl_los.gd)
+		x.set_meta("los", "kliko" if n == "kliko" else "fiets")
+		if not v.has("los"): v["los"] = []
+		v.los.append(x)
+	return x
 func _kl(c: Color, a := 0.0) -> Vector4: var l = c; return Vector4(l.r, l.g, l.b, a)
 func _mm(v: Dictionary, n: String, t: Transform3D) -> void:
 	if not v.mm.has(n): v.mm[n] = []
@@ -679,6 +685,19 @@ func duw_uit(p: Vector3, r_: float) -> Vector3:
 	p = duw_stil(p, r_)
 	if buurt: p = buurt.duw(p, r_)
 	return verkeer.duw(p, r_) if verkeer else p
+func duw_veilig(van: Vector3, p: Vector3, r_: float) -> Vector3:
+	## als duw_uit, maar nooit dwars door iets heen. Een auto of voorbijganger kan je tegen een bankje of heg aan duwen; zonder deze controle kwam je er dan aan de andere kant uit
+	var n := p
+	for k in 3:
+		var q := duw_uit(n, r_)
+		if q == n: break
+		n = q
+	if n == p or Vector2(n.x - van.x, n.z - van.z).length() < .02: return n
+	var a := Vector3(van.x, van.y + .3, van.z); var b := Vector3(n.x, n.y + .3, n.z)
+	for d: AABB in _vlakbij(van):
+		if d.end.y < van.y + .25 or d.position.y > van.y + 1.2 or d.has_point(a): continue
+		if d.intersects_segment(a, b) != null: return duw_stil(Vector3(van.x, p.y, van.z), r_)      # klem: je blijft staan waar je stond
+	return n
 func duw_stil(p: Vector3, r_: float) -> Vector3:
 	for k in 2:
 		var was := p

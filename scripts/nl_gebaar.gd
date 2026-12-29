@@ -49,3 +49,13 @@ static func bezem(w) -> void:
 	for q in [[CylinderMesh.new(), Vector3(0, .02, 0), st], [BoxMesh.new(), Vector3(0, -.78, 0), st], [BoxMesh.new(), Vector3(0, -.84, 0), bo]]:
 		var x := MeshInstance3D.new(); x.mesh = q[0]; x.position = q[1]; x.material_override = q[2]; n.add_child(x)
 	(n.get_child(0).mesh as CylinderMesh).top_radius = .012; (n.get_child(0).mesh as CylinderMesh).bottom_radius = .012; (n.get_child(0).mesh as CylinderMesh).height = 1.55; (n.get_child(1).mesh as BoxMesh).size = Vector3(.34, .04, .06); (n.get_child(2).mesh as BoxMesh).size = Vector3(.36, .10, .05); w.n.add_child(n); w.deel["bezem"] = n
+static func tas(w) -> void:
+	## boodschappentas: hangt aan de linkerhand en zwaait een beetje na
+	var n := Node3D.new(); var st := StandardMaterial3D.new(); st.albedo_color = [Color(.70, .70, .66), Color(.10, .22, .42), Color(.12, .30, .16)][w.id % 3]; st.roughness = .55
+	for q in [[Vector3(0, -.36, 0), Vector3(.30, .30, .15)], [Vector3(-.09, -.12, .03), Vector3(.012, .24, .012)], [Vector3(.09, -.12, .03), Vector3(.012, .24, .012)], [Vector3(0, -.005, .03), Vector3(.19, .014, .014)]]:
+		var x := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = q[1]; x.mesh = b; x.position = q[0]; x.material_override = st; n.add_child(x)
+	var gr := StandardMaterial3D.new(); gr.albedo_color = Color(.14, .33, .06); gr.roughness = .8; for i in 3: var x := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = .018; c.bottom_radius = .010; c.height = .26; c.radial_segments = 8; x.mesh = c; x.position = Vector3(-.06 + i * .05, -.17, -.02); x.rotation = Vector3(.12, 0, .2 - i * .18); x.material_override = gr; n.add_child(x)      # prei
+	w.n.add_child(n); w.deel["tas"] = n
+static func tas_mee(w) -> void:
+	var n = w.deel.get("tas"); if n == null or not is_instance_valid(n): return
+	var m = w.mens; n.position = m.loc[7] * m.maat + m.B[7] * Vector3(0, -.085, -.02) * m.maat; n.rotation = Vector3(sin(w.fase * TAU) * .10 * w.loop, PI / 2, sin(w.fase * TAU * 2.0) * .04 * w.loop); n.visible = w.af < 60.0

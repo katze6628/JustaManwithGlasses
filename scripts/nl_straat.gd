@@ -17,12 +17,13 @@ func zeg(w, k: String, tekst := "", ver := 7.0) -> float:
 	return L
 func sta(x, dt: float, naar: Vector2) -> void:
 	## blijft staan en draait zich naar iemand toe
+	if x.soort == "zit": x.klok += dt; g.buurt._houding(x, dt); return
 	x.klok += dt; x.v = move_toward(x.v, 0.0, dt * 2.6); x.stil = 0.0; if x.v > .02: x.p = g.buurt.stap(x.p, x.p + x.dir * x.v * dt)
 	if naar.length() > .1: x.dir = Vector2.from_angle(lerp_angle(x.dir.angle(), naar.angle(), 1.0 - exp(-dt * 3.6)))
 	x.dt_ += dt; var n: int = g.buurt._zuinig(x.af, Vector3(x.p.x, 1, x.p.y)); x.n.position = Vector3(x.p.x, x.h, x.p.y); x.n.rotation.y = atan2(-x.dir.x, -x.dir.y)
 	if (g.buurt.teller + x.teller) % n == 0: g.buurt._houding(x, x.dt_); x.dt_ = 0.0
 func na(dt: float) -> void:
-	klok += dt; zeg_t -= dt; _bal(dt)
+	klok += dt; zeg_t -= dt; _bal(dt); _jij_zit()
 	for q in pr.duplicate(): _gesprek(q, dt)
 	_merkt(dt); t -= dt; if t > 0.0: return
 	t = .5; var U = g.buurt; var uur: float = g.dag.uur
@@ -35,6 +36,13 @@ func na(dt: float) -> void:
 			if w.af < 9.0 and zeg_t < 0.0 and randf() < .06: zeg(w, "st_nat"); zeg_t = 20.0
 			continue
 		elif w.deel.has("v_droog"): w.v0 = w.deel.v_droog; w.deel.erase("v_droog"); Geb.weg(w)
+		if w.soort == "zit" and klok > w.deel.get("praat_na", 0.0):      # twee naast elkaar op het bankje
+			w.deel["praat_na"] = klok + randf_range(25.0, 70.0)
+			for b in U.lopers: if b != w and b.soort == "zit" and vrij(b) and b.p.distance_to(w.p) < 1.6 and b.mens.naam != w.mens.naam: _begin(w, b); break
+			if not w.deel.has("stuurt"): Geb.zet(w, ["app", "", "bel"][randi() % 3]); if w.deel.geb == "bel" and w.af < 14.0: zeg(w, "st_bel%d" % (randi() % 3), "", 5.0)
+		if w.soort == "hond" and w.hond and not w.vast and klok > w.deel.get("poot_na", 0.0):
+			if w.deel.has("poot_na") and w.af < 40.0: w.deel["stuurt"] = _poot.bind({"t": 5.0}); continue
+			w.deel["poot_na"] = klok + randf_range(12.0, 60.0)
 		if w.vast or w.deel.get("geb", "") == "schuil": continue
 		# een buur tegenkomen
 		if klok > w.deel.get("praat_na", 0.0) and uur > 7.0 and uur < 22.5 and g.nat < .3:
@@ -50,7 +58,7 @@ func na(dt: float) -> void:
 			elif randf() < .38:
 				var bel: bool = randf() < .45; Geb.zet(w, "bel" if bel else "app"); w.v0 *= .8; w.deel["tel_na"] = klok + randf_range(9.0, 20.0)
 				if bel and w.af < 14.0: zeg(w, "st_bel%d" % (randi() % 3), "", 5.0)
-	_vegers()
+	_vegers(); _zitters()
 # ------------------------------------------------------------------ een praatje
 func _begin(a, b) -> void:
 	var i := randi() % T.PRAAT_A.size(); if i == laatste: i = (i + 1) % T.PRAAT_A.size()
@@ -62,6 +70,7 @@ func _praat(x, dt: float, q: Dictionary) -> void:
 	var y = q.b if x == q.a else q.a
 	if not is_instance_valid(y.n): sta(x, dt, x.dir); return
 	var d: Vector2 = y.p - x.p; var af := d.length(); x.deel["let_op"] = Vector3(y.p.x, y.h + 1.55 * y.mens.maat, y.p.y)
+	if x.soort == "zit": sta(x, dt, d); return
 	if af < .85: x.p = g.buurt.stap(x.p, x.p - d.normalized() * dt * .4)
 	elif af > 1.35: x.p = g.buurt.stap(x.p, x.p + d.normalized() * dt * .7)
 	sta(x, dt, d)
@@ -111,6 +120,15 @@ func _buigt(x, dt: float, q: Dictionary) -> void:
 	## blijft even bij je staan
 	q.t -= dt; sta(x, dt, _jp() - x.p); if not q.has("kijk"): x.deel["buig"] = lerpf(x.deel.get("buig", 0.0), .45, 1.0 - exp(-dt * 3.0))
 	if q.t <= 0.0: x.deel["buig"] = 0.0; x.deel.erase("stuurt"); x.stil = 0.0
+func _poot(x, dt: float, q: Dictionary) -> void:
+	## de hond moet even. Het baasje kijkt de andere kant op
+	q.t -= dt; sta(x, dt, x.dir); var h = x.hond; if h == null: x.deel.erase("stuurt"); return
+	if q.t < 4.2 and q.t > .8:
+		h.til_wil = 1.0
+		if q.t < 3.6 and not q.has("p"): var zij := Vector2(-h.dir.y, h.dir.x) * signf(h.POOT[2].x) * .22; var v := Vector3(h.p.x + zij.x - h.dir.x * -.10, 0, h.p.y + zij.y); v.y = Wereld.hoogte(v) + .01; q["p"] = spel.overal.plas(v, Color(.62, .52, .18, .45)); spel.scheet.straks.append([60.0, preload("res://scripts/nl_vies.gd")._op.bind(q.p.get_instance_id())])
+		if q.has("p") and is_instance_valid(q.p): preload("res://scripts/nl_vies.gd").groei(q.p, dt * .05, .16)
+	else: h.til_wil = 0.0
+	if q.t <= 0.0: x.deel.erase("stuurt"); x.stil = 0.0; x.deel["poot_na"] = klok + randf_range(45.0, 120.0)
 # ------------------------------------------------------------------ iemand veegt zijn stoep
 func _vegers() -> void:
 	if g.dag.uur < 8.0 or g.dag.uur > 18.5 or g.nat > .2: return
@@ -119,6 +137,49 @@ func _vegers() -> void:
 			if w.id % 2: w.deel["geen"] = true; continue
 			if w.af < 30.0 and g.cam.is_position_in_frustum(Vector3(w.p.x, 1, w.p.y)): continue
 			w.soort = "veeg"; Geb.bezem(w); Geb.zet(w, "veeg")
+# ------------------------------------------------------------------ het bankje in de abri
+var zit = null; var zit_p := Vector3.ZERO; var zit_y := 0.0
+func plaatsen(k: Vector2i) -> Array:
+	## [plek, kijkrichting] van de drie zitplaatsen in het bushokje van dit vak
+	var u := []; if not g.wereld.vakken.has(k) or g.wereld.vakken[k].s != "hoofd": return u
+	var b := Basis(Vector3.UP, -PI / 2); for x in [-1.15, -.40, .35]: u.append([Vector3(k.x * 60.0 + 8.6, 0, k.y * 120.0 + 14.0) + b * Vector3(x, 0, -.30), b * Vector3(0, 0, 1)])
+	return u
+func _bezet(p: Vector3) -> bool: return g.buurt.lopers.any(func(w): return w.soort == "zit" and w.p.distance_to(Vector2(p.x, p.z)) < .4) or zit != null and zit_p.distance_to(p) < .4
+func _zitters() -> void:
+	if g.dag.uur < 6.5 or g.dag.uur > 23.0: return
+	var c := Vector2i(roundi(g.jebbe.position.x / 60.0), roundi(g.jebbe.position.z / 120.0))
+	for dx in range(-1, 2): for dz in range(-1, 2):
+		var k := c + Vector2i(dx, dz); var l := plaatsen(k); if l.is_empty() or g.wereld.vakken[k].has("abri"): continue
+		var af: float = l[0][0].distance_to(g.jebbe.position); if af > 85.0 or af < 60.0 and g.cam.is_position_in_frustum(l[1][0] + Vector3(0, 1, 0)) and klok > 3.0 or af < 12.0: continue
+		g.wereld.vakken[k]["abri"] = true; l.shuffle()
+		for i in randi() % 3:
+			var n: String = g.buurt._naam(); if n == "": continue
+			var w = g.buurt._maak_loper(n, randi(), ""); w.vast = true; w.soort = "zit"; w.p = Vector2(l[i][0].x, l[i][0].z); w.dir = Vector2(l[i][1].x, l[i][1].z); w.h = Wereld.hoogte(l[i][0]); w.deel["vak"] = k; g.buurt.lopers.append(w); g.buurt._houding(w, .016); w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y)
+func wat() -> Array:
+	if zit != null: return ["sz_op", "E   opstaan"]
+	if not g.jebbe.kan_iets() or g.verkeer.rijdt: return []
+	for q in plaatsen(Vector2i(roundi(g.jebbe.position.x / 60.0), roundi(g.jebbe.position.z / 120.0))): if q[0].distance_to(g.jebbe.position) < 1.0 and not _bezet(q[0]): return ["sz_zit", "E   even zitten"]
+	return []
+func doe(k: String) -> void:
+	if k == "sz_op": _op(); return
+	for q in plaatsen(Vector2i(roundi(g.jebbe.position.x / 60.0), roundi(g.jebbe.position.z / 120.0))): if q[0].distance_to(g.jebbe.position) < 1.0 and not _bezet(q[0]): zit = q; zit_p = q[0]; zit_y = atan2(-q[1].x, -q[1].z); g.jebbe.plaats(zit_p, zit_y); g.vorig_p = Vector3.INF; return
+func _op() -> void:
+	if zit == null: return
+	var p: Vector3 = g.wereld.duw_stil(zit_p + (zit[1] as Vector3) * .75, .3); zit = null; g.jebbe.zit = false; g.jebbe.rotation = Vector3.ZERO; g.jebbe.plaats(Vector3(p.x, 0, p.z), zit_y); g.vorig_p = Vector3.INF
+var lijf = null
+func _jij_zit() -> void:
+	if zit == null: return
+	var j = g.jebbe
+	if j.wil.move.length() > .3 or j.ligt() or not j.kan_iets() or g.verkeer.rijdt or spel.film.bezig: _op(); return
+	if lijf == null: lijf = Loperlijf.new(); lijf.mens = preload("res://scripts/nl_mens.gd").new(); lijf.mens.leen(j.J, j.maat)
+	var c = lijf.mens; var kl: float = klok; j.position = zit_p; j.yaw = zit_y; var kd: float = clampf(rad_to_deg(wrapf(g.cy - zit_y, -PI, PI)), -70, 70); var ad := sin(kl * 1.5)
+	c.romp(Vector3(0, .575, .05), Vector3(7, 0, 0), Vector3(ad * .4 - 2.0, kd * .08, 0), Vector3(ad * .7 - 5.0, kd * .14, 0), Vector3(rad_to_deg(g.cp) * .4, kd, 0))
+	for i in 2: var s := -1.0 if i == 0 else 1.0; c.been(i, Vector3(s * .12, .088, -.42), Vector3(s * .12, 1.0, -1), Basis(Vector3.UP, -s * .14)); c.arm(i, Vector3(s * .12, .655, -.27) * j.maat, Vector3(s, -.5, .4), preload("res://scripts/nl_mens.gd").handstand(i, Vector3(-s * .25, -.12, -1), Vector3(0, -1, 0)))
+	c.klaar(); var T := Transform3D(Basis(Vector3.UP, zit_y), zit_p); j.transform = T; j.zit = true; var sk: Skeleton3D = j.skel; const P := preload("res://scripts/fighter.gd").PARENT; const H := preload("res://scripts/fighter.gd").HULP
+	for i in 17: j.B[i] = c.B[i]; var pb: Basis = c.B[P[i]] if P[i] >= 0 else Basis(); sk.set_bone_pose_rotation(i, (pb.transposed() * c.B[i]).get_rotation_quaternion())
+	sk.set_bone_pose_position(0, c.heup); var loc: Array[Vector3] = c.loc.duplicate(); j.hips_pos = c.heup; for i in 17: j.jp[i] = T * (loc[i] * j.maat)
+	j._hulpbotten(); j._losse_botten(0.0); j._arm(loc); j._vingers(); for i in 12: sk.set_bone_pose_position(17 + i, loc[H[i]]); sk.set_bone_pose_rotation(17 + i, j.HB[i].get_rotation_quaternion())
+class Loperlijf: var mens
 # ------------------------------------------------------------------ een bal op straat
 class Bal extends Node3D:
 	var v := Vector3.ZERO; var r := .11; var rust := 0.0; var mi: MeshInstance3D; var laatst := 0.0

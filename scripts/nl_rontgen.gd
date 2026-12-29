@@ -43,9 +43,9 @@ func _punt(s, k: String) -> Vector3:
 	return L[1] + B[1] * Vector3(0, .05, -.05)
 func toon(s) -> void:
 	bezig = s; t = 0.0; n = 0; visible = true; var sc: Vector2 = get_viewport().get_visible_rect().size; var br := minf(620.0, sc.x * .40); var ho := br * .66
-	vak = Control.new(); vak.size = Vector2(br, ho); vak.position = Vector2(sc.x, (sc.y - ho) * .42); vak.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(vak); var ach := Panel.new(); ach.size = vak.size; ach.add_theme_stylebox_override("panel", O_.vlak(Color(.004, .010, .020, .96), 6, Color(.55, .70, .82, .35), 1)); ach.mouse_filter = Control.MOUSE_FILTER_IGNORE; vak.add_child(ach)
+	vak = Control.new(); vak.size = Vector2(br, ho); vak.position = Vector2(sc.x, (sc.y - ho) * .42); vak.mouse_filter = Control.MOUSE_FILTER_IGNORE; vak.clip_contents = true; add_child(vak); var ach := Panel.new(); ach.size = vak.size; ach.add_theme_stylebox_override("panel", O_.vlak(Color(.004, .010, .020, .96), 6, Color(.55, .70, .82, .35), 1)); ach.mouse_filter = Control.MOUSE_FILTER_IGNORE; vak.add_child(ach)
 	vp = SubViewport.new(); vp.own_world_3d = true; vp.size = Vector2i(int(br * 1.5), int(ho * 1.5)); vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.transparent_bg = true; vak.add_child(vp)
-	var beeld := TextureRect.new(); beeld.texture = vp.get_texture(); beeld.size = vak.size; beeld.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; beeld.mouse_filter = Control.MOUSE_FILTER_IGNORE; vak.add_child(beeld)
+	var beeld := TextureRect.new(); beeld.texture = vp.get_texture(); beeld.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; beeld.stretch_mode = TextureRect.STRETCH_SCALE; beeld.mouse_filter = Control.MOUSE_FILTER_IGNORE; vak.add_child(beeld); beeld.size = vak.size
 	m = Mens.new(); vp.add_child(m); m.maak(s.mens.naam, Color.WHITE, 0.0, Color.WHITE); for i in 17: m.B[i] = s.mens.B[i]; m.loc[i] = s.mens.loc[i]
 	for i in 12: if i < s.mens.HB.size(): m.HB[i] = s.mens.HB[i]
 	m.heup = s.mens.heup; m.breuk = s.mens.breuk.duplicate(); m.Bb = s.mens.Bb.duplicate(); m.klaar(); m.ver_.visible = false; m.mi.visible = true
@@ -53,7 +53,7 @@ func toon(s) -> void:
 	_botten(s); var ma: float = m.maat; midden = Vector3.ZERO; for i in 17: midden += m.loc[i] * ma / 17.0
 	as_ = (m.loc[4] - (m.loc[13] + m.loc[16]) * .5); as_.y = 0.0; as_ = as_.normalized() if as_.length() > .1 else Vector3.RIGHT
 	var ver := .6; for i in 17: ver = maxf(ver, absf((m.loc[i] * ma - midden).dot(as_)) + .18)
-	cam = Camera3D.new(); vp.add_child(cam); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.keep_aspect = Camera3D.KEEP_WIDTH; cam.size = ver * 2.25; cam.near = .05; cam.far = 8.0; cam.current = true
+	cam = Camera3D.new(); vp.add_child(cam); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.keep_aspect = Camera3D.KEEP_WIDTH; cam.size = ver * 2.5; cam.near = .05; cam.far = 8.0; cam.current = true
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(.004, .010, .020); cam.environment = e
 	merk = []; var ks: Array = s.letsel.keys().filter(func(k): return k != "schaaf" and k != "blauw"); ks.sort_custom(func(a, b): return s.letsel[a].ais > s.letsel[b].ais); if ks.is_empty(): ks = s.letsel.keys()
 	for k in ks.slice(0, 6): merk.append({"p": _punt(s, k) * ma, "deel": s.letsel[k].deel, "wat": s.letsel[k].wat, "erg": s.letsel[k].ais})
@@ -68,9 +68,9 @@ func _teken() -> void:
 		else: re += 1
 		var r := 9.0 + 5.0 * (1.0 - a) + sin(t * 4.0 + i) * 1.2; var kl := Color(1.0, .16, .10, a) if q.erg >= 3 else Color(1.0, .52, .18, a)
 		teken.draw_circle(p, r * 1.7, Color(kl, .16 * a)); teken.draw_arc(p, r, 0, TAU, 28, kl, 1.8, true)
-		var tx := 16.0 if links else W.x * .56; var ty := (44.0 + rij * 46.0) if links else (W.y - 20.0 - (2 - mini(rij, 2)) * 46.0); var br := W.x * .42
-		teken.draw_line(p + (Vector2(tx + 6, ty + 4) - p).normalized() * r, Vector2(tx + 6, ty + (6 if ty < p.y else -30)), Color(kl, .45 * a), 1.0, true); teken.draw_string(O_.letter(true), Vector2(tx, ty - 14), q.deel, HORIZONTAL_ALIGNMENT_LEFT, br, 13, Color(.92, .95, 1.0, a))
-		teken.draw_multiline_string(f, Vector2(tx, ty + 1), q.wat, HORIZONTAL_ALIGNMENT_LEFT, br, 11, 2, Color(.70, .80, .90, a * .9))
+		var tx := 16.0 if links else W.x * .56; var ty := (64.0 + rij * 50.0) if links else (W.y - 34.0 - (2 - mini(rij, 2)) * 50.0); var br := W.x * .42
+		teken.draw_line(p + (Vector2(tx + 6, ty + 4) - p).normalized() * r, Vector2(tx + 6, ty + (6 if ty < p.y else -30)), Color(kl, .45 * a), 1.0, true); teken.draw_string(O_.letter(true), Vector2(tx, ty - 14), q.deel, HORIZONTAL_ALIGNMENT_LEFT, br, 15, Color(.92, .95, 1.0, a))
+		teken.draw_multiline_string(f, Vector2(tx, ty + 2), q.wat, HORIZONTAL_ALIGNMENT_LEFT, br, 12, 2, Color(.70, .80, .90, a * .9))
 func _botten(s) -> void:
 	## het echte skelet in dezelfde houding. Wat gebroken is, staat ook echt scheef
 	var bm: ArrayMesh = load("res://assets/botten.res"); var bj: PackedVector3Array = bm.get_meta("joints"); var sk := Skeleton3D.new(); m.add_child(sk); sk.scale = Vector3.ONE * m.maat; var skin := Skin.new(); var L: Array = m.loc; var B: Array = m.B; var le: Dictionary = s.letsel
