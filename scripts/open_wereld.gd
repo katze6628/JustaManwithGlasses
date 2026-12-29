@@ -2,7 +2,15 @@ extends Node3D
 ## De wereld van De Man met de Bril: een open Nederlandse wijk met verkeer, buurtbewoners en missies.
 const Fighter := preload("res://scripts/fighter.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res://scripts/nl_bouw.gd"); const Verkeer := preload("res://scripts/nl_verkeer.gd"); const Buurt := preload("res://scripts/nl_buurt.gd"); const Rijder := preload("res://scripts/nl_rijder.gd")
 const Spel := preload("res://scripts/nl_spel.gd"); var spel: Node; const Inst := preload("res://scripts/instellingen.gd"); var menu: CanvasLayer; var verkeer: Node3D; var buurt: Node3D; var rijder: Node; var lig_t := 0.0; var wereld: Node3D; var jebbe: Fighter; var cam: Camera3D; var houder: Node3D; var env: Environment; var zon: DirectionalLight3D; var lucht: ShaderMaterial; var sfx: Node; var mes = null; var gepauzeerd := false; var net: Node; var roof: Node
-var cy := 0.0; var cp := -.12; var cpos := Vector3.ZERO; var cafst := 1.0; var h := 0.0; var klok := 0.0; var tijd := 0; var tw := Vector3(1, 0, 0); var nat := 0.0; var kwal := 2; var regen: GPUParticles3D; var tekst: Label; var tekst_t := 9.0; var tour := ""; var info := false
+var cy := 0.0; var cp := -.12; var cpos := Vector3.ZERO; var cafst := 1.0; var h := 0.0; var klok := 0.0; var tw := Vector3(1, 0, 0);
+var dag := preload("res://scripts/nl_dag.gd").new()
+var tijd: int:      # dagdeel zoals het menu het noemt. Zetten = daarheen springen
+	get: return 0 if dag.delen().x > .5 else (1 if dag.delen().y > .5 else 2)
+	set(v): dag.naar(dag.VAST[clampi(v, 0, 2)])
+var nat: float:      # hoe hard het regent. Zetten = zelf bepalen in plaats van het weer
+	get: return dag.nat
+	set(v): dag.weer = 3 if v > .5 else 2; dag.nat = v; dag.wolk = 1.0; dag.vocht = v
+var kwal := 2; var regen: GPUParticles3D; var tekst: Label; var tekst_t := 9.0; var tour := ""; var info := false
 const RENNEN := {"jebbe": 4.3, "juan": 3.75}      # keer .72: 11 en bijna 10 km/u. Langzamer dan de langzaamste fietser
 static var gemeld := false
 func _enter_tree() -> void:
@@ -10,8 +18,11 @@ func _enter_tree() -> void:
 	gemeld = true      # een keer per spelstart; aan Godot vragen wat er al is mag alleen in de editor
 	for q in [["nl_nat", 1.0], ["nl_avond", 0.0]]:
 		RenderingServer.global_shader_parameter_add(q[0], RenderingServer.GLOBAL_VAR_TYPE_FLOAT, q[1])
+	RenderingServer.global_shader_parameter_add("nl_zon", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))      # rgb = zonlicht op straat, a = hoe hard het regent
+	RenderingServer.global_shader_parameter_add("nl_zonr", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 0, 0))      # xyz = naar de zon, w = hoeveel zon er valt
 func _ready() -> void:
-	randomize()
+	randomize(); dag.zaad = float(randi() % 1000)
+	if tour != "" or OS.has_environment("KWAL") or DisplayServer.get_name() == "headless": dag.weer = 2; dag.uur = 13.5; dag.meteen()      # bij testen altijd hetzelfde weer
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tour="):
 			tour = a.get_slice("=", 1)
@@ -40,7 +51,7 @@ func kies_karakter(k: String) -> bool:
 	if k == karakter: return true
 	if jebbe.ligt() or roof.bezig: return false      # midden in iets: nu even niet
 	var o := jebbe; var n := _speler(k); karakter = k; n.plaats(o.position, o.yaw); n.visible = o.visible; jebbe = n; verkeer.jebbe = n; buurt.jebbe = n; roof.calc.leen(n.J, n.maat); vorig_p = Vector3.INF; o.queue_free(); n.tick(.016); net.karakter_ook(); return true
-func _uitleg() -> void: tekst.text = "DE MAN MET DE BRIL\nW A S D + muis  lopen     Shift  rennen     T  middag / schemer / avond     R  motregen aan of uit\nE  in- of uitstappen, deur opentrekken, 112 bellen     M  kaart     G  vragen en doen     X  scheet (inhouden: persen)     P  plassen     K  mes\nIn de auto:  W A S D  rijden     spatie  handrem     H  toeter     C  camera     B  automaat of schakelen     Z  vertraagd\nEsc  menu: beeld, geluid, besturing     F2  samen spelen     F3  snelheid tonen     F11  volledig scherm"; tekst_t = 11.0
+func _uitleg() -> void: tekst.text = "DE MAN MET DE BRIL\nW A S D + muis  lopen     Shift  rennen     T  twee uur later     R  ander weer\nE  in- of uitstappen, deur opentrekken, 112 bellen     M  kaart     G  vragen en doen     X  scheet (inhouden: persen)     P  plassen     K  mes\nIn de auto:  W A S D  rijden     spatie  handrem     H  toeter     C  camera     B  automaat of schakelen     Z  vertraagd\nEsc  menu: beeld, geluid, besturing     F2  samen spelen     F3  snelheid tonen     F11  volledig scherm"; tekst_t = 11.0
 func _kwaliteit() -> void:
 	var v := get_viewport(); env.ssao_enabled = kwal > 0; env.ssao_radius = 1.1; env.ssao_intensity = 2.0; env.ssr_enabled = kwal > 0; env.ssr_max_steps = [0, 40, 80, 140][kwal]; env.ssil_enabled = kwal > 1; env.ssil_intensity = .7; env.sdfgi_enabled = kwal > 2; env.volumetric_fog_enabled = kwal > 1; v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][kwal]; v.scaling_3d_scale = [.67, 1.0, 1.0, 1.0][kwal]; v.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][kwal]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][kwal], true); RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][kwal]); RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if kwal > 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW); RenderingServer.gi_set_use_half_resolution(true); if_verkeer(); wereld.ver = [0, 0, 1, 2][kwal]
@@ -50,25 +61,31 @@ func if_verkeer() -> void:
 		buurt.aantal_f = [5, 7, 9, 11][kwal]
 		buurt.aantal_l = [4, 6, 8, 10][kwal]
 func _licht(dt: float) -> void:
-	## tw = gewicht van middag, schemer, avond
-	var d := Vector3(1 if tijd == 0 else 0, 1 if tijd == 1 else 0, 1 if tijd == 2 else 0); tw = tw.lerp(d, 1.0 - exp(-dt * 1.4)) if dt < 1 else d; var a := tw.x; var b := tw.y; var c := tw.z
-	zon.light_energy = .62 * a + .16 * b + .035 * c; zon.light_color = Color(1.0, .97, .93) * a + Color(.85, .82, .95) * b + Color(.55, .65, 1.0) * c; env.ambient_light_color = Color(.95, .74, .56); env.ambient_light_sky_contribution = 1.0 - .55 * c; env.adjustment_contrast = 1.14 - .12 * c; env.ambient_light_energy = 1.0 * a + 1.05 * b + .16 * c; env.tonemap_exposure = 1.0 * a + 1.55 * b + 2.3 * c; lucht.set_shader_parameter("schemer", clampf(b + c, 0, 1)); env.fog_light_color = Color(.70, .73, .75) * a + Color(.22, .235, .28) * b + Color(.035, .030, .032) * c; env.fog_density = (.0026 + .0016 * nat) * a + .0040 * b + .0050 * c
-	env.volumetric_fog_density = (.004 * a + .010 * b + .014 * c) * (.5 + nat)
-	env.volumetric_fog_albedo = Color(.8, .83, .86)
-	env.volumetric_fog_ambient_inject = .10 * a + .12 * b
-	var av := .72 * b + c
-	RenderingServer.global_shader_parameter_set("nl_nat", nat)
-	if absf(av - wereld.avond) > .004 or dt >= 1:
-		wereld.zet_avond(av)
+	## tw = gewicht van dag, schemer, nacht. vrij = hoeveel zon er echt op straat valt
+	tw = dag.delen(); var a := tw.x; var b := tw.y; var c := tw.z; var vrij: float = dag.vrij(); var r: Vector3 = dag.richting(); var k: Color = dag.kleur(); var grijs: float = 1.0 - vrij
+	if r.y < -.06: r = Vector3(-r.x, .75, -r.z * .6 - .2).normalized()      # snachts de maan, hoog aan de andere kant
+	else: r.y = maxf(r.y, .012); r = r.normalized()
+	zon.basis = Basis.looking_at(-r, Vector3.UP); var diffuus := (.62 * a + .16 * b) * grijs + .035 * c * (1.0 - dag.wolk * .7)
+	var e := 2.3 * vrij + diffuus; zon.light_energy = e; zon.light_color = (k * (2.3 * vrij / maxf(e, .001)) + (Color(1.0, .97, .93) * a + Color(.85, .82, .95) * b + Color(.55, .65, 1.0) * c) * (diffuus / maxf(e, .001))); zon.light_specular = .55 * vrij
+	zon.light_angular_distance = lerpf(5.0, .6, vrij) if kwal > 1 else 0.0; zon.shadow_blur = lerpf(2.6, 1.0, vrij); zon.light_volumetric_fog_energy = 1.0 + 1.2 * vrij
+	env.ambient_light_color = Color(.95, .74, .56); env.ambient_light_sky_contribution = 1.0 - .55 * c; env.adjustment_contrast = 1.14 - .12 * c; env.ambient_light_energy = 1.0 * a + 1.05 * b + .16 * c; env.tonemap_exposure = belicht(1.0, 1.55, 2.3)
+	env.volumetric_fog_density = (.004 * a + .010 * b + .014 * c) * (.5 + nat); env.volumetric_fog_albedo = Color(.8, .83, .86); env.volumetric_fog_ambient_inject = .10 * a + .12 * b
+	lucht.set_shader_parameter("schemer", clampf(b * 1.2, 0, 1) * (1.0 - c)); lucht.set_shader_parameter("zon_r", dag.richting()); lucht.set_shader_parameter("wolk", dag.wolk); lucht.set_shader_parameter("vrij", vrij); lucht.set_shader_parameter("schuif", (dag.dag * 24.0 + dag.uur) * 1.4)
+	var av := .72 * b + c; RenderingServer.global_shader_parameter_set("nl_nat", dag.vocht); RenderingServer.global_shader_parameter_set("nl_zonr", Vector4(r.x, r.y, r.z, vrij)); RenderingServer.global_shader_parameter_set("nl_zon", Vector4(k.r, k.g, k.b, 0) * vrij * (2.3 * clampf(dag.hoogte() * 1.6 + .12, 0, 1)) + Vector4(0, 0, 0, nat))
+	if absf(av - wereld.avond) > .004 or dt >= 1: wereld.zet_avond(av)
+func belicht(dag_: float, schemer_: float, nacht_: float) -> float:
+	## het oog went: in de volle zon knijpt het toe
+	return lerpf(dag_, dag_ * lerpf(1.30, .92, smoothstep(.04, .45, dag.hoogte())), dag.vrij()) * tw.x + schemer_ * tw.y + nacht_ * tw.z
 func _process(d: float) -> void:
 	var dt := minf(d, .05)
 	klok += dt
 	if gepauzeerd:
 		return
+	dag.tik(dt)
 	if net.paneel.visible or spel.film.bezig: jebbe.wil.move = Vector3.ZERO
 	elif tour == "" and not verkeer.rijdt: _besturing()
 	roof.voor(dt); rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
-	_geen_sprong(dt); wereld.tik(jebbe.position); verkeer.nat = nat; verkeer.tik(dt); buurt.nat = nat; buurt.tik(dt); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
+	_geen_sprong(dt); wereld.tik(jebbe.position); verkeer.nat = dag.vocht; verkeer.tik(dt); buurt.nat = nat; buurt.tik(dt); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
 	if not rijder.camera(dt): _camera(dt)
 	rijder.na(dt); roof.na(dt); net.tik(dt); spel.na(dt); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3 and not Spel.Pl.binnen(cam.global_position); _licht(dt)
 	sfx.zet("regen", .20 * nat, dt); sfx.zet("stad", .25, dt); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
@@ -109,13 +126,13 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not verkeer.rijdt and (spel and spel.klik(e.button_index) or roof.klik(e.button_index)): return
 	elif (e is InputEventKey or e is InputEventJoypadButton) and rijder and rijder.actie(e): return
 	elif e is InputEventJoypadButton and e.pressed and rijder.knop(e.button_index): return
-	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y: tijd = (tijd + 1) % 3
+	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y: if not net.aan() or net.is_host(): dag.spoel = 2.0
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if rijder.toets(e.physical_keycode): return
 		match e.physical_keycode:
 			KEY_T, KEY_R when net.aan() and not net.is_host(): rijder.zeg("Dagdeel en regen regelt de host.", 2.0)
-			KEY_T: tijd = (tijd + 1) % 3
-			KEY_R: nat = 0.0 if nat > .5 else 1.0
+			KEY_T: dag.spoel = 2.0; rijder.zeg("Twee uur later.", 2.0)
+			KEY_R: dag.weer = wrapi(dag.weer + 1, -1, 4); rijder.zeg("Weer: %s." % ["gaat vanzelf", "helder", "half bewolkt", "grijs", "regen"][dag.weer + 1], 2.0)
 			KEY_F1: menu.open(1)
 			KEY_F3:
 				info = not info

@@ -2,10 +2,10 @@ extends Node
 ## Samen spelen. Een speler maakt een kamer en geeft de code door (nl_kamer.gd), of host met een IP-adres (UDP-poort 24565).
 ## Gedeeld: spelers, meerijden, hun auto's met schade, geluid en lichten, geparkeerde auto's die van hun plek zijn, dagdeel en regen. Nog niet gedeeld: verkeer, fietsers en slachtoffers.
 ## Elke speler rekent zijn eigen lijf en auto uit en stuurt de stand 30 keer per seconde, met de tijd erbij; de host geeft alles door.
-const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 9; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
+const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 10; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
 const Mens := preload("res://scripts/nl_mens.gd")
 const Mensen := preload("res://scripts/nl_buurtnet.gd"); var mensen; const Fiets := preload("res://scripts/nl_fiets.gd"); const Kamer := preload("res://scripts/nl_kamer.gd"); var kamer; var code_l: Label; var veld_code: LineEdit; var extra: VBoxContainer; var kopie: Button
-var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var eigen_id := 0; var schade_h := 0; var bekend := {}; var paneel: PanelContainer; var veld_naam: LineEdit; var veld_ip: LineEdit; var veld_poort: LineEdit; var status: Label; var knoppen := {}; var plekken := PLEKKEN; var klok := 0.0; var poort := POORT; var weer := Vector2i(-1, -1)
+var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var eigen_id := 0; var schade_h := 0; var bekend := {}; var paneel: PanelContainer; var veld_naam: LineEdit; var veld_ip: LineEdit; var veld_poort: LineEdit; var status: Label; var knoppen := {}; var plekken := PLEKKEN; var klok := 0.0; var poort := POORT; var weer := -9; var weer_t := 0.0
 class Speler:
 	var id := 0; var naam := ""; var kar := "jebbe"; var lijf = null; var bord: Label3D; var auto = null; var mee = null; var knal_t := -9.0; var fiets = null; var buf: Array = []; var speel := -1.0; var voor := .06; var zwabber := .01; var fout := Vector2.ZERO; var gezet := Vector2.INF; var doel := {}; var p := Vector2.ZERO; var oud := 0.0; var klaar := false; var schade := {}
 func start(m) -> void:
@@ -60,7 +60,7 @@ func _los(s: String) -> void: _sluit(); _zeg(s); g.rijder.zeg(s.get_slice("\n", 
 func _sluit() -> void:
 	for i in spelers.keys(): _ruim(i)
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer: multiplayer.multiplayer_peer.close()
-	mensen.leeg(); multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); schade_h = 0; weer = Vector2i(-1, -1)
+	mensen.leeg(); multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); schade_h = 0; weer = -9
 func _adressen() -> Array:
 	var u := []
 	for a in IP.get_local_addresses(): if a.begins_with("192.168.") or a.begins_with("10.") or (a.begins_with("172.") and int(a.get_slice(".", 1)) in range(16, 32)): u.append(a)
@@ -81,13 +81,13 @@ func _weg(id: int) -> void:
 	if versie != VERSIE: nee.rpc_id(id, "Jullie spelversies verschillen. Haal allebei de nieuwste versie op."); get_tree().create_timer(.5).timeout.connect(func(): if is_host() and id in multiplayer.get_peers(): multiplayer.multiplayer_peer.disconnect_peer(id)); return
 	naam = _net_naam(naam); kar = Kar.goed(kar); var jp: Vector3 = g.jebbe.position; var anderen := {1: [mij, g.karakter]}
 	for i in spelers: anderen[i] = [spelers[i].naam, spelers[i].kar]
-	welkom.rpc_id(id, anderen, Vector2(jp.x + 1.4, jp.z + .8), g.tijd, g.nat, g.wereld.genomen.keys())
+	welkom.rpc_id(id, anderen, Vector2(jp.x + 1.4, jp.z + .8), g.dag.stand(), g.wereld.genomen.keys())
 	for i in spelers: nieuw.rpc_id(i, id, naam, kar)
 	mensen.opnieuw(); _maak(id, naam, kar); g.rijder.zeg("%s doet mee." % naam, 4.0); schade_h = 0; _losse_autos(id); _lijst()
 @rpc("authority", "call_remote", "reliable") func nee(waarom: String) -> void: _los(waarom.left(200))
-@rpc("authority", "call_remote", "reliable") func welkom(anderen: Dictionary, plek: Vector2, tijd: int, nat: float, weg: Array) -> void:
+@rpc("authority", "call_remote", "reliable") func welkom(anderen: Dictionary, plek: Vector2, lucht_: Array, weg: Array) -> void:
 	for i in anderen: if anderen[i] is Array and anderen[i].size() == 2: _maak(int(i), _net_naam(str(anderen[i][0])), Kar.goed(anderen[i][1]))
-	g.tijd = clampi(tijd, 0, 2); g.nat = clampf(nat, 0, 1); _haal_weg(weg)
+	g.dag.lees(lucht_); _haal_weg(weg)
 	if g.rijder.auto: g.rijder.auto.vel = Vector2.ZERO; g.rijder.uitstappen()
 	if g.rijder.mee: g.rijder.mee_uit(true)
 	g.wereld.tik(Vector3(plek.x, 0, plek.y), true); g.jebbe.plaats(g.wereld.duw_uit(Vector3(plek.x, 0, plek.y), .3), g.jebbe.yaw); g.vorig_p = Vector3.INF; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); schade_h = 0; paneel.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; g.rijder.zeg("Je speelt samen met %s." % ", ".join(spelers.values().map(func(s): return s.naam)), 5.0); _lijst()
@@ -126,7 +126,8 @@ func tik(dt: float) -> void:
 	acc += dt
 	if acc >= 1.0 / HZ and (is_host() or spelers.size() > 0):
 		acc = fmod(acc, 1.0 / HZ); _stuur()
-		if is_host() and weer != Vector2i(g.tijd, roundi(g.nat)): weer = Vector2i(g.tijd, roundi(g.nat)); lucht.rpc(g.tijd, g.nat)
+		weer_t -= 1.0 / HZ
+		if is_host() and (weer != g.dag.weer or weer_t <= 0.0 or g.dag.spoel > 0.0 and weer_t < 4.8): weer = g.dag.weer; weer_t = 5.0; lucht.rpc(g.dag.stand())
 	for i in spelers: _beweeg(spelers[i], dt)
 	wijzer.queue_redraw()
 func _stuur() -> void:
@@ -242,7 +243,7 @@ func toeter_ook(w) -> void: if aan() and w.net_id: toeter.rpc(w.net_id)
 @rpc("any_peer", "call_remote", "reliable") func schade(nid: int, d: Dictionary) -> void:
 	if not spelers.has(multiplayer.get_remote_sender_id()): return
 	for w in V.wagens: if w.net_id == nid: _pak_uit(w, d); return
-@rpc("authority", "call_remote", "reliable") func lucht(tijd: int, nat: float) -> void: g.tijd = clampi(tijd, 0, 2); g.nat = clampf(nat, 0, 1)
+@rpc("authority", "call_remote", "reliable") func lucht(s: Array) -> void: g.dag.lees(s)
 func _auto(nid: int, t: int, kent: int, kleur: Color, p: Vector2, fwd: Vector2):
 	for w in V.wagens: if w.net_id == nid: return w
 	for w in V.wagens:      # allebei tegelijk dezelfde auto gepakt: het blijft een auto, met het nummer van de speler met het laagste nummer

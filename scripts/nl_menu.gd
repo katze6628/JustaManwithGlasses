@@ -53,7 +53,7 @@ func _bouw() -> void:
 	balk = HBoxContainer.new(); balk.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); balk.offset_left = -500; balk.offset_right = -72; balk.offset_top = -96; balk.offset_bottom = -48; balk.alignment = BoxContainer.ALIGNMENT_END; balk.add_theme_constant_override("separation", 10); wortel.add_child(balk)
 	_knop(balk, "Standaard", _std_beeld); knopen["annuleren"] = _knop(balk, "Annuleren", _annuleer); knopen["toepassen"] = _knop(balk, "Toepassen", _toepassen, true)
 	# spel
-	var a: VBoxContainer = bladen[0][1]; O.kop(a, "Speler"); _keus(a, "karakter", "Karakter", Kar.ids().map(func(k): return Kar.L[k].naam), "Met wie je door de wijk loopt. Wisselt meteen, ook tijdens het samen spelen. Jebbe is 26 en thuis, Juan is 22 en kok tegen wil en dank."); O.kop(a, "Wereld"); _keus(a, "dagdeel", "Dagdeel", ["Middag", "Schemer", "Avond"], "Hoe laat het is in de wijk. Werkt meteen."); _vink(a, "regen_aan", "Motregen", "Nat wegdek, plassen en minder grip."); O.kop(a, "Rijden en kijken"); _keus(a, "bak", "Versnellingsbak", ["Automaat", "Schakelen", "Schakelen met koppeling"], "Bij de automaat hoef je alleen gas te geven. Bij schakelen gaat Shift omhoog en Ctrl omlaag."); _schuif(a, "muis", "Muisgevoeligheid", .2, 3.0, .05, func(x): return "%d%%" % roundi(x * 100), "Hoe snel de camera met je muis meedraait."); O.kop(a, "Samen"); _actie(a, "Samen spelen", "Openen", func(): dicht(); g.net.open(), "Een wijk openzetten of bij iemand meedoen.")
+	var a: VBoxContainer = bladen[0][1]; O.kop(a, "Speler"); _keus(a, "karakter", "Karakter", Kar.ids().map(func(k): return Kar.L[k].naam), "Met wie je door de wijk loopt. Wisselt meteen, ook tijdens het samen spelen. Jebbe is 26 en thuis, Juan is 22 en kok tegen wil en dank."); O.kop(a, "Wereld"); _schuif(a, "uur", "Hoe laat het is", 0.0, 23.75, .25, func(x): return "%02d:%02d" % [int(x), roundi(fmod(x, 1.0) * 60.0)], "De tijd loopt vanzelf door: een etmaal duurt 48 minuten."); _keus(a, "weer", "Weer", ["Gaat vanzelf", "Helder", "Half bewolkt", "Grijs", "Regen"], "Regen maakt de straat nat en glad. Opdrogen duurt een paar uur."); O.kop(a, "Rijden en kijken"); _keus(a, "bak", "Versnellingsbak", ["Automaat", "Schakelen", "Schakelen met koppeling"], "Bij de automaat hoef je alleen gas te geven. Bij schakelen gaat Shift omhoog en Ctrl omlaag."); _schuif(a, "muis", "Muisgevoeligheid", .2, 3.0, .05, func(x): return "%d%%" % roundi(x * 100), "Hoe snel de camera met je muis meedraait."); O.kop(a, "Samen"); _actie(a, "Samen spelen", "Openen", func(): dicht(); g.net.open(), "Een wijk openzetten of bij iemand meedoen.")
 	O.kop(a, "De buurt"); _knop(a, "Nieuwe buurt beginnen: iedereen is er weer", func(): g.spel.schuld.opnieuw(); g.spel.klant_check(); g.rijder.zeg("Een andere wijk, dezelfde straten. Jij weet nog hoe het was.", 6.0))
 	# beeld
 	var b: VBoxContainer = bladen[1][1]; O.kop(b, "Kwaliteit"); _keus(b, "kwal", "Stand", ["Laag", "Midden", "Hoog", "Ultra", "Aangepast"], "Zet alles hieronder in een keer goed. Midden is bedoeld voor een gewone videokaart, Ultra voor een zware."); O.kop(b, "Scherm"); _keus(b, "scherm", "Weergave", ["Venster", "Randloos", "Volledig scherm"], "Randloos wisselt het makkelijkst met andere programma's."); _keus(b, "maat", "Venstergrootte", ["1280 x 720", "1600 x 900", "1920 x 1080", "2560 x 1440", "3840 x 2160"], "Alleen van belang in een venster."); _keus(b, "vsync", "V-sync", ["Uit", "Aan", "Adaptief"], "Voorkomt scheuren in het beeld. Uit geeft de kortste reactietijd."); _keus(b, "fps", "Hoogste beeldsnelheid", ["Onbeperkt", "30", "60", "120", "144", "165", "240"], "Een grens houdt je videokaart koeler en stiller."); _schuif(b, "helder", "Helderheid", .7, 1.4, .01, func(x): return "%d%%" % roundi(x * 100), "Je ziet het verschil meteen achter dit menu.")
@@ -108,7 +108,7 @@ func _uit_o(o: Dictionary) -> Dictionary: return {"schaal": o.schaal, "aa": 0 if
 func _naar_o() -> Dictionary:
 	var f := velden; var aa: int = f.aa.selected; return {"schaal": f.schaal.value, "smaa": aa > 0, "msaa": maxi(0, aa - 1), "aniso": f.aniso.selected, "schaduw": f.schaduw.selected, "ssao": f.ao.selected > 0, "ssil": f.ao.selected == 2, "ssr": f.spiegel.selected > 0, "probe": f.spiegel.selected == 2, "sdfgi": f.sdfgi.button_pressed, "mist3d": f.mist3d.button_pressed, "ver": f.ver.value, "gras": f.gras.value, "regen": int(f.regen.value)}
 func _vul() -> void:
-	bezig = true; var f := velden; f.dagdeel.selected = g.tijd; f.karakter.selected = maxi(0, Kar.ids().find(g.karakter)); f.regen_aan.button_pressed = g.nat > .5; f.muis.value = W.muis; f.bak.selected = g.rijder.bakstand; f.scherm.selected = W.scherm; f.maat.selected = maxi(0, MATEN.find(W.maat)); f.vsync.selected = W.vsync; f.fps.selected = maxi(0, FPS.find(W.fps)); f.helder.value = W.helder; f.kwal.selected = W.kwal
+	bezig = true; var f := velden; f.uur.value = snappedf(g.dag.uur, .25); f.karakter.selected = maxi(0, Kar.ids().find(g.karakter)); f.weer.selected = g.dag.weer + 1; f.muis.value = W.muis; f.bak.selected = g.rijder.bakstand; f.scherm.selected = W.scherm; f.maat.selected = maxi(0, MATEN.find(W.maat)); f.vsync.selected = W.vsync; f.fps.selected = maxi(0, FPS.find(W.fps)); f.helder.value = W.helder; f.kwal.selected = W.kwal
 	for x in f.values(): if x is HSlider: x.value_changed.emit(x.value)
 	if hd(): _vul_los(W.eigen if W.kwal == 4 and W.eigen.size() else g.STANDEN[mini(W.kwal, 3)])
 	else: f.kwal.set_item_disabled(4, true)
@@ -124,13 +124,13 @@ func _vul_los(o: Dictionary) -> void:
 func _veranderd(k: String) -> void:
 	if bezig: return
 	var f := velden
-	if not k in ["karakter", "dagdeel", "regen_aan", "muis", "bak"]: _gewijzigd(true)
+	if not k in ["karakter", "uur", "weer", "muis", "bak"]: _gewijzigd(true)
 	match k:
 		"karakter":
 			if g.kies_karakter(Kar.ids()[f.karakter.selected]): W.karakter = g.karakter; I.D.karakter = g.karakter; I.bewaar(); uitleg.text = Kar.L[g.karakter].over
 			else: f.karakter.selected = Kar.ids().find(g.karakter); uitleg.text = "Dat kan nu even niet."
-		"dagdeel": if not g.net.aan() or g.net.is_host(): g.tijd = f.dagdeel.selected
-		"regen_aan": if not g.net.aan() or g.net.is_host(): g.nat = 1.0 if f.regen_aan.button_pressed else 0.0
+		"uur": if not g.net.aan() or g.net.is_host(): g.dag.uur = f.uur.value; g.dag.spoel = 0.0
+		"weer": if not g.net.aan() or g.net.is_host(): g.dag.weer = f.weer.selected - 1
 		"muis": W.muis = f.muis.value; I.D.muis = W.muis; I.bewaar()
 		"bak": g.rijder.kies_bak(f.bak.selected)
 		"scherm": W.scherm = f.scherm.selected

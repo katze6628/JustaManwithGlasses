@@ -21,7 +21,7 @@ func _ready() -> void:
 	lucht.shader = load("res://hd/shaders/hd_lucht.gdshader"); _basis(); _kwaliteit(); _licht(1.0)
 	if tour == "" and not OS.has_environment("KWAL"): Inst.beeld(self)
 	# lens: heel lichte vignet en filmkorrel, zoals een echte camera
-	var vl := CanvasLayer.new(); vl.layer = -1; add_child(vl); var vr := ColorRect.new(); vr.set_anchors_preset(Control.PRESET_FULL_RECT); vr.mouse_filter = Control.MOUSE_FILTER_IGNORE; var vm := ShaderMaterial.new(); vm.shader = Shader.new(); vm.shader.code = "shader_type canvas_item; float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } void fragment(){ vec2 q=UV-.5; float v=smoothstep(.25,.95,dot(q,q)*2.); float g=h(floor(FRAGCOORD.xy)+fract(TIME)*91.)-.5; COLOR=vec4(vec3(g>0.?.7*(1.-v):0.),v*.22+abs(g)*.018); }"; vr.material = vm; vl.add_child(vr)
+	var vl := CanvasLayer.new(); vl.layer = -1; add_child(vl); var vr := ColorRect.new(); vr.set_anchors_preset(Control.PRESET_FULL_RECT); vr.mouse_filter = Control.MOUSE_FILTER_IGNORE; var vm := ShaderMaterial.new(); vm.shader = Shader.new(); vm.shader.code = "shader_type canvas_item; float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } void fragment(){ vec2 q=UV-.5; float v=smoothstep(.25,.95,dot(q,q)*2.); float g=h(floor(FRAGCOORD.xy)+fract(TIME)*91.)-.5; COLOR=vec4(vec3(g>0.?.7*(1.-v):0.),v*.22+abs(g)*.010); }"; vr.material = vm; vl.add_child(vr)
 	for a in OS.get_cmdline_user_args(): if a == "--meting": _meet()
 # ------------------------------------------------------------------ materialen: bestaande stoffen krijgen een nieuwe shader
 func _code(p: String) -> String: return (load(p) as Shader).code
@@ -132,6 +132,7 @@ func _kwaliteit() -> void:
 	kwal = clampi(kwal, 0, 3); var k := kwal
 	o = STANDEN[k].duplicate(); toepassen()
 func toepassen() -> void:
+	lucht.set_shader_parameter("fijnheid", [2, 3, 4, 5][kwal])
 	## alle keuzes uit o doorvoeren; geldt alleen voor dit venster
 	var v := get_viewport(); var s: int = o.schaduw; v.msaa_3d = o.msaa; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if o.smaa else Viewport.SCREEN_SPACE_AA_DISABLED; v.anisotropic_filtering_level = o.aniso; v.use_occlusion_culling = o.occ; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if o.schaal < 1 else Viewport.SCALING_3D_MODE_BILINEAR; v.scaling_3d_scale = o.schaal; v.fsr_sharpness = 1.0; v.mesh_lod_threshold = [2.0, 1.2, 1.0, .5][s]; v.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][s]
 	env.ssao_enabled = o.ssao; env.ssao_radius = .9; env.ssao_intensity = 2.4; env.ssao_power = 1.4; env.ssao_light_affect = .12; env.ssao_ao_channel_affect = .5; env.ssr_enabled = o.ssr; env.ssr_max_steps = [32, 48, 96, 192][kwal]; env.ssil_enabled = o.ssil; env.ssil_radius = 4.0; env.ssil_intensity = .8; env.sdfgi_enabled = o.sdfgi; env.volumetric_fog_enabled = o.mist3d
@@ -145,8 +146,11 @@ func toepassen() -> void:
 func _licht(dt: float) -> void:
 	super(dt)
 	if not hk: return
-	var a := tw.x; var b := tw.y; var c := tw.z; env.adjustment_contrast = 1.16 - .10 * c; env.adjustment_saturation = 1.05; env.tonemap_exposure = (1.62 if o.sdfgi else 1.42) * a + 1.75 * b + 2.4 * c; env.ambient_light_energy = 1.0 * a + 1.05 * b + .20 * c; zon.light_energy = .55 * a + .12 * b + .03 * c
-	env.fog_light_color = Color(.60, .635, .675) * a + Color(.20, .22, .27) * b + Color(.035, .031, .034) * c; env.fog_density = (.0016 + .0016 * nat) * a + .0034 * b + .0044 * c; env.volumetric_fog_density = (.002 * a + .008 * b + .013 * c) * (.4 + nat)
+	var a := tw.x; var b := tw.y; var c := tw.z; var vrij: float = dag.vrij(); var y: float = dag.hoogte(); var laag := 1.0 - smoothstep(.0, .42, y); env.adjustment_contrast = 1.16 - .10 * c - .05 * vrij; env.adjustment_saturation = 1.05 + .05 * vrij; env.tonemap_exposure = belicht(1.62 if o.sdfgi else 1.42, 1.75, 2.4); env.ambient_light_energy = 1.0 * a + 1.05 * b + .20 * c
+	var z: Color = dag.kleur(); var helder: float = 1.0 - smoothstep(.45, .95, dag.wolk); var ver_ := Color(.60, .635, .675).lerp(Color(.50, .60, .72).lerp(Color(z.r * .95, z.g * .86, z.b * .9 + .10), laag * .75), helder)      # de verte krijgt de kleur van de lucht
+	env.fog_light_color = ver_ * a + Color(.20, .22, .27).lerp(Color(.42, .26, .20), helder * .7) * b + Color(.035, .031, .034) * c; env.fog_sun_scatter = .16 * vrij; var nevel: float = smoothstep(9.8, 7.2, dag.uur) * smoothstep(4.0, 6.5, dag.uur) * (1.0 - nat)      # ochtendnevel boven de sloten
+	env.fog_density = (.0016 + .0016 * nat + .0012 * laag * helder) * a + .0034 * b + .0044 * c + .004 * nevel; env.fog_height_density = .012 + .10 * nevel; env.volumetric_fog_density = (.002 * a + .008 * b + .013 * c) * (.4 + nat) + (.0035 * laag + .012 * nevel) * (a + b); env.volumetric_fog_albedo = Color(.86, .87, .88); env.volumetric_fog_anisotropy = .62; env.volumetric_fog_length = 90
+	zon.light_energy *= 1.0 if vrij > .02 else .9
 	for m in [rm_, sm_]: m.set_shader_parameter("schemer", clampf(b + c, 0, 1))
 	var g: float = wereld.hoogte(cam.global_position); pm_r.set_shader_parameter("grond", g); pm_s.set_shader_parameter("grond", g)
 func _process(d: float) -> void:

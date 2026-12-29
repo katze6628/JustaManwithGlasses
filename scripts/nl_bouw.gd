@@ -46,6 +46,7 @@ static func mat(n: String) -> Material:
 			m = _sh("straat", {"soort": i, "tk": tex(b + "_k"), "tn": tex(b + "_n"), "to_": tex(b + "_o"), "bk": tex("beton_k"), "bn": tex("beton_n")})
 		"water": m = _sh("water")
 		"bast": m = _sh("bast")
+		"loof": m = _sh("loof")
 		"halm": m = _sh("blad")
 		"riet": m = _sh("blad", {"laag": Color(.20, .15, .08), "hoog": Color(.42, .33, .19), "wind": .22, "dor": .5})
 		"haag": m = _sh("blad", {"laag": Color(.075, .115, .035), "hoog": Color(.21, .27, .085), "wind": .008, "dor": .05})
