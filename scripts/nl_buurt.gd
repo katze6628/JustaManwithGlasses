@@ -125,6 +125,7 @@ func _weg(w) -> void:
 	if w is Fietser: w.x.queue_free(); fietsers.erase(w)
 	else: w.n.queue_free(); lopers.erase(w)
 # ------------------------------------------------------------------ elk beeld
+var nieuw_t := 0.0
 func tik(dt: float) -> void:
 	if dt <= 0: return
 	klok += dt; teller += 1; var jp := Vector2(jebbe.position.x, jebbe.position.z); dichtbij.clear()
@@ -142,6 +143,7 @@ func tik(dt: float) -> void:
 			if q.distance_to(jp) < .52 and (jp - w.c).dot(w.fwd) > .25: var dr := Vector3(w.fwd.x, 0, w.fwd.y); jebbe.vel += dr * w.v * .45; jebbe.stoot(dr, clampf(w.v * .12, .2, .6), true); w.v *= .25; w.a = -3.0; w.sta = .01; _bel(w)
 	for w in lopers.duplicate():
 		w.af = w.p.distance_to(jp)
+		if w.deel.has("film"): continue      # speelt net een scene: niet doorlopen en niet opruimen
 		if w.baas != 0: bn.loper(w, dt); if w.af < 6.0: dichtbij.append(w)
 		if w.baas != 0: continue
 		if (w.af > (150.0 if not w.vast else 95.0) or not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)))) and not (_blijft(w.p) and not w.vast): _weg(w); continue
@@ -154,7 +156,8 @@ func tik(dt: float) -> void:
 	elif nf > aantal_f and eigen_f and bn and not bn.aan(): _weg(eigen_f)
 	var n := 0
 	for w in lopers: n += 0 if w.vast or w.deel.has("leven") or w.af > 150.0 else 1
-	if n < ceili(aantal_l * _vol() * druk) and teller % 3 == 0: _nieuwe_loper()
+	nieuw_t -= dt      # een mens maken kost rekentijd: nooit twee vlak na elkaar, en rustiger als je hard rijdt
+	if n < ceili(aantal_l * _vol() * druk) and nieuw_t <= 0.0: nieuw_t = .06 if verkeer.rijdt == null or verkeer.rijdt.vel.length() < 14.0 else .3; _nieuwe_loper()
 	if teller % 40 == 7: _vaste_mensen()
 func _praten(dt: float) -> void:
 	## wie vlakbij is zegt af en toe iets. Een tegelijk, en niet als er net iets ergs gebeurd is

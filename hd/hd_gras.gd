@@ -77,7 +77,8 @@ static func _op(p: Vector2, t: Array) -> float:
 func leeg() -> void: for k in vak: if vak[k]: vak[k].queue_free()
 func opnieuw() -> void: leeg(); vak.clear(); rij.clear(); werk = {}; nu = Vector2i(99999, 0)
 func tik(p: Vector3, tempo := 1) -> void:
-	if wacht.size(): _roosters(0 if tempo > 1 else 1300)
+	var t_ := Time.get_ticks_usec(); var pot: int = g.Haper.rest(.85)
+	if wacht.size() and (tempo > 1 or pot > 60): _roosters(0 if tempo > 1 else pot)
 	stof.set_shader_parameter("voet", Vector4(p.x, p.y, p.z, straal)); var c := Vector2i(floori(p.x / V), floori(p.z / V)); var R := ceili(straal / V)
 	if c != nu and dicht > 0.0:
 		nu = c; rij.clear()
@@ -86,11 +87,16 @@ func tik(p: Vector3, tempo := 1) -> void:
 			if vak[k]: vak[k].queue_free()
 			vak.erase(k)      # ook een leeg vak: anders groeit daar nooit meer gras
 		for d in range(0, R + 1): for x in range(-d, d + 1): for z in range(-d, d + 1): if maxi(absi(x), absi(z)) == d and Vector2(x, z).length() <= R + .5 and not vak.has(c + Vector2i(x, z)) and vlak.has(c + Vector2i(x, z)): rij.append(c + Vector2i(x, z))
-		for k in vak: if vak[k]: _uitdun(k, p)
+		uit_ = vak.keys()
+		if tempo > 1: for k in uit_: if vak[k]: _uitdun(k, p)
 	if tempo > 1:
 		while rij.size() or werk.size(): _stap(p, 0)
-	else: _stap(p, 1200)
-var werk := {}
+	else:
+		while uit_.size() and Time.get_ticks_usec() - t_ < maxi(pot, 120): var k: Vector2i = uit_.pop_back(); if vak.get(k): _uitdun(k, p)
+		pot -= Time.get_ticks_usec() - t_
+		if pot > 60: _stap(p, pot)
+		g.Haper.gebruikt(Time.get_ticks_usec() - t_)
+var werk := {}; var uit_: Array = []
 func _stap(p: Vector3, us: int) -> void:
 	## us = hoeveel microseconden dit beeld mag kosten, 0 = afmaken
 	if werk.is_empty():

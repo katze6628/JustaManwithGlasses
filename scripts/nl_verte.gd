@@ -136,19 +136,26 @@ func tik(p: Vector3, alles := false) -> void:
 				kast[k] = [{} if k == DIJK else _vak(k), vastes(k)]
 			if not klaar: break
 		if klaar: vers = true; t = 0.0; if kast.size() > 900: for k in kast.keys(): if absi(k.x - c.x) > RX + 3 or absi(k.y - c.y) > RZ + 2: kast.erase(k)
+	if _bezig.size() and not alles: _zet_een(); return
 	if vers and t <= 0.0:
 		var st := _staan(); if st == gezien: t = 12.0; return
-		gezien = st; t = 12.0; _zet(c, st)
+		gezien = st; t = 12.0; _bezig = mm.keys(); _bc = c
+		if alles: while _bezig.size(): _zet_een()
 var gezien := {}
 func _staan() -> Dictionary:
 	var bezig := {}; for q in w.rij: bezig[q[0]] = true
 	var u := {"mid": mid}; for k in w.vakken: if not bezig.has(k): u[k] = true
 	return u
-func _zet(c: Vector2i, st: Dictionary) -> void:
-	var b := {}; for s in mm: b[s] = PackedFloat32Array()
+var _bezig: Array = []; var _bc := Vector2i.ZERO
+func _zet_een() -> void:
+	## een soort per beeld opnieuw vullen
+	var s: String = _bezig.pop_back(); var b := PackedFloat32Array(); var vast: bool = s in ["molen", "mast", "kerk", "stolp"]
 	for dx in range(-RX, RX + 1):
 		for dz in range(-RZ, RZ + 1):
-			var k := c + Vector2i(dx, dz); var q: Array = kast[k]
-			if not st.has(k): for s in q[0]: b[s].append_array(q[0][s])
-			for s in q[1]: b[s].append_array(q[1][s])
-	for s in mm: var m: MultiMesh = mm[s].multimesh; var n: int = b[s].size() / 20; m.instance_count = n; if n: m.buffer = b[s]
+			var k := _bc + Vector2i(dx, dz); var q = kast.get(k); if q == null: continue
+			if vast:
+				if q[1].has(s): b.append_array(q[1][s])
+			elif q[0].has(s) and not gezien.has(k): b.append_array(q[0][s])
+	var m: MultiMesh = mm[s].multimesh; var n: int = b.size() / 20
+	if m.instance_count != n: m.instance_count = n
+	if n: m.buffer = b

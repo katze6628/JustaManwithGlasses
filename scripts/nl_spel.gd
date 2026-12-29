@@ -89,10 +89,19 @@ func _film(n: String, d: Dictionary, wie: int) -> void:
 	if n == "slacht" and (not Slager._goed(d) or not str(d.get("wijze", "")) in ["stroom", "heilig"]): return
 	if n == "slacht": slager.geslacht(d)
 	if n in OPDR: schoon(); dienst = 0; kok = 0
-	var na := func(): _na_film(n, d, wie)
+	var echt = null      # de echte persoon wacht buiten beeld op zijn plek tot de scene klaar is
+	if n == "nat":
+		for w in g.buurt.lopers: if w.mens.naam == d.wie and w.p.distance_to(d.p) < 5.0 and (echt == null or w.p.distance_to(d.p) < echt.p.distance_to(d.p)): echt = w
+	var na := func(): _na_nat(echt, d, wie); _na_film(n, d, wie)
 	if film.bezig or g.verkeer.rijdt or not _dichtbij(plek, 70.0) or g.jebbe.ligt(): na.call(); return
 	if kaart.groot: kaart.open(false)
+	if echt: echt.deel["film"] = true; echt.n.visible = false
 	_kies([]); gsm_tijd = 0.0; film.speel(n, d, na)
+func _na_nat(w, d: Dictionary, wie: int) -> void:
+	if w == null or not w in g.buurt.lopers or not is_instance_valid(w.n): return
+	w.deel.erase("film"); w.deel["nat_t"] = leven.klok + 12.0; w.n.visible = true; film._natmaken(w)
+	if w.baas == 0: w.p = d.p; w.dir = d.dir.normalized() if d.dir.length() > .1 else w.dir; w.v = 0.0; w.h = g.Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); w.stop_t = maxf(w.stop_t, 2.5); w.n.position = Vector3(w.p.x, w.h, w.p.y); w.deel["schrik"] = 1.0
+	if wie == ik(): var c := Vector2(g.jebbe.position.x, g.jebbe.position.z); scheet._straks(.1, w.n, "film_%s_nat" % w.mens.naam) if d.get("kort", false) else null; get_tree().create_timer(2.5, false).timeout.connect(func(): if w in g.buurt.lopers and is_instance_valid(w.n): scheet._vlucht(w, c, 1))
 func _na_film(n: String, d: Dictionary, wie: int) -> void:
 	match n:
 		"braden": missie = 3; uitkomst = "opgegeten"; _bewaar(); g.rijder.zeg("Missie voltooid: de parkieten van Ruby. Je hebt drie veren tussen je tanden.", 7.0)

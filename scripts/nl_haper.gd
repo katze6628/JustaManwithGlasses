@@ -4,7 +4,12 @@ extends Node
 const PAD := "user://haper.txt"
 static var t0 := 0; static var deel := {}
 static func merk(n: String) -> void: var u := Time.get_ticks_usec(); deel[n] = deel.get(n, 0) + u - t0; t0 = u
-static func begin() -> void: t0 = Time.get_ticks_usec(); deel.clear()
+static var pot := 2000; static var op := 0; static var beeld := .0166
+static func begin(dt := .0166) -> void:
+	## alle inlaadklussen samen krijgen een achtste van een beeld: 1 ms bij 120 beelden, 2 ms bij 60
+	t0 = Time.get_ticks_usec(); deel.clear(); beeld = lerpf(beeld, dt, .05); pot = clampi(int(beeld * 125000.0), 900, 4000); op = 0
+static func rest(deel_ := 1.0) -> int: return int(pot * deel_) - op      # wat er van het potje over is
+static func gebruikt(us: int) -> void: op += us
 var g; var bestand: FileAccess; var vorig := 0; var ms := PackedFloat32Array(); var gpu := PackedFloat32Array(); var rcpu := PackedFloat32Array(); var klok := 0.0; var regels := 0; var vp: RID; var pijp := [0, 0, 0, 0, 0]; var oud := {}; var beelden := 0; var midden := 8.0; var hapers := 0
 const PIJP := [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]
 func start(m) -> void:

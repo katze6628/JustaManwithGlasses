@@ -77,8 +77,10 @@ func _verwerk(alles := false) -> void:
 	if wacht.is_empty(): return
 	if naam_van.is_empty() or naam_van.size() != Bw.cache.size():
 		for k in Bw.cache: naam_van[Bw.cache[k]] = k
-	var nu := wacht if alles or wacht.size() < 500 else wacht.slice(0, 500); wacht = [] if nu == wacht else wacht.slice(500)
+	var t0 := Time.get_ticks_usec(); var nu := wacht; wacht = []; var i_ := 0; var mag := Haper.rest(.3)
 	for n in nu:
+		i_ += 1
+		if not alles and i_ % 8 == 0 and Time.get_ticks_usec() - t0 > mag: wacht = nu.slice(i_ - 1); break
 		if not is_instance_valid(n) or not n.is_inside_tree(): continue
 		if n is MultiMeshInstance3D: n.set_meta("soort", "gras" if n.visibility_range_end == 34.0 else ("riet" if n.visibility_range_end == 90.0 else "")); n.visibility_range_end_margin = 0.0; _afstand(n); continue
 		if n is MeshInstance3D:
@@ -93,6 +95,7 @@ func _verwerk(alles := false) -> void:
 			if n.name == "uitbuiter": n.layers |= 1 << KR; hvuil = true      # dak boven de zaal: binnen valt geen hemellicht
 			n.set_meta("ver0", Vector2(n.visibility_range_begin, n.visibility_range_end)); _afstand(n)
 		n.add_to_group("hd_ver")
+	Haper.gebruikt(Time.get_ticks_usec() - t0)
 func _afstand(n: GeometryInstance3D) -> void:
 	if n is MultiMeshInstance3D:
 		n.add_to_group("hd_ver")
@@ -117,7 +120,7 @@ func _spiegels() -> void:
 func _spiegel(dt: float) -> void:
 	if not o.probe: return
 	var c: Vector3 = jebbe.position if not verkeer.rijdt else cam.global_position
-	if pfase <= 0 and c.distance_to(pplek) > 9.0 and wereld.rij.is_empty():
+	if pfase <= 0 and c.distance_to(pplek) > (14.0 if not verkeer.rijdt else 70.0) and wereld.rij.is_empty():
 		pi_ = 1 - pi_; pplek = c; pfase = 1.6 if not plaatje else .75; var q: ReflectionProbe = probes[pi_]; q.global_position = Vector3(c.x, 2.4, c.z); q.intensity = 0.001; q.visible = true
 	elif pfase > 0:
 		pfase -= dt
@@ -162,8 +165,24 @@ func _licht(dt: float) -> void:
 	zon.light_energy *= 1.0 if vrij > .02 else .9
 	for m in [rm_, sm_]: m.set_shader_parameter("schemer", clampf(b + c, 0, 1))
 	var g: float = wereld.hoogte(cam.global_position); pm_r.set_shader_parameter("grond", g); pm_s.set_shader_parameter("grond", g)
+var opwarm: Array = []; var opgewarmd := false; var warm_n: Array = []
+func _warm() -> void:
+	## elke shader een keer heel klein voor de camera zetten terwijl het menu nog open staat. Anders maakt de videokaart hem pas klaar als je hem nodig hebt, en dan hapert het
+	if not opgewarmd:
+		opgewarmd = true
+		if DisplayServer.get_name() == "headless" and not OS.has_environment("WARM"): return
+		for map in ["res://shaders/", "res://hd/shaders/"]: for f in ResourceLoader.list_directory(map): if f.ends_with(".gdshader"): var s = load(map + f); if s is Shader and s.get_mode() == Shader.MODE_SPATIAL: var m := ShaderMaterial.new(); m.shader = s; opwarm.append(m)
+		for k in Bw._m: if Bw._m[k] is Material: opwarm.append(Bw._m[k])
+	if opwarm.size():
+		for i in 2:
+			if opwarm.is_empty(): break
+			var x := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3.ONE * .002; x.mesh = b; x.material_override = opwarm.pop_back(); x.position = Vector3(randf_range(-.02, .02), randf_range(-.02, .02), -.35); cam.add_child(x); warm_n.append([x, 4])
+	for q in warm_n.duplicate():
+		q[1] -= 1
+		if q[1] <= 0: q[0].queue_free(); warm_n.erase(q)
 func _process(d: float) -> void:
-	Haper.begin(); _verwerk(); Haper.merk("materiaal"); super(d); if halmen: halmen.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
+	if not opgewarmd or opwarm.size() or warm_n.size(): _warm()
+	Haper.begin(d); _verwerk(); Haper.merk("materiaal"); super(d); if halmen: halmen.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
 	Haper.merk("gras")
 	if rommel: rommel.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
 	Haper.merk("rommel"); if meting: meting.tik(d)

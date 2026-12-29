@@ -40,7 +40,8 @@ func tik(p: Vector3) -> void:
 	val.global_position = Vector3(p.x, p.y + 5.2, p.z); val.visible = not g.Spel.Pl.binnen(p)
 	if dichtheid <= 0.0: return
 	if werk.is_empty() and rij.size(): _begin(rij.pop_front())
-	if werk.size(): _verder(1100)
+	var t_ := Time.get_ticks_usec(); var pot: int = g.Haper.rest()
+	if werk.size() and pot > 60: _verder(pot); g.Haper.gebruikt(Time.get_ticks_usec() - t_)
 var werk := {}
 func leeg() -> void: for k in vak: vak[k].queue_free(); vak.clear(); werk = {}; nu = Vector2i(99999, 0); werk = {}
 func _vul(c: Vector2i) -> void: _begin(c); if werk.size(): _verder(0)
@@ -50,7 +51,7 @@ func _begin(c: Vector2i) -> void:
 	werk = {"q": q, "o": o, "n": n, "bij": bomen.values().filter(func(b): return b.distance_to(Vector2(o.x, o.z)) < 17.0), "l": {"blad": [], "pol": [], "papier": [], "blik": [], "peuk": []}, "i": 0}
 func _verder(us: int) -> void:
 	## us = hoeveel microseconden dit beeld mag kosten, 0 = alles in een keer
-	var t0 := Time.get_ticks_usec(); var q: RandomNumberGenerator = werk.q; var o: Vector3 = werk.o; var bij: Array = werk.bij; var l: Dictionary = werk.l; var n: Node3D = werk.n; var tot := int(260 * dichtheid)
+	var t0 := Time.get_ticks_usec(); var q: RandomNumberGenerator = werk.q; var o: Vector3 = werk.o; var bij: Array = werk.bij; var l: Dictionary = werk.l; var n = werk.n; var tot := int(260 * dichtheid)
 	if not is_instance_valid(n) or n.is_queued_for_deletion(): werk = {}; return
 	while werk.i < tot:
 		if us > 0 and Time.get_ticks_usec() - t0 > us: return
@@ -78,7 +79,12 @@ func _verder(us: int) -> void:
 	for s in l:
 		if l[s].is_empty(): continue
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = s != "pol"; m.mesh = {"blad": blad, "pol": pol, "papier": papier, "blik": blik, "peuk": peuk}[s]; m.instance_count = l[s].size()
-		for i in l[s].size(): m.set_instance_transform(i, l[s][i]); if s != "pol": m.set_instance_custom_data(i, Color(q.randf(), q.randf(), q.randf(), q.randf()))
+		var bf := PackedFloat32Array(); var st_ := 12 if s == "pol" else 16; bf.resize(l[s].size() * st_); var j := 0
+		for t: Transform3D in l[s]:
+			var B: Basis = t.basis; bf[j] = B.x.x; bf[j + 1] = B.y.x; bf[j + 2] = B.z.x; bf[j + 3] = t.origin.x; bf[j + 4] = B.x.y; bf[j + 5] = B.y.y; bf[j + 6] = B.z.y; bf[j + 7] = t.origin.y; bf[j + 8] = B.x.z; bf[j + 9] = B.y.z; bf[j + 10] = B.z.z; bf[j + 11] = t.origin.z
+			if st_ == 16: bf[j + 12] = q.randf(); bf[j + 13] = q.randf(); bf[j + 14] = q.randf(); bf[j + 15] = q.randf()
+			j += st_
+		m.buffer = bf
 		var x := MultiMeshInstance3D.new(); x.multimesh = m; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if s == "blik" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; x.visibility_range_end = {"blad": 34.0, "pol": 30.0, "papier": 26.0, "blik": 30.0, "peuk": 8.0}[s]
 		if stof.has(s): x.material_override = stof[s]
 		n.add_child(x)

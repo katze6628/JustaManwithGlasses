@@ -4,6 +4,7 @@ const Verte := preload("res://scripts/nl_verte.gd")
 var g; var galm: AudioEffectReverb; var t := 0.0; var richting := 0; var af := PackedFloat32Array(); var open_ := .6; var dier_t := 8.0; var uur := -1; var slagen := 0; var slag_t := 0.0; var lus := {}; var baken_t := 0.0; var vlucht = null; var vl_v := Vector3.ZERO; var vl_t := 0.0; var dof := {}
 func start(m) -> void:
 	g = m; af.resize(8); af.fill(.6)
+	for n in ["meeuw", "kauw", "roodborst0", "roodborst1", "houtduif", "kerkklok", "ganzen"]: _st(n)      # vooraf, niet pas als er een vogel roept
 	var b := AudioServer.get_bus_index("Buiten")
 	for i in AudioServer.get_bus_effect_count(b): if AudioServer.get_bus_effect(b, i) is AudioEffectReverb: galm = AudioServer.get_bus_effect(b, i)
 	if galm == null: galm = AudioEffectReverb.new(); galm.hipass = .18; galm.spread = .9; galm.dry = 1.0; galm.wet = .05; AudioServer.add_bus_effect(b, galm)
@@ -11,6 +12,10 @@ func start(m) -> void:
 		if AudioServer.get_bus_index(n + " dof") < 0: AudioServer.add_bus(); var i := AudioServer.bus_count - 1; AudioServer.set_bus_name(i, n + " dof"); AudioServer.set_bus_send(i, n); var l := AudioEffectLowPassFilter.new(); l.cutoff_hz = 620.0; AudioServer.add_bus_effect(i, l); AudioServer.set_bus_volume_db(i, -3.0)
 	for n in ["wind", "bladeren"]: var p := AudioStreamPlayer.new(); p.stream = load("res://assets/geluid/%s.res" % n); p.bus = "Omgeving"; p.volume_db = -80; add_child(p); p.play(); lus[n] = p
 	for n in ["wieken", "hoogspanning"]: var p := AudioStreamPlayer3D.new(); p.stream = load("res://assets/geluid/%s.res" % n); p.bus = "Omgeving"; p.unit_size = 26.0 if n == "wieken" else 7.0; p.max_distance = 420.0 if n == "wieken" else 90.0; p.volume_db = -4; add_child(p); lus[n] = p
+var stem_ := {}
+func _st(n: String) -> AudioStream:
+	if not stem_.has(n): stem_[n] = load("res://assets/geluid/%s.res" % n)
+	return stem_[n]
 func soort() -> String: var W = g.wereld.get_script(); return W.soort(roundi(g.jebbe.position.x / W.CX), roundi(g.jebbe.position.z / W.CZ))
 func _zet(n: String, v: float, dt: float) -> void: var p = lus[n]; p.volume_db = lerpf(p.volume_db, linear_to_db(maxf(.0001, v)), 1.0 - exp(-dt * .8))
 func tik(dt: float) -> void:
@@ -28,7 +33,7 @@ func tik(dt: float) -> void:
 	if slagen > 0 and slag_t <= 0.0: slagen -= 1; slag_t = 2.1; var k := dichtst("kerk", 9); if k != Vector3.INF: ver("kerkklok", k + Vector3(0, 24, 0), 60.0, 1100.0, 0.0, 1.0)
 	if vlucht and is_instance_valid(vlucht): vl_t += dt; vlucht.position += vl_v * dt; if vl_t > 60.0: vlucht.queue_free(); vlucht = null
 func ver(n: String, p: Vector3, eenheid: float, tot: float, db := 0.0, toon := -1.0) -> AudioStreamPlayer3D:
-	var q := AudioStreamPlayer3D.new(); q.stream = load("res://assets/geluid/%s.res" % n); q.unit_size = eenheid; q.max_distance = tot; q.volume_db = db; q.pitch_scale = toon if toon > 0 else randf_range(.92, 1.08); q.bus = "Omgeving"; add_child(q); q.global_position = p; q.finished.connect(q.queue_free); q.play(); return q
+	var q := AudioStreamPlayer3D.new(); q.stream = _st(n); q.unit_size = eenheid; q.max_distance = tot; q.volume_db = db; q.pitch_scale = toon if toon > 0 else randf_range(.92, 1.08); q.bus = "Omgeving"; add_child(q); q.global_position = p; q.finished.connect(q.queue_free); q.play(); return q
 func dichtst(s: String, r: int) -> Vector3:
 	var W = g.wereld.get_script(); var c := Vector2i(roundi(g.jebbe.position.x / W.CX), roundi(g.jebbe.position.z / W.CZ)); var b := Vector3.INF
 	for x in range(-r, r + 1):
@@ -66,7 +71,7 @@ func ganzen() -> void:
 	var n := randi_range(17, 34); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _gans(); m.instance_count = n; var a := randf() * TAU; var d := Vector3(cos(a), 0, sin(a)); vl_v = d * 15.5; vl_t = 0.0
 	for i in n: var s := -1.0 if i % 2 else 1.0; var r := (i + 1) / 2; m.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(s * r * 1.9 * (1.0 if i % 2 else .8) + randf_range(-.4, .4), randf_range(-.7, .7) - r * .05, r * 1.55 + randf_range(-.4, .4)))); m.set_instance_custom_data(i, Color(randf(), randf(), 0, 0))
 	vlucht = MultiMeshInstance3D.new(); vlucht.multimesh = m; vlucht.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vlucht.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var st := ShaderMaterial.new(); st.shader = load("res://shaders/nl_gans.gdshader"); vlucht.material_override = st; vlucht.custom_aabb = AABB(Vector3(-50, -10, -10), Vector3(100, 20, 80)); add_child(vlucht)
-	vlucht.basis = Basis.looking_at(d, Vector3.UP); vlucht.position = g.jebbe.position - d * 330.0 + Vector3(d.z, 0, -d.x) * randf_range(-60, 60) + Vector3(0, randf_range(42, 66), 0); var q := AudioStreamPlayer3D.new(); q.stream = load("res://assets/geluid/ganzen.res"); q.unit_size = 34.0; q.max_distance = 420.0; q.bus = "Omgeving"; q.finished.connect(q.play); vlucht.add_child(q); q.play()
+	vlucht.basis = Basis.looking_at(d, Vector3.UP); vlucht.position = g.jebbe.position - d * 330.0 + Vector3(d.z, 0, -d.x) * randf_range(-60, 60) + Vector3(0, randf_range(42, 66), 0); var q := AudioStreamPlayer3D.new(); q.stream = _st("ganzen"); q.unit_size = 34.0; q.max_distance = 420.0; q.bus = "Omgeving"; q.finished.connect(q.play); vlucht.add_child(q); q.play()
 static func _gans() -> ArrayMesh:
 	## lijf met lange nek, en twee vleugels van twee delen. UV.x = hoe ver op de vleugel
 	var b := Verte.B.new(); b.koker(Vector3(0, 0, .42), Vector3(0, 0, .05), .02, .115, 6, 0); b.koker(Vector3(0, 0, .05), Vector3(0, .02, -.22), .115, .07, 6, 0); b.koker(Vector3(0, .02, -.22), Vector3(0, .05, -.62), .045, .030, 5, 0); b.koker(Vector3(0, .05, -.62), Vector3(0, .045, -.76), .042, .012, 5, 1)

@@ -12,6 +12,7 @@ static func kudde(w, k: Vector2i, v: Dictionary, rechts: bool) -> void:
 		var bezet: Array = []; if kant > 0: bezet.append(Vector2(15, 0))
 		for i in n:
 			var p := Vector2(kant * q.randf_range(7.5, 25.5), q.randf_range(-39.0, 39.0)); var yaw := wind + q.randfn(0.0, .75); var r := q.randf(); var s := q.randf_range(.92, 1.06); var zd := q.randf()
+			if await w._adem(v): return
 			if bezet.any(func(b): return b.distance_to(p) < 3.6): continue
 			bezet.append(p); var h := "liggen" if r < ligt * .7 else ("grazen" if r < .78 else "staan"); var m := _een(v.n, h, Vector3(p.x, -.56 if h == "liggen" else -.46, p.y), yaw, s, zd); m.set_meta("koe", h)
 			var a := absf(sin(yaw)); var b := absf(cos(yaw)); var lx := (.4 * b + 1.05 * a) * s; var lz := (.4 * a + 1.05 * b) * s; w._dicht(v, Vector3(p.x - lx, -.5, p.y - lz), Vector3(p.x + lx, 1.4 if h != "liggen" else .8, p.y + lz))

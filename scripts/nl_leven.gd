@@ -131,7 +131,7 @@ func _een(n: String) -> void:
 		return
 	var s := nu(n)
 	if w:
-		if w.baas != 0 or w.deel.has("stuurt") or w.deel.has("gw"): return      # iemand is met hem bezig
+		if w.baas != 0 or w.deel.has("stuurt") or w.deel.has("gw") or w.deel.has("film") or w.deel.get("nat_t", 0.0) > klok: return      # iemand is met hem bezig
 		if w.deel.has("bezoek_t"):      # staat aan de deur omdat er gebeld is
 			if klok > w.deel.bezoek_t: _binnen(w)
 			return

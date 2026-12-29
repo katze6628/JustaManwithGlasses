@@ -22,30 +22,68 @@ static func soort(cx: int, cz: int) -> String:
 	if a == 4 and b == 2: return "70"
 	return ["70", "30", "nieuw", "70", "30"][posmod(a * 7 + b * 3 + cx / 13, 5)]
 var verte
+const VAST := [Plekken.VAK, Slagerij.VAK, Dijk.VAK]      # duur om te bouwen en er is er maar een van: die blijven staan
+signal verder; var _alles := false; var _t0 := 0; var _tot := 1000; var _loopt := false; var midden := Vector2i(99999, 0); var _ver := -1; var _weg: Array = []
+func _adem(v: Dictionary) -> bool:
+	## tussen twee stukken bouwwerk: is de tijd van dit beeld op, wacht dan op het volgende. Waar = het vak is intussen opgeruimd, stop maar
+	if _alles or Time.get_ticks_usec() - _t0 < _tot: return false
+	await verder
+	return not is_instance_valid(v.n) or v.n.is_queued_for_deletion() or v.get("weg", false)
+func _bouwrij() -> void:
+	_loopt = true
+	while rij.size():
+		var q: Array = rij[0]
+		var u_ := Time.get_ticks_usec(); var bn_: int = Engine.get_process_frames()
+		if vakken.has(q[0]): await q[1].call()
+		if bn_ == Engine.get_process_frames() and Time.get_ticks_usec() - u_ > 2500: Haper.deel["stap " + q[1].get_method()] = Time.get_ticks_usec() - u_
+		var i := rij.find(q)
+		if i >= 0: rij.remove_at(i)
+		if not _alles and Time.get_ticks_usec() - _t0 >= _tot: await verder
+	_loopt = false
 func tik(p: Vector3, alles := false) -> void:
-	if verte == null: verte = Verte.new(); add_child(verte); verte.start(self); alles = true
-	speler = p; var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var nodig = {}
+	if verte == null: verte = Verte.new(); add_child(verte); verte.start(self); alles = true; _voorraad()
+	speler = p; var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ))
+	if c != midden or ver != _ver or alles: midden = c; _ver = ver; _kies(c, alles)
+	elif _nog.size() and rij.size() < 3: _nieuw(_nog.pop_front())
+	Haper.merk("vak nieuw/weg"); _t0 = Time.get_ticks_usec(); _tot = Haper.rest(.62); _alles = alles
+	if _loopt: verder.emit()
+	elif rij.size(): _bouwrij()
+	while alles and rij.size():      # in een keer klaar: ook wat onderweg stilstond
+		if _loopt: verder.emit()
+		else: _bouwrij()
+	_alles = false; _opruimen(alles); Haper.gebruikt(Time.get_ticks_usec() - _t0); Haper.merk("bouw")
+	verte.tik(p, alles); Haper.merk("verte"); Koe.tik(p, get_process_delta_time())
+func _voorraad() -> void:
+	## alle losse bouwstukken een keer maken bij het laden, anders hapert het de eerste keer dat je er een tegenkomt
+	for q in ["huis70", "huis30", "huisnieuw"]: for i in 4: Bw.stuk("%s:%d" % [q, i])
+	for n in ["portiek:0", "portiek:1", "portiek:2", "winkel:0", "winkel:1", "loods", "boom:0", "boom:1", "boom:2", "boom:3", "riet:0", "riet:1", "hekpaal", "kliko", "kast", "paal", "nietje", "fiets:0", "fiets:1", "fiets:2", "abri"]: Bw.stuk(n)
+	for n in Auto.NAAM: for l in 2: _automesh(n, l)
+	for s in ["hoofd", "bedrijf", "polder", "laan", "70", "30", "nieuw"]: _grond(s)
+var _nog: Array = []
+func _kies(c: Vector2i, alles: bool) -> void:
+	var nodig = {}
 	for dx in range(-2 - ver, 3 + ver):
 		for dz in range(-1 - ver / 2, 2 + ver / 2):
 			nodig[c + Vector2i(dx, dz)] = Vector2(dx * .5, dz).length()
 	for k in vakken.keys():
-		if absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2:
+		if (absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2) and not (k in VAST and not rij.any(func(q): return q[0] == k)):
 			for b in vakken[k].d: autos.erase(b); palen.erase(b)
-			vakken[k].n.queue_free(); vakken.erase(k)
-			if rij.size() > 0: rij = rij.filter(func(q): return q[0] != k)
-	var ks = nodig.keys(); ks.sort_custom(func(a, b): return nodig[a] < nodig[b])
-	for k in ks:
-		if not vakken.has(k):
-			_nieuw(k)
-			if not alles:
-				break
-	var t0 = Time.get_ticks_usec()
-	Haper.merk("vak nieuw/weg")
-	while rij.size() > 0 and (alles or Time.get_ticks_usec() - t0 < 2500):
-		var q: Array = rij.pop_front()
-		if vakken.has(q[0]):
-			q[1].call(); Haper.merk("bouw " + q[1].get_method())
-	verte.tik(p, alles); Haper.merk("verte"); Koe.tik(p, get_process_delta_time())
+			vakken[k]["weg"] = true; _weg.append(vakken[k].n); vakken.erase(k)
+			rij = rij.filter(func(q): return q[0] != k)
+	var ks = nodig.keys(); ks.sort_custom(func(a, b): return nodig[a] < nodig[b]); _nog = ks.filter(func(k): return not vakken.has(k))
+	if alles and _ver >= 0 and not vakken.has(VAST[0]): for k in VAST: if not vakken.has(k): _nog.append(k)
+	if alles: for k in _nog: _nieuw(k)
+	if alles: _nog = []
+func _opruimen(alles: bool) -> void:
+	## een vak weghalen kost ook tijd: stukje voor stukje, van achteren
+	while _weg.size():
+		var n: Node3D = _weg[0]
+		if not is_instance_valid(n): _weg.pop_front(); continue
+		if alles: n.queue_free(); _weg.pop_front(); continue
+		while n.get_child_count():
+			if Time.get_ticks_usec() - _t0 > _tot: return
+			n.get_child(n.get_child_count() - 1).free()
+		n.queue_free(); _weg.pop_front()
 func _nieuw(k: Vector2i) -> void:
 	var n = Node3D.new(); n.position = Vector3(k.x * CX, 0, k.y * CZ); add_child(n); var s = soort(k.x, k.y); vakken[k] = {"n": n, "s": s, "d": [], "mm": {}}
 	var v: Dictionary = vakken[k]; var gm = _i(n, _grond(s), Vector3.ZERO, 0); gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -80,7 +118,7 @@ func _mm(v: Dictionary, n: String, t: Transform3D) -> void:
 	if not v.mm.has(n): v.mm[n] = []
 	v.mm[n].append(t)
 func _mm_klaar(k: Vector2i, v: Dictionary) -> void:      # per soort en per stukje in de rij, zodat het nooit hapert
-	for n in v.mm: rij.push_front([k, _mm_soort.bind(k, v, n)])
+	for n in v.mm: rij.insert(1, [k, _mm_soort.bind(k, v, n)])
 func _mm_soort(k: Vector2i, v: Dictionary, n: String) -> void:
 	var gras: bool = n.begins_with("gras") or n.begins_with("riet"); var groep = {}      # gras in stukken van 15 m, zodat de verte niets kost
 	for t in v.mm[n]:
@@ -88,15 +126,15 @@ func _mm_soort(k: Vector2i, v: Dictionary, n: String) -> void:
 		if not groep.has(g): groep[g] = []
 		groep[g].append(t)
 	v.mm.erase(n)
-	for g in groep: rij.push_front([k, _mm_groep.bind(v, n, groep[g], gras)])
+	for g in groep: rij.insert(1, [k, _mm_groep.bind(v, n, groep[g], gras)])
 func _mm_groep(v: Dictionary, n: String, l: Array, gras: bool) -> void:
 	var m = MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = Bw.stuk(n); m.instance_count = l.size(); var c = Vector3.ZERO
 	for t in l: c += t.origin
 	c /= l.size()
-	for i in l.size():
-		var t: Transform3D = l[i]
-		t.origin -= c
-		m.set_instance_transform(i, t)
+	var bf := PackedFloat32Array(); bf.resize(l.size() * 12); var j := 0
+	for t in l:
+		var B: Basis = t.basis; var o_: Vector3 = t.origin - c; bf[j] = B.x.x; bf[j + 1] = B.y.x; bf[j + 2] = B.z.x; bf[j + 3] = o_.x; bf[j + 4] = B.x.y; bf[j + 5] = B.y.y; bf[j + 6] = B.z.y; bf[j + 7] = o_.y; bf[j + 8] = B.x.z; bf[j + 9] = B.y.z; bf[j + 10] = B.z.z; bf[j + 11] = o_.z; j += 12
+	m.buffer = bf
 	var x = MultiMeshInstance3D.new(); x.multimesh = m; x.position = c; v.n.add_child(x)
 	if gras:
 		x.visibility_range_end = 34.0 if n.begins_with("gras") else 90.0
@@ -407,6 +445,7 @@ func _huizenrij(k: Vector2i, v: Dictionary, s: String, kant: int, helft: int) ->
 	var q = _rng(k, kant * 10 + helft); var qs = _rng(k, kant); var B: float = {"70": 5.4, "30": 5.9, "nieuw": 5.7}[s]; var D: float = {"70": 8.8, "30": 8.6, "nieuw": 10.0}[s]; var n = int(43.6 / B); var st: Color = {"70": STEEN, "30": STEEN30, "nieuw": STEENN}[s][qs.randi() % (6 if s == "70" else 3)]; var pn: Color = {"70": PAN[qs.randi() % 3], "30": PAN[3 if qs.randf() < .7 else 1], "nieuw": PAN[2]}[s]
 	var stoep = 4.5 if kant < 0 else 6.5; var fx = kant * (stoep + 4.0); var yaw = -kant * PI / 2; var z0 = (-46.0 if helft == 0 else 46.0 - n * B); var pl: Color = [Color(.62, .61, .56), Color(.26, .30, .30), Color(.50, .42, .26), Color(.72, .71, .68), Color(.17, .24, .30)][qs.randi() % 5]
 	for i in n:
+		if await _adem(v): return
 		var z = z0 + i * B; var var_ = q.randi() % 4; var o = Vector3(fx, 0, z + (B if kant < 0 else 0.0)); var de: Color = DEUR[q.randi() % DEUR.size()]
 		if s == "70" and qs.randf() < .5: de = DEUR[(k.x * 3 + k.y + 80) % DEUR.size()]      # huurwoningen: allemaal dezelfde deur
 		var hz = _z(v, "huis%s:%d" % [s, var_], o, yaw, {"steen": Vector4(st.r, st.g, st.b, fposmod(k.x * .37 + kant * .2, 1.0)), "verf_i": _kl(de), "ruit_i": Vector4(q.randf(), 0, 0, 0), "pan_i": _kl(pn)})
@@ -457,12 +496,15 @@ func _straat(k: Vector2i, v: Dictionary) -> void:
 	var q = _rng(k, 77); var i = 0
 	var z = -43.5
 	while z < 44:
+		if await _adem(v): return
 		if i % 4 == 2:
 			_boompje(v, Vector3(3.5, -.02, z), q, .95)
 			_boomspiegel(v, Vector3(3.5, 0, z))
 		elif q.randf() < .74: _auto(v, Vector3(3.55 + q.randf_range(-.08, .08), -.07, z + q.randf_range(-.25, .25)), (0.0 if q.randf() < .5 else PI) + q.randf_range(-.015, .015), q)
 		z += 5.7; i += 1
-	for j in 4: _lamp(v, Vector3(-4.2, 0, -39.0 + j * 26.0))
+	for j in 4:
+		if await _adem(v): return
+		_lamp(v, Vector3(-4.2, 0, -39.0 + j * 26.0))
 	_z(v, "kast", Vector3(-4.15, 0, 2.2), PI / 2, {}, 80.0); _dicht(v, Vector3(-4.4, 0, 1.6), Vector3(-3.9, 1.1, 2.8)); _paal(v, Vector3(-4.2, 0, -46.0), PI, 0); _paal(v, Vector3(4.9, 0, 46.0), 0, 0); var nm = posmod(k.x * 3 + k.y, 6)
 	for e in [-1, 1]:
 		_z(v, "paal", Vector3(e * 4.9, 0, e * 46.2), 0, {}, 80.0)
@@ -483,12 +525,14 @@ func _boomspiegel(v: Dictionary, p: Vector3) -> void:
 func _kruisweg(k: Vector2i, v: Dictionary, s: String) -> void:
 	var q = _rng(k, 5)
 	for e in [-1, 1]:
+		if await _adem(v): return
 		if s == "hoofd" or s == "laan":
 			if e > 0:
 				_z(v, "boom:1", Vector3(0, .1, 60), 1.0, {}, 300.0)
 				_dicht(v, Vector3(-.3, 0, 59.7), Vector3(.3, 3, 60.3))
 			_paal(v, Vector3(-4.35, 0, e * 46.4), 0 if e < 0 else PI, 3, 4)
 			_paal(v, Vector3(5.3, 0, e * 47.4), PI if e > 0 else 0.0, 2)
+			if await _adem(v): return
 			for x in [-20, 20]:
 				_lamp(v, Vector3(x, 0, e * 55.6), true, 0.0 if e > 0 else PI)
 			for s2 in [-1, 1]: _gras(v, q, minf(s2 * 18.2, s2 * 30.0), maxf(s2 * 18.2, s2 * 30.0), e * 53.7, e * 56.4, 7); _gras(v, q, minf(s2 * 19.0, s2 * 30.0), maxf(s2 * 19.0, s2 * 30.0), e * 48.7, e * 50.9, 7); continue
@@ -496,19 +540,23 @@ func _kruisweg(k: Vector2i, v: Dictionary, s: String) -> void:
 			_gras(v, q, -30, -7.2 if s != "polder" else 30, e * 53.6, e * 56.4, 8)
 			_gras(v, q, 4 if s != "polder" else 0, 30, e * 48.6, e * 51.0, 8)
 		if e > 0: _gras(v, q, -30, -4, 48.6, 51.0, 8)
+		if await _adem(v): return
 		for x in [-22, 21]:
 			if q.randf() < .8: _boompje(v, Vector3(x, 0, e * 49.8), q, 1.25)
+			if await _adem(v): return
 		_lamp(v, Vector3(-12.5 if e < 0 else 12.5, 0, e * 55.8), true, 0.0 if e > 0 else PI); _paal(v, Vector3(5.2, 0, e * 54.4), PI / 2, 2)
 func _hoofd(k: Vector2i, v: Dictionary) -> void:
 	## links: winkelstrip met parkeerplaats
 	var q = _rng(k, 1); var x = -27.0; var st = _kl(Color(.42, .37, .29), .3); var z = 32.4; var lijst = [1, 0, 2, 3, 4, 5]; var kl = [Color(.10, .28, .16), Color(.55, .10, .08), Color(.62, .64, .62), Color(.14, .14, .15), Color(.45, .48, .30), Color(.12, .20, .34)]
 	for i in 6 + 1:
+		if await _adem(v): return
 		var groot = i == 0
 		if i == 6:
 			break
 		var W = 21.6 if groot else 7.2; _z(v, "winkel:%d" % (1 if groot else 0), Vector3(x, 0, z), PI / 2, {"steen": st, "verf_i": _kl(kl[i]), "ruit_i": Vector4(q.randf(), 0, 0, 0)}); _bordje(v, Borden.vak("winkel", lijst[i]), Vector3(x + .105, 3.68, z - W * .5), PI / 2, Vector2(W * .70 if not groot else 8.0, .58 if not groot else 1.0), true, 160.0); z -= W
 	_dicht(v, Vector3(-30, 0, z), Vector3(x, 5, 32.4))
 	for i in 24:
+		if await _adem(v): return
 		var zz = -34.0 + i * 2.9
 		if k == Vector2i(1, 0) and zz > -6.0 and zz < 17.0:      # hier is de laatste vrije plek, en ruimte voor ruzie
 			if zz < 3.4 or zz > 9.6: _auto(v, Vector3(-20.6, -.02, zz), PI / 2, q)
@@ -516,6 +564,7 @@ func _hoofd(k: Vector2i, v: Dictionary) -> void:
 		if q.randf() < .55: _auto(v, Vector3(-20.6, -.02, zz), PI / 2 * (1 if q.randf() < .7 else -1), q)
 		if q.randf() < .42: _auto(v, Vector3(-11.8, -.02, zz), PI / 2 * (1 if q.randf() < .7 else -1), q)
 	for i in 7:
+		if await _adem(v): return
 		_z(v, "nietje", Vector3(-24.0, 0, -8.0 + i * .8), PI / 2, {}, 60.0)
 		if q.randf() < .75:
 			_z(v, "fiets:%d" % (q.randi() % 3), Vector3(-24.0, 0, -7.7 + i * .8), PI / 2 + (PI if q.randf() < .4 else 0.0), {"verf_i": _kl([Color(.03, .03, .035), Color(.04, .08, .16), Color(.20, .03, .03)][q.randi() % 3])}, 55.0)
@@ -530,13 +579,17 @@ func _hoofd2(k: Vector2i, v: Dictionary) -> void:
 	## rechts: portiekflats in het gras, bushalte
 	var q = _rng(k, 2); var st = STEEN[2 if q.randf() < .5 else 4] as Color; var pl: Color = [Color(.20, .28, .32), Color(.52, .40, .20), Color(.60, .59, .55)][q.randi() % 3]
 	for i in 2:
-		for j in 2: _z(v, "portiek:%d" % q.randi_range(0, 2), Vector3(16.5, 0, -36.5 + i * 40.0 + j * 15.6), -PI / 2, {"steen": Vector4(st.r, st.g, st.b, .6), "verf_i": _kl(pl), "ruit_i": Vector4(q.randf(), 0, 0, 0)})
+		for j in 2:
+			if await _adem(v): return
+			_z(v, "portiek:%d" % q.randi_range(0, 2), Vector3(16.5, 0, -36.5 + i * 40.0 + j * 15.6), -PI / 2, {"steen": Vector4(st.r, st.g, st.b, .6), "verf_i": _kl(pl), "ruit_i": Vector4(q.randf(), 0, 0, 0)})
 		_dicht(v, Vector3(15.1, 0, -36.5 + i * 40.0), Vector3(26.2, 12, -36.5 + i * 40.0 + 31.2))
 	_gras(v, q, 9.6, 14.8, -41, 41, 9); _gras(v, q, 3.6, 5.0, -41, 41, 9); _gras(v, q, -5.0, -3.6, -41, 41, 9)
 	for zz in [-32, -12, 30]:
+		if await _adem(v): return
 		_boompje(v, Vector3(4.3, 0, zz), q, 1.2)
 		_boompje(v, Vector3(-4.3, 0, zz + 7), q, 1.2)
 	for zz in [-22, 6, 36]: _lamp(v, Vector3(4.0, 0, zz), true, -PI / 2)
+	if await _adem(v): return
 	_z(v, "abri", Vector3(8.6, 0, 14), -PI / 2); _dicht(v, Vector3(9.1, 0, 12), Vector3(9.35, 2.4, 16)); _z(v, "paal", Vector3(7.6, 0, 10.8), 0); _bordje(v, Borden.vak("halte"), Vector3(7.6, 2.30, 10.84), 0, Vector2(.42, .63)); _bordje(v, Borden.vak("halte"), Vector3(7.6, 2.30, 10.76), PI, Vector2(.42, .63)); _bordje(v, Borden.vak("rond", 7), Vector3(9.9, .9, -14), -PI / 2, Vector2(.5, .5)); _z(v, "kast", Vector3(9.9, 0, -8), -PI / 2, {}, 80.0)
 	for i in 5: _z(v, "kliko", Vector3(14.6, 0, 26.0 + i * .7), -PI / 2, {"verf_i": _kl(Color(.13, .135, .14))}, 70.0)
 func _bedrijf(k: Vector2i, v: Dictionary) -> void:
@@ -545,9 +598,11 @@ func _bedrijf(k: Vector2i, v: Dictionary) -> void:
 		for i in 3:
 			if k == Slagerij.VAK and i == 1 and s == 1: continue      # hier staat Slagerij Het Lieve Mensje
 			if k == Plekken.VAK and i == 1: continue      # hier staan De Uitbuiter en het erf van Ruby
+			if await _adem(v): return
 			var z = -44.0 + i * 30.0; var c: Color = [Color(.42, .44, .45), Color(.16, .24, .33), Color(.55, .54, .50), Color(.25, .30, .27)][q.randi() % 4]; var o = Vector3(s * 16.0, 0, z + (24.0 if s < 0 else 0.0)); _z(v, "loods", o, -s * PI / 2, {"steen": Vector4(.28, .20, .16, .2), "verf_i": _kl(c), "ruit_i": Vector4(q.randf(), 0, 0, 1)}); _dicht(v, Vector3(s * 16, 0, z), Vector3(s * 30, 7, z + 24)); _dicht(v, Vector3(s * 12.4, 0, z + (0.0 if s > 0 else 16.0)), Vector3(s * 16, 3.4, z + (8.0 if s > 0 else 24.0)))
 			_bordje(v, Borden.vak("winkel", 6 + q.randi() % 2), Vector3(s * 15.86, 5.55, z + (15.5 if s > 0 else 8.5)), -s * PI / 2, Vector2(6.6, .82), true, 160.0)
 			for j in 3:
+				if await _adem(v): return
 				if q.randf() < .6:
 					_auto(v, Vector3(s * 10.2, -.01, z + 11.0 + j * 3.2 if s > 0 else z + 2.0 + j * 3.2), s * PI / 2, q, 2 if q.randf() < .6 else -1)
 	for z in [-36, 0, 36]: _lamp(v, Vector3(4.4, 0, z), true, -PI / 2)
@@ -557,6 +612,7 @@ func _laan(k: Vector2i, v: Dictionary) -> void:
 	var q = _rng(k, 1)
 	_gras(v, q, 3.6, 5.0, -41, 41, 9); _gras(v, q, -5.0, -3.6, -41, 41, 9); _gras(v, q, 7.6, 14, -41, 41, 5); _gras(v, q, -14, -7.6, -41, 41, 5)
 	for i in 6:
+		if await _adem(v): return
 		_boompje(v, Vector3(9.2, 0, -36.0 + i * 13.0), q, 1.35)
 		_boompje(v, Vector3(-9.2, 0, -31.0 + i * 13.0), q, 1.35)
 	for zz in [-28, 12]: _lamp(v, Vector3(4.0, 0, zz), true, -PI / 2)
@@ -571,20 +627,33 @@ func _polder(k: Vector2i, v: Dictionary) -> void:
 	if bk != "":
 		var bp: Vector3 = Verte.plek(bk)
 		var h_: Array = {"mast": [-3.0, -3.0, 3.0, 3.0], "molen": [-2.1, -2.1, 2.1, 2.1], "kerk": [-4.6, -3.2, 4.6, 26.0], "stolp": [-8.5, -8.5, 8.5, 8.5]}[bk]; _dicht(v, bp + Vector3(h_[0], 0, h_[1]), bp + Vector3(h_[2], 9, h_[3]))
-	Koe.kudde(self, k, v, bp_vrij(bk))
+	await Koe.kudde(self, k, v, bp_vrij(bk))
+	if await _adem(v): return
 	for e in [-1, 1]:
 		for i in 90:
+			if i % 15 == 0 and await _adem(v): return
 			var x = q.randf_range(-29, 29)
 			if absf(x) < 3:
 				continue
 			_mm(v, "riet:%d" % (i % 2), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.6, 1.1)), Vector3(x, -.95, e * (44.2 + q.randf() * .6))))
-	for i in 130: _mm(v, "riet:%d" % (i % 2), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.6, 1.15)), Vector3((1.35 if q.randf() < .5 else -1.35) + q.randf_range(-.25, .25), -.95, q.randf_range(-42, 42))))
+	if await _adem(v): return
+	for i in 130:
+		if i % 15 == 0 and await _adem(v): return
+		_mm(v, "riet:%d" % (i % 2), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.6, 1.15)), Vector3((1.35 if q.randf() < .5 else -1.35) + q.randf_range(-.25, .25), -.95, q.randf_range(-42, 42))))
 	if posmod(k.x, 2) == 0:
 		for i in 9:
+			if await _adem(v): return
 			var n = _z(v, "boom:3", Vector3(-3.4, y, -38 + i * 9.4), q.randf() * TAU, {}, 260.0)
 			n.scale = Vector3.ONE * q.randf_range(.9, 1.2)
+	if await _adem(v): return
 	for i in 16: _mm(v, "hekpaal", Transform3D(Basis.IDENTITY, Vector3(4.5, y, -41 + i * 5.4)))
-	_gras(v, q, -14, -3, 20, 43, 5, y, 1.5); _gras(v, q, 3, 14, -43, -20, 5, y, 1.5); _gras(v, q, 3, 14, 20, 43, 5, y, 1.5); _gras(v, q, -14, -3, -43, -20, 5, y, 1.5)
+	_gras(v, q, -14, -3, 20, 43, 5, y, 1.5)
+	if await _adem(v): return
+	_gras(v, q, 3, 14, -43, -20, 5, y, 1.5)
+	if await _adem(v): return
+	_gras(v, q, 3, 14, 20, 43, 5, y, 1.5)
+	if await _adem(v): return
+	_gras(v, q, -14, -3, -43, -20, 5, y, 1.5)
 # ------------------------------------------------------------------ botsen en licht
 func _dozen(p: Vector3) -> Array:
 	var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ))
