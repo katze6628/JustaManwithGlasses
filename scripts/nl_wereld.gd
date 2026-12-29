@@ -68,7 +68,7 @@ func _kies(c: Vector2i, alles: bool) -> void:
 	for k in vakken.keys():
 		if (absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2) and not (k in VAST and not rij.any(func(q): return q[0] == k)):
 			for b in vakken[k].d: autos.erase(b); palen.erase(b)
-			vakken[k]["weg"] = true; _weg.append(vakken[k].n); vakken.erase(k)
+			vakken[k]["weg"] = true; _weg.append(vakken[k].n); vakken.erase(k); raster.clear()
 			rij = rij.filter(func(q): return q[0] != k)
 	var ks = nodig.keys(); ks.sort_custom(func(a, b): return nodig[a] < nodig[b]); _nog = ks.filter(func(k): return not vakken.has(k))
 	if alles and _ver >= 0 and not vakken.has(VAST[0]): for k in VAST: if not vakken.has(k): _nog.append(k)
@@ -141,7 +141,7 @@ func _mm_groep(v: Dictionary, n: String, l: Array, gras: bool) -> void:
 		x.visibility_range_end_margin = 5.0
 		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		x.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-func _dicht(v: Dictionary, a: Vector3, b: Vector3) -> void: var o: Vector3 = v.n.position; var mn = Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z)); v.d.append(AABB(o + mn, (a - b).abs()))
+func _dicht(v: Dictionary, a: Vector3, b: Vector3) -> void: var o: Vector3 = v.n.position; var mn = Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z)); v.d.append(AABB(o + mn, (a - b).abs())); raster.clear()
 static var bm = {}
 func _bordje(v: Dictionary, vak: Rect2, p: Vector3, yaw: float, maat: Vector2, licht := false, ver_ := 90.0) -> void:
 	var k = "%s%s%s" % [vak, maat, licht]
@@ -202,7 +202,7 @@ func _auto(v: Dictionary, p: Vector3, yaw: float, q: RandomNumberGenerator, soor
 var genomen = {}; var autos = {}
 func geparkeerd(doos: AABB): return autos.get(doos)
 func haal_weg(rec: Dictionary) -> void:
-	genomen[Vector2i(roundi(rec.p.x * 2), roundi(rec.p.z * 2))] = 1; autos.erase(rec.box); rec.v.d.erase(rec.box)
+	genomen[Vector2i(roundi(rec.p.x * 2), roundi(rec.p.z * 2))] = 1; autos.erase(rec.box); rec.v.d.erase(rec.box); raster.clear()
 	for n in rec.nodes: if is_instance_valid(n): n.queue_free()
 static func _automesh(n: String, l: int) -> ArrayMesh: return Auto.heel(n, l)
 func _boompje(v: Dictionary, p: Vector3, q: RandomNumberGenerator, s := 1.0) -> void: var n = _z(v, "boom:%d" % (q.randi() % 3), p, q.randf() * TAU, {}, 0.0); n.scale = Vector3.ONE * s * q.randf_range(.88, 1.15); n.visibility_range_end = 260; _dicht(v, p - Vector3(.13, 0, .13), p + Vector3(.13, 3, .13))
@@ -385,12 +385,12 @@ func _paal_erbij(v: Dictionary, n0: int, p: Vector3, L: float, breek: float, dv:
 	var nd := []
 	for i in range(n0, v.n.get_child_count()): nd.append([v.n.get_child(i), v.n.get_child(i).transform])
 	var P := {"nodes": nd, "p": p, "L": L, "breek": breek, "dv": dv, "v": v, "th": 0.0, "om": 0.0, "ri": Vector2(1, 0), "schuif": Vector2.ZERO, "sv": Vector2.ZERO, "t": 0.0}; var w: Vector3 = v.n.position + p; var k := Vector2i(roundi(w.x * 2), roundi(w.z * 2)); P["k"] = k
-	if omver.has(k): var o: Array = omver[k]; v.d.pop_back(); P.th = PI / 2 - .02; P.ri = o[0]; P.schuif = o[1]; _paal_zet(P); _paal_uit(P); liggend.append(P)
+	if omver.has(k): var o: Array = omver[k]; v.d.pop_back(); raster.clear(); P.th = PI / 2 - .02; P.ri = o[0]; P.schuif = o[1]; _paal_zet(P); _paal_uit(P); liggend.append(P)
 	else: palen[v.d[-1]] = P
 var liggend: Array = []
 func val_om(doos: AABB, ri: Vector2, snelheid: float) -> void:
 	if not palen.has(doos): return
-	var P: Dictionary = palen[doos]; palen.erase(doos); P.v.d.erase(doos); P.ri = ri.normalized(); P.om = clampf(snelheid * .75 / maxf(P.L * .35, 1.0), 1.0, 7.0); P.sv = P.ri * minf(snelheid * .30, 4.0); vallend.append(P)
+	var P: Dictionary = palen[doos]; palen.erase(doos); P.v.d.erase(doos); raster.clear(); P.ri = ri.normalized(); P.om = clampf(snelheid * .75 / maxf(P.L * .35, 1.0), 1.0, 7.0); P.sv = P.ri * minf(snelheid * .30, 4.0); vallend.append(P)
 func _paal_uit(P: Dictionary) -> void:
 	for q in P.nodes: if is_instance_valid(q[0]) and q[0] is SpotLight3D: q[0].remove_from_group("nl_lamp"); q[0].visible = false; q[0].light_energy = 0.0
 func _paal_zet(P: Dictionary) -> void:
@@ -656,22 +656,33 @@ func _polder(k: Vector2i, v: Dictionary) -> void:
 	_gras(v, q, -14, -3, -43, -20, 5, y, 1.5)
 # ------------------------------------------------------------------ botsen en licht
 func _dozen(p: Vector3) -> Array:
-	var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ))
-	var u: Array = []
-	if vakken.has(c):
-		u.append_array(vakken[c].d)
-	var f = Vector2(p.x / CX - c.x, p.z / CZ - c.y)
+	## alle obstakels van dit vak. Let op: dit kan de lijst zelf zijn, dus nooit wijzigen
+	var c := Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var u: Array = vakken[c].d if vakken.has(c) else []
+	var f := Vector2(p.x / CX - c.x, p.z / CZ - c.y)
 	for o in [Vector2i(int(signf(f.x)), 0), Vector2i(0, int(signf(f.y)))]:
-		if (absf(f.x) > .42 if o.x else absf(f.y) > .46) and vakken.has(c + o):
-			u.append_array(vakken[c + o].d)
+		if (absf(f.x) > .42 if o.x else absf(f.y) > .46) and vakken.has(c + o): u = u + vakken[c + o].d
 	return u
+const RC := 3.0      # het zoekraster: vierkantjes van drie meter met alleen de obstakels die daar in de buurt staan
+const RM := 1.2      # zo ver buiten zijn vierkantje telt een obstakel nog mee
+var raster := {}
+func _vlakbij(p: Vector3) -> Array:
+	var k := Vector2i(floori(p.x / RC), floori(p.z / RC)); var u = raster.get(k)
+	if u != null: return u
+	var a := Vector2(k.x * RC - RM, k.y * RC - RM); var b := a + Vector2.ONE * (RC + RM * 2.0); var l: Array = []
+	for x in range(roundi(a.x / CX), roundi(b.x / CX) + 1):
+		for z in range(roundi(a.y / CZ), roundi(b.y / CZ) + 1):
+			var v = vakken.get(Vector2i(x, z)); if v == null: continue
+			for q in v.d: if q.position.x < b.x and q.position.z < b.y and q.position.x + q.size.x > a.x and q.position.z + q.size.z > a.y: l.append(q)
+	if raster.size() > 4000: raster.clear()
+	raster[k] = l; return l
 func duw_uit(p: Vector3, r_: float) -> Vector3:
 	p = duw_stil(p, r_)
 	if buurt: p = buurt.duw(p, r_)
 	return verkeer.duw(p, r_) if verkeer else p
 func duw_stil(p: Vector3, r_: float) -> Vector3:
 	for k in 2:
-		for a in _dozen(p):
+		var was := p
+		for a: AABB in (_vlakbij(p) if r_ <= 1.0 else _dozen(p)):
 			if p.y - r_ * .5 > a.end.y or p.y + r_ < a.position.y: continue
 			var q = p.clamp(a.position, a.end); var d = p - q; d.y = 0; var l = d.length()
 			if l > .0001:
@@ -684,15 +695,16 @@ func duw_stil(p: Vector3, r_: float) -> Vector3:
 					1: p.x = a.end.x + r_
 					2: p.z = a.position.z - r_
 					3: p.z = a.end.z + r_
+		if p == was: break      # niets geraakt: een tweede ronde verandert niets
 	return p
-func straal(a: Vector3, b: Vector3) -> float:
+func straal(a: Vector3, b: Vector3, minst := .10) -> float:
 	var f = 1.0
 	for q in _dozen(b) + _dozen(a):
 		var h = q.grow(.16).intersects_segment(a, b)
 		if h != null:
 			f = minf(f, a.distance_to(h) / a.distance_to(b))
 	if verkeer: f = minf(f, verkeer.straal(a, b))
-	return clampf(f, .10, 1.0)
+	return clampf(f, minst, 1.0)
 func zet_avond(a: float) -> void:
 	avond = a; RenderingServer.global_shader_parameter_set("nl_avond", a); licht_m.emission_energy_multiplier = a * .75; (Bw.mat("lamp") as StandardMaterial3D).emission_energy_multiplier = a * 7.0
 	for l in get_tree().get_nodes_in_group("nl_lamp"):

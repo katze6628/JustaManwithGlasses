@@ -6,6 +6,8 @@ Net als in het echte leven ben je niet het hoofdpersonage. Of je dat wilt worden
 
 De Man met de Bril is een open-worldgame zonder opgelegd doel. Je krijgt een wereld, een voertuig en alle vrijheid om zelf te bepalen wat je ermee doet. Je kunt je gedragen als een normale burger, de wereld ontdekken of compleet ontsporen. Er is niets dat je verplicht om verder te komen.
 
+**Eerst goed, dan meer.** Afwerking en een game zonder bugs, haperingen en vreemde beelden gaan voor nieuwe dingen. Iets nieuws komt er pas bij als wat er al is klopt.
+
 Wat dat betekent voor alles wat erbij komt:
 
 - Missies en opdrachten zijn een aanbod. Niets zit op slot omdat je ze niet doet.

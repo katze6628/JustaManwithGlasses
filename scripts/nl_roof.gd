@@ -130,7 +130,7 @@ func voor(dt: float) -> void:
 	## voor de beweging van Jebbe: tijdens het sleuren stuurt dit zijn lijf
 	if not bezig: return
 	var w = bezig; var j = g.jebbe; t += dt; j.wil.move = Vector3.ZERO; w.houd = 2.0
-	if not w in V.wagens: _klaar(); return
+	if not w in V.wagens or fase >= 2 and not (is_instance_valid(s) and s in U.slacht): s = null; _klaar(); return      # de auto of de bestuurder is er niet meer
 	var M: Dictionary = w.M; var T: Transform3D = Transform3D(Basis(Vector3.UP, atan2(-w.fwd.x, -w.fwd.y)), Vector3(w.pos.x, 0, w.pos.y)); var kijk := atan2(-(T.basis * Vector3(1, 0, -.15)).x, -(T.basis * Vector3(1, 0, -.15)).z); var bij: Vector3 = T * Vector3(-M.W - .52, 0, M.deur[1] - .28)
 	match fase:
 		0:
@@ -180,17 +180,28 @@ func _sta_op(q) -> void:
 	if ri.length() < .5: ri = Vector2(0, 1)
 	var L = U._maak_loper(m.naam, 5, ""); L.p = q.p; L.dir = ri; L.vast = true; L.n.position = Vector3(q.p.x, Wereld.hoogte(Vector3(q.p.x, 0, q.p.y)), q.p.y); var a: float = atan2(-ri.x, -ri.y); var Ri := Basis(Vector3.UP, -a); var oud := []
 	for i in 17: oud.append((Ri * m.B[i]).get_rotation_quaternion())
-	L.mens.mi.set_instance_shader_parameter("jas", m.mi.get_instance_shader_parameter("jas")); L.mens.ver_.set_instance_shader_parameter("jas", m.mi.get_instance_shader_parameter("jas")); weg_.append({"L": L, "oud": oud, "h": Vector3(0, m.heup.y - L.n.position.y, 0), "t": 0.0, "a": a}); U.slacht.erase(q); q.queue_free()
+	for k in ["jas", "broek"]: var x = m.mi.get_instance_shader_parameter(k); if x is Vector4: for y in [L.mens.mi, L.mens.ver_]: y.set_instance_shader_parameter(k, x)
+	var ja = m.mi.get_instance_shader_parameter("jas"); var br = m.mi.get_instance_shader_parameter("broek"); if ja is Vector4 and br is Vector4: L.n.set_meta("kleding", [Color(ja.x, ja.y, ja.z), ja.w, Color(br.x, br.y, br.z)])
+	if q.wond.size() or q.vlek.size():      # het is dezelfde mens: zijn wonden en vlekken gaan mee overeind
+		L.mens.eigen_huid(); L.mens.huidletsel(q.wond, q.mate); L.mens.vlekken(q.vlek); L.deel["vlek"] = q.vlek.duplicate(); var d: Dictionary = g.spel.geweld._deel(L); d["wond"] = q.wond.duplicate(); d["mate"] = q.mate.duplicate(); d["hp"] = clampf(100.0 - q.iss * 7.0, 35.0, 100.0)
+	if q.has_meta("leven"): L.deel["leven"] = q.get_meta("leven")
+	if q.has_meta("hond") and is_instance_valid(q.get_meta("hond")): var h = q.get_meta("hond"); q.remove_child(h); L.n.add_child(h); h.transform = Transform3D(); L.hond = h; L.soort = "hond"
+	weg_.append({"L": L, "oud": oud, "h": Vector3(0, m.heup.y - L.n.position.y, 0), "t": 0.0, "a": a}); L.deel["stuurt"] = _komt_op; L.h = L.n.position.y; L.deel["schrik"] = 1.0; if q.has_meta("naaste"): L.deel["naaste"] = q.get_meta("naaste")
+	U.lopers.append(L); g.net.mensen.neem(L); U.slacht.erase(q); q.queue_free()
 	if q == s: s = null
 	if q.has_meta("straat"): R.zeg("%s krabbelt overeind en rent weg." % m.naam.capitalize() if klappen == 0 else "%s komt overeind en strompelt weg, een hand tegen het gezicht." % m.naam.capitalize(), 3.0); return
 	R.zeg("De bestuurder krabbelt overeind en rent weg." if klappen == 0 else "De bestuurder komt overeind en strompelt weg, een hand tegen zijn gezicht.", 3.0)
+func _komt_op(_w, _dt: float) -> void: pass      # het opstaan zelf wordt hieronder getekend
 func _vluchters(dt: float) -> void:
 	for x in weg_.duplicate():
-		var L = x.L; x.t += dt; var k := smoothstep(.1, 1.7, x.t); L.v = 3.0 * smoothstep(1.5, 2.6, x.t); var q3: Vector3 = g.wereld.duw_uit(Vector3(L.p.x + L.dir.x * L.v * dt, 0, L.p.y + L.dir.y * L.v * dt), .3); var np := Vector2(q3.x, q3.z)
+		var L = x.L
+		if not L in U.lopers or not is_instance_valid(L.n): weg_.erase(x); continue
+		if L.deel.get("stuurt") != Callable(self, "_komt_op"): weg_.erase(x); L.vast = false; U.aan_de_loop(L); continue      # hij krijgt een klap terwijl hij opstaat
+		if x.t > 2.6: weg_.erase(x); L.deel.erase("stuurt"); U.aan_de_loop(L); g.spel.geweld._vlucht(L); continue      # vanaf hier is hij weer een gewoon mens op straat
+		x.t += dt; var k := smoothstep(.1, 1.7, x.t); L.v = 3.0 * smoothstep(1.5, 2.6, x.t); var np: Vector2 = U.stap(L.p, L.p + L.dir * L.v * dt, .3); var q3 := Vector3(np.x, 0, np.y)
 		if np.distance_to(L.p) < L.v * dt * .4: L.dir = L.dir.rotated(dt * 3.0)
 		L.p = np; L.klok += dt; L.af = L.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); U._houding(L, dt); L.n.position = Vector3(L.p.x, Wereld.hoogte(q3), L.p.y); L.n.rotation = Vector3(0, atan2(-L.dir.x, -L.dir.y), 0)
 		if k < 1.0:
 			var m = L.mens; var buk := sin(k * PI)
 			for i in 17: m.B[i] = Basis((x.oud[i] as Quaternion).slerp(m.B[i].get_rotation_quaternion(), k))
 			m.B[1] = m.B[1] * Basis(Vector3.RIGHT, -buk * .5); m.B[2] = m.B[2] * Basis(Vector3.RIGHT, -buk * .3); m.heup = x.h.lerp(m.heup, k) - Vector3(0, buk * .10, 0); m.loc[0] = m.heup; m.loc[1] = m.heup + m.B[0] * (m.J[1] - m.J[0]); m.loc[2] = m.loc[1] + m.B[1] * (m.J[2] - m.J[1]); m.loc[5] = m.loc[2] + m.B[2] * (m.J[5] - m.J[2]); m.loc[8] = m.loc[2] + m.B[2] * (m.J[8] - m.J[2]); m.loc[11] = m.heup + m.B[0] * (m.J[11] - m.J[0]); m.loc[14] = m.heup + m.B[0] * (m.J[14] - m.J[0]); m.klaar()
-		if x.t > 6.0 and (L.af > 50.0 or not g.cam.is_position_in_frustum(L.n.position + Vector3(0, 1, 0))): weg_.erase(x); L.n.queue_free()

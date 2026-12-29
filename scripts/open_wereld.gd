@@ -89,7 +89,7 @@ func _process(d: float) -> void:
 	if net.paneel.visible or spel.film.bezig: jebbe.wil.move = Vector3.ZERO
 	elif tour == "" and not verkeer.rijdt: _besturing()
 	roof.voor(dt); rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
-	Haper.merk("speler"); _geen_sprong(dt); wereld.tik(jebbe.position); Haper.merk("wereld"); verkeer.nat = dag.vocht; verkeer.tik(dt); Haper.merk("verkeer"); buurt.nat = nat; buurt.tik(dt); Haper.merk("buurt"); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
+	Haper.merk("speler"); _geen_sprong(dt); wereld.tik(jebbe.position); Haper.merk("wereld"); verkeer.nat = dag.vocht; verkeer.tik(dt); Haper.merk("verkeer"); buurt.nat = nat; buurt.tik(dt); Haper.merk("buurt"); _overeind(dt); var hd: float = wereld.hoogte(jebbe.position); h = lerpf(h, hd, 1 - exp(-dt * 14)) if absf(h - hd) < 1.5 else hd; houder.position.y = h
 	if not rijder.camera(dt): _camera(dt)
 	Haper.merk("camera"); rijder.na(dt); roof.na(dt); net.tik(dt); Haper.merk("net"); spel.na(dt); Haper.merk("spel"); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3 and not Spel.Pl.binnen(cam.global_position); _licht(dt); Haper.merk("licht")
 	sfx.zet("regen", .20 * nat, dt); sfx.zet("stad", .25 * lerpf(.35, 1.0, clampf(verkeer.druk, 0, 1)) * (.35 if klank.soort() == "polder" else 1.0), dt); klank.tik(dt); Haper.merk("klank"); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
@@ -112,8 +112,9 @@ func _besturing() -> void:
 		cy -= k.x * .045
 		cp = clampf(cp - k.y * .03, -1.0, .6)
 	jebbe.wil.move = (Basis(Vector3.UP, cy) * Vector3(x, 0, z)).limit_length(1.0); var rent: bool = spel.conditie.mag((Input.is_physical_key_pressed(KEY_SHIFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > .4) and jebbe.wil.move.length() > .3 and not jebbe.ligt(), get_process_delta_time()); jebbe.snelheid = lerpf(jebbe.snelheid, RENNEN[karakter] if rent else (2.1 if spel.conditie.op else 2.5), .08); jebbe.adem = 100.0
+var s_af := 1.0      # hoe ver de camera over de rechterschouder mag: naast een muur schuift hij naar het midden
 func _camera(dt: float) -> void:
-	cpos = cpos.lerp(jebbe.position + Vector3(0, 1.45, 0), 1 - exp(-dt * 12)); var b := Basis(Vector3.UP, cy) * Basis(Vector3.RIGHT, cp); var s := cpos + Basis(Vector3.UP, cy) * Vector3(.42, .16, 0); var e := s + b.z * 2.45; e.y = maxf(e.y, .25); var f: float = wereld.straal(s, e); cafst = lerpf(cafst, f, 1 - exp(-dt * (30.0 if f < cafst else 5.0))); cam.position = s.lerp(e, minf(cafst, f + .02)); cam.basis = b * Basis.from_euler(Vector3(sin(klok * .9) * .003, sin(klok * .63) * .004, 0))
+	var cd := jebbe.position + Vector3(0, 1.45, 0); cpos = cpos.lerp(cd, 1 - exp(-dt * 12)) if cpos.distance_to(cd) < 5.0 else cd; var b := Basis(Vector3.UP, cy) * Basis(Vector3.RIGHT, cp); var s := cpos + Basis(Vector3.UP, cy) * Vector3(.42, .16, 0); s_af = minf(lerpf(s_af, 1.0, 1 - exp(-dt * 6)), wereld.straal(cpos, s)); s = cpos.lerp(s, s_af); var e := s + b.z * 2.45; e.y = maxf(e.y, .25); var f: float = wereld.straal(s, e, .03); cafst = lerpf(cafst, f, 1 - exp(-dt * (30.0 if f < cafst else 5.0))); cam.position = s.lerp(e, minf(cafst, f + .02)); cam.position.y = maxf(cam.position.y, wereld.hoogte(cam.position) - h + .22); cam.basis = b * Basis.from_euler(Vector3(sin(klok * .9) * .003, sin(klok * .63) * .004, 0))
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F2: net.open(); return
 	if net and net.paneel.visible:

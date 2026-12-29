@@ -6,9 +6,9 @@ const PAD := "user://buurt.cfg"; const BLOEMEN_NA := 150.0; const ZIEKENHUIS := 
 const WIE := {
 	"henk": {"belt": "Riet", "man": true, "naast": "vrouw", "model": "truus", "zin": "Zijn eten staat nog op tafel."},
 	"truus": {"belt": "Thuiszorg", "man": false, "naast": "man", "model": "henk", "zin": "Haar poes zit voor het raam."},
-	"anja": {"belt": "Lisa (dochter)", "man": false, "naast": "vrouw", "model": "sanne", "zin": "Ze zou in maart oma worden."},
+	"anja": {"belt": "Lisa (dochter)", "man": false, "naast": "vrouw", "model": "truus", "zin": "Ze zou in maart oma worden."},
 	"sanne": {"belt": "Mama", "man": false, "naast": "vrouw", "model": "anja", "zin": "Ze had die dag een sollicitatiegesprek."},
-	"naomi": {"belt": "Zusje", "man": false, "naast": "vrouw", "model": "sanne", "zin": "Haar zusje staat nog op haar te wachten."},
+	"naomi": {"belt": "Zusje", "man": false, "naast": "vrouw", "model": "anja", "zin": "Haar zusje staat nog op haar te wachten."},
 	"mei": {"belt": "Papa", "man": false, "naast": "man", "model": "henk", "zin": "Ze zou zondag bij haar vader eten."},
 	"mehmet": {"belt": "Fatma", "man": true, "naast": "vrouw", "model": "anja", "zin": "Hij ging alleen even melk halen."},
 	"daan": {"belt": "Mam", "man": true, "naast": "vrouw", "model": "anja", "zin": "Hij woonde pas drie weken op zichzelf."},
@@ -24,9 +24,9 @@ func lees() -> void:
 	var c := ConfigFile.new(); dood = {}; gewond = {}; uur = 0.0; proef = get_tree().get_script() != null and not OS.has_environment("BUURT")
 	if proef: return
 	if c.load(PAD) != OK: return
-	uur = maxf(0.0, float(c.get_value("tijd", "uur", 0.0))); g.dag.lees(c.get_value("tijd", "dag", null)); if spel.praatjes: spel.praatjes.neem(c.get_value("praat", "alles", null)); spel.herstel.neem(c.get_value("herstel", "alles", null))
+	uur = maxf(0.0, float(c.get_value("tijd", "uur", 0.0))); g.dag.lees(c.get_value("tijd", "dag", [])); if spel.praatjes: spel.praatjes.neem(c.get_value("praat", "alles", {})); spel.herstel.neem(c.get_value("herstel", "alles", {}))
 	for n in WIE:
-		var q = c.get_value("dood", n, null); if q is Dictionary and q.get("p") is Vector2: dood[n] = {"t": float(q.get("t", 0.0)), "p": q.p, "opgebiecht": bool(q.get("opgebiecht", false)), "ik": bool(q.get("ik", true))}
+		var q = c.get_value("dood", n, {}); if q is Dictionary and q.get("p") is Vector2: dood[n] = {"naast_weg": float(q.get("naast_weg", 0.0)), "t": float(q.get("t", 0.0)), "p": q.p, "opgebiecht": bool(q.get("opgebiecht", false)), "ik": bool(q.get("ik", true))}
 		var w := float(c.get_value("gewond", n, 0.0)); if w > uur: gewond[n] = w
 func bewaar() -> void:
 	vuil = 0.0; if proef: return
@@ -50,6 +50,7 @@ func zeg_echt(k: String, bij: Node3D, h := .5, vol := 2.0) -> float:
 	Stem.speel("echt_" + k, bij, h, vol, 1.0); return s.get_length()
 func smeek(q) -> void:
 	## hun gewone stem, elke zin een keer
+	if q.has_meta("naaste"): smeek_naaste(q); return
 	if not WIE.has(q.naam) or q.bewust < .5 or q.kop_af: return
 	var id: int = q.get_instance_id(); var n: int = gezegd.get(id, 0); if n >= 3: return
 	gezegd[id] = n + 1; var k := "%s_smeek%d" % [q.naam, n]; zeg_echt(k, q); g.rijder.zeg("\"%s\"" % Stem.ECHT[k], 4.0); grijs = maxf(grijs, .25 + .15 * n)
@@ -64,6 +65,9 @@ func _bel_tik(dt: float) -> void:
 # ------------------------------------------------------------------ iemand gaat dood
 func let_op(s) -> void:
 	## kijkt naar elk slachtoffer dat bij mij hoort en door mij is geraakt
+	if s.has_meta("naaste") and s.dood and not s.has_meta("geteld"):
+		s.set_meta("geteld", true); var n: String = s.get_meta("naaste"); if dood.has(n): dood[n]["naast_weg"] = INF
+		spel.praatjes.zag("dood", s.p, "naaste"); last += 1.0; stil = 10.0; grijs = 1.0; g.rijder.schok = 1.0; straks.append([5.5, _overgeven]); bewaar(); return
 	if s.has_meta("geteld") or s.has_meta("doek") or not WIE.has(s.naam): return
 	var door_mij: bool = s.has_meta("straat") or s.has_meta("schuld") or s.steken > 0 or s.teller.size() > 0
 	if not door_mij or not s.klaar_ and not s.kop_af: return
@@ -95,7 +99,9 @@ func _overgeven() -> void:
 	if spel.geweld.werk: straks.append([.6, _overgeven]); return      # het komt toch wel, zodra de handen leeg zijn
 	if g.verkeer.rijdt or not j.kan_iets() or spel.film.bezig or spel.fiets.rit: return
 	j._start("kots"); spel.geluid_op("kots", j.position + Vector3(0, 1.4, 0), 0.0, .9); var v: Vector3 = -j.global_basis.z; var p: Vector3 = j.position + v * .55; p.y = Wereld.hoogte(p) + .015; for i in 3: Vies.groei(spel.overal.plas(p + Vector3(randf_range(-.12, .12), 0, randf_range(-.12, .12)), Vies.KOTS), randf_range(.12, .24), .4)
-func _mompel() -> void: var i := randi() % 5; zeg_echt("%s_%d" % [g.karakter, i], g.jebbe, 1.6, -2.0); g.rijder.zeg("\"%s\"" % Stem.ECHT["%s_%d" % [g.karakter, i]], 4.0)
+func _mompel() -> void:
+	if not Stem.achteraf: return
+	var i := randi() % 5; zeg_echt("%s_%d" % [g.karakter, i], g.jebbe, 1.6, -2.0); g.rijder.zeg("\"%s\"" % Stem.ECHT["%s_%d" % [g.karakter, i]], 4.0)
 func _naam(n: String) -> void: g.rijder.zeg("%s, %d jaar.\n%s" % [n.capitalize(), Slacht.LEEFTIJD[n], WIE[n].zin], 8.0)
 # ------------------------------------------------------------------ de plek
 func _plek(n: String) -> Node3D:
@@ -116,7 +122,7 @@ func _plekken_tik() -> void:
 	if naast == null:
 		for n in plekken:
 			var af: float = plekken[n].position.distance_to(ik)
-			if af > 26.0 and af < 90.0 and fmod(uur + absi(hash(n)) % 400, 480.0) < 240.0: _zet_naast(n); break
+			if af > 26.0 and af < 90.0 and fmod(uur + absi(hash(n)) % 400, 480.0) < 240.0 and uur > dood[n].get("naast_weg", 0.0): _zet_naast(n); break
 	elif naast.position.distance_to(ik) > 130.0: _naast_weg(naast_n)
 func _zet_naast(n: String) -> void:
 	naast = Vies.Figurant.new(); g.add_child(naast); naast_n = n; praat = ""; naast.start(WIE[n].model, Color(.035, .035, .042), 2.0, Color(.12, .12, .14)); naast.tafel = false; var o: Node3D = plekken[n]; var a: Vector3 = g.wereld.duw_stil(o.position + Vector3(.2, 0, 1.1), .3); naast.position = Vector3(a.x, Wereld.hoogte(a), a.z); var r: Vector3 = o.position - naast.position; naast.rotation.y = atan2(-r.x, -r.z); naast.knik = -26.0
@@ -125,10 +131,12 @@ func bij_naast() -> bool: return naast != null and naast.position.distance_to(g.
 func wat() -> Array:
 	if zwart_doel > 0.0: return ["", ""]
 	if bij_naast() and praat == "": return ["sd_praat", "E   erbij gaan staan"]
+	if bij_naast() and praat == "klaar" and stil < 6.0: return ["sd_nog", "E   nog iets zeggen"]
 	for n in plekken: if plekken[n].position.distance_to(g.jebbe.position) < 1.6 and not g.verkeer.rijdt and not bij_naast(): return ["sd_kijk", "E   kijken"]
 	return []
 func doe(k: String) -> void:
 	match k:
+		"sd_nog": spel._kies([["Zo. En nu bent u aan de beurt.", beurt], ["Weggaan", func(): pass]], "", 20.0)
 		"sd_kijk":
 			for n in plekken: if plekken[n].position.distance_to(g.jebbe.position) < 1.6: _naam(n); grijs = maxf(grijs, .7); straks.append([3.5, _hoor.bind(n)]); return
 		"sd_praat":
@@ -137,7 +145,7 @@ func _keuze(n: String) -> void:
 	if not bij_naast() or naast_n != n: praat = ""; return
 	zeg_echt("naast_" + n, naast, 1.5); g.rijder.zeg("\"%s\"" % Stem.ECHT["naast_" + n], 7.0); var l := [["Gecondoleerd.", _antw.bind(n, "dank")], ["Nee.", _antw.bind(n, "nee")]]
 	if dood[n].ik: l.append(["Ik was het.", _biecht.bind(n)])
-	l.append(["Niets zeggen", _antw.bind(n, "")]); spel._kies(l, "", 40.0, _antw.bind(n, ""))
+	l.append(["Zo. En nu bent u aan de beurt.", beurt]); l.append(["Niets zeggen", _antw.bind(n, "")]); spel._kies(l, "", 40.0, _antw.bind(n, ""))
 func _antw(n: String, k: String) -> void:
 	praat = "klaar"; if naast == null: return
 	naast.knik = -26.0; if k == "": return
@@ -147,7 +155,21 @@ func _biecht(n: String) -> void:
 	stil = 12.0; grijs = 1.0; naast.schrik = .5; naast.kijk = 0.0; g.rijder.zeg("", .1); straks.append([4.5, _waarom.bind(n)])
 func _waarom(n: String) -> void:
 	if naast == null: return
-	var z := "%s_waarom" % WIE[n].naast; zeg_echt(z, naast, 1.5); g.rijder.zeg("\"Waarom?\"", 5.0); spel._kies([["Ik weet het niet.", _na_waarom.bind(n, false)], ["De politie bellen", _na_waarom.bind(n, true)]], "", 40.0, _na_waarom.bind(n, false))
+	var z := "%s_waarom" % WIE[n].naast; zeg_echt(z, naast, 1.5); g.rijder.zeg("\"Waarom?\"", 5.0); spel._kies([["Ik weet het niet.", _na_waarom.bind(n, false)], ["De politie bellen", _na_waarom.bind(n, true)], ["Zo. En nu bent u aan de beurt.", beurt]], "", 40.0, _na_waarom.bind(n, false))
+func beurt() -> void:
+	## de speler kiest ervoor. Eerst zie je wat dat voor de ander is, daarna is het een gewoon mens op straat: je kunt slaan, stoppen, of 112 bellen
+	if naast == null or spel.film.bezig or not is_instance_valid(naast): return
+	spel._kies([]); praat = "beurt"; straks = straks.filter(func(q): return not q[1].get_method() in ["_waarom", "_keuze"]); stil = 0.0; var n := naast_n
+	spel.film.speel("beurt", {"f": naast, "kar": g.karakter, "wie": WIE[n].naast, "o": plekken[n].position}, _los_op_straat.bind(n))
+func _los_op_straat(n: String) -> void:
+	if naast == null or not is_instance_valid(naast): return
+	var w = g.buurt._maak_loper(naast.naam, 7, ""); g.buurt._weg_kleding(w, Color(.035, .035, .042), 2.0, Color(.12, .12, .14)); var p: Vector3 = naast.position; w.p = Vector2(p.x, p.z); w.h = p.y; var r: Vector2 = Vector2(g.jebbe.position.x, g.jebbe.position.z) - w.p; w.dir = r.normalized() if r.length() > .05 else Vector2(0, 1); w.vast = false; w.deel["naaste"] = n; w.deel["nat_t"] = 1e9
+	g.buurt.lopers.append(w); g.buurt._houding(w, .016); w.n.position = p; w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); dood[n]["naast_weg"] = uur + 1800.0; _naast_weg(n); g.wereld.speler = g.jebbe.position
+	g.buurt.aan_de_loop(w)
+	var d: Dictionary = spel.geweld._deel(w); d["moed"] = 0.0; d.st = "duizel"; d.t = 1.6; w.deel["stuurt"] = spel.geweld._stuur; w.deel["schrik"] = 1.0; spel.geweld.strijd = 8.0
+func smeek_naaste(q) -> void:
+	var id: int = q.get_instance_id(); var i: int = gezegd.get(id, 0); if i >= 2 or q.bewust < .5: return
+	gezegd[id] = i + 1; var k := "beurt_%s_%d" % [WIE[q.get_meta("naaste")].naast, i]; zeg_echt(k, q); g.rijder.zeg("\"%s\"" % Stem.ECHT[k], 4.0); grijs = maxf(grijs, .4)
 func _na_waarom(n: String, politie: bool) -> void:
 	dood[n]["opgebiecht"] = true; bewaar()
 	if not politie:
@@ -156,12 +178,14 @@ func _na_waarom(n: String, politie: bool) -> void:
 	spel.praatjes.politie_weet(); zwart_doel = 1.0; tekst_l.text = "Je vertelt alles.\n\nDe agent schrijft het op zonder je aan te kijken. Het duurt drie uur.\nAan het eind vraagt %s hoe %s heette.\n\n%s.\n\n%s\n\n\nHet maakt niemand levend." % ["ze", hij(n, "hij", "ze"), n.capitalize(), WIE[n].zin]; g.jebbe.wil.move = Vector3.ZERO; last = maxf(0.0, last - 1.0); straks.append([13.0, _licht_aan])
 func _licht_aan() -> void: zwart_doel = 0.0; uur += 600.0; _naast_weg(naast_n)
 func _hoor(n: String) -> void:
+	if not Stem.achteraf: return
 	## je hoort het nog een keer
 	var k := "%s_smeek%d" % [n, randi() % 3]; zeg_echt(k, g.jebbe, 1.7, -9.0); g.rijder.zeg("\"%s\"" % Stem.ECHT[k], 3.5)
 # ------------------------------------------------------------------ de buurt
 func rouw(naam: String, bij: Node3D) -> bool:
 	## in plaats van een grap. Geeft waar als er iets gezegd is
 	if dood.is_empty() or not WIE.has(naam): return false
+	if not Stem.achteraf: return randf() < .7      # na een dode maakt niemand nog een grap; ze zeggen gewoon niets
 	if randf() > .45 + .14 * dood.size(): return false
 	var l: Array = dood.keys().filter(func(q): return q != naam); if l.is_empty(): return false
 	var k: String = "%s_gehoord_%s" % [naam, l.pick_random()] if randf() < .6 else "%s_stil" % naam
@@ -179,7 +203,7 @@ func na(dt: float) -> void:
 	stil = maxf(0.0, stil - dt); if stil > 0.0: g.rijder.schok = maxf(g.rijder.schok, .8); g.jebbe.snelheid = minf(g.jebbe.snelheid, 1.5)
 	# de kleur komt terug, maar niet helemaal
 	var bodem := clampf(dood.size() * .055, 0.0, .45); grijs = move_toward(grijs, bodem, dt * (.03 if stil <= 0.0 else 0.0)); zwart = move_toward(zwart, zwart_doel, dt * .9)
-	if dood.values().any(func(q): return q.ik) and stil <= 0.0 and not spel.film.bezig and zwart <= 0.0:
+	if dood.values().any(func(q): return q.ik) and stil <= 0.0 and not spel.film.bezig and zwart <= 0.0 and Stem.achteraf:
 		flits_t -= dt
 		if flits_t <= 0.0: flits_t = randf_range(150.0, 330.0) / (1.0 + last * .25); var l: Array = dood.keys().filter(func(n): return dood[n].ik); grijs = maxf(grijs, .8); g.rijder.schok = maxf(g.rijder.schok, .55); _hoor(l.pick_random())
 	if naast: naast.tik(dt, g.cam.global_position); if naast_n != "" and bij_naast() and praat == "vraag": var r: Vector3 = g.jebbe.position - naast.position; naast.rotation.y = lerp_angle(naast.rotation.y, atan2(-r.x, -r.z), 1 - exp(-dt * 3.0))

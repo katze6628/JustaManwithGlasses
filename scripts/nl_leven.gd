@@ -23,7 +23,7 @@ func _huizen() -> bool:
 	var l: Array = g.wereld.deuren.get(STRAAT, [])
 	if l.size() < 24: return false      # de straat wordt nog gebouwd
 	l = l.filter(func(q): return q.recht); l.sort_custom(func(a, b): return absf(a.p.y - 24.0) < absf(b.p.y - 24.0)); deuren = l; return deuren.size() >= 8
-func deur(n: String) -> Dictionary: return deuren[WIE[n].huis % deuren.size()]
+func deur(n: String) -> Dictionary: return deuren[WIE[n].huis % deuren.size()] if deuren.size() else {"p": Vector2.ZERO, "s": Vector2.ZERO, "bel": Vector2.ZERO, "kant": 1, "recht": true, "huis": null}      # de straat staat er nog niet
 static func _len(p: PackedVector2Array) -> float:
 	var s := 0.0
 	for i in p.size() - 1: s += p[i].distance_to(p[i + 1])

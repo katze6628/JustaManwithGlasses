@@ -60,6 +60,7 @@ func klik(knop: int) -> bool:
 	if not _vrij(): return false
 	for k in koppen:      # een los hoofd kun je wegtrappen
 		if k.p.distance_to(g.jebbe.position) < 1.5 and Vector2(k.p.x, k.p.z).distance_to(jp()) < 1.3 and knop == MOUSE_BUTTON_RIGHT: g.jebbe.draai(k.p - g.jebbe.position, 1.0); g.roof.s = null; g.jebbe._start("schop"); slag = {"kop": k, "t": .2}; return true
+	if spel.schuld.bij_naast() and spel.schuld.praat != "beurt": spel.schuld.beurt(); return true
 	var w = doelwit()
 	if w == null: return false
 	var j = g.jebbe; var r: Vector2 = w.p - jp(); var zwaar := knop == MOUSE_BUTTON_RIGHT; var n: String = ("haal" if zwaar else ["steek", "snij"][combo % 2]) if mes_uit else ("opstoot" if zwaar else ["jab", "cross", "hoek"][combo % 3])
@@ -80,7 +81,7 @@ func _deel(w) -> Dictionary:
 	if not w.deel.has("gw"): w.deel["gw"] = {"hp": 100.0, "st": "", "t": 0.0, "kb": Vector2.ZERO, "wond": [], "mate": [], "steek": 0, "buik": 0.0, "sl": 0.0, "moed": randf(), "klap": 0}
 	return w.deel.gw
 func raak_mens(w, zwaar: bool, mes_: bool) -> void:
-	spel.praatjes.zag("steek" if mes_ else "slaan", w.p, w.mens.naam); var d := _deel(w); var broos: float = {"truus": .70, "henk": .74}.get(w.mens.naam, 1.0); var ri: Vector2 = (w.p - jp()).normalized(); var kop: Vector3 = w.n.global_position + Vector3(0, 1.58, 0) * w.mens.maat; var buik: Vector3 = w.n.global_position + Vector3(0, 1.08, 0) * w.mens.maat; d.klap += 1; w.mens.eigen_huid(); g.buurt.geweld(w.p); g.rijder.schud = maxf(g.rijder.schud, .30 if zwaar else .17)
+	spel.praatjes.zag("steek" if mes_ else "slaan", w.p, "naaste" if w.deel.has("naaste") else w.mens.naam); var d := _deel(w); var broos: float = {"truus": .70, "henk": .74}.get(w.mens.naam, 1.0); var ri: Vector2 = (w.p - jp()).normalized(); var kop: Vector3 = w.n.global_position + Vector3(0, 1.58, 0) * w.mens.maat; var buik: Vector3 = w.n.global_position + Vector3(0, 1.08, 0) * w.mens.maat; d.klap += 1; w.mens.eigen_huid(); g.buurt.geweld(w.p); g.rijder.schud = maxf(g.rijder.schud, .30 if zwaar else .17)
 	if mes_:
 		d.hp -= (62.0 if zwaar else 44.0) / broos; d.steek += 1; bebloed = 1.0; g.sfx.speel("snij%d" % (randi() % 2), buik, 3, .9); g.sfx.speel("splat", buik, -5, 1.1); _bloed(buik - Vector3(ri.x, 0, ri.y) * .16, ri, 1.0); w.deel["vlek"] = w.deel.get("vlek", []); var x := randf_range(-.07, .07); w.deel.vlek.append(Vector4(x, randf_range(1.02, 1.28), Slacht.buik_z(w.mens.naam), .085)); w.mens.vlekken(w.deel.vlek.slice(0, 8)); d.buik = 1.0
 	else:
@@ -128,7 +129,7 @@ func _stuur(w, dt: float) -> void:
 				if randf() < dt * 2.0: _druppel(w.p)
 				if d.hp <= 0.0: neer(w, Vector3(d.weg.x, 0, d.weg.y) * .8); g.rijder.zeg("Een stukje verderop zakt iemand in elkaar.", 3.0); return
 			if d.t <= 0.0 and d.steek == 0: w.deel.erase("stuurt"); w.deel["buig"] = 0.0; w.v = 0.0; w.stil = 0.0; return
-	d.kb = d.kb * exp(-dt * 6.0); var v: Vector2 = wil + d.kb; var p := Vector3(w.p.x + v.x * dt, 0, w.p.y + v.y * dt); var np: Vector3 = g.wereld.duw_stil(p, .26); var np2 := Vector2(np.x, np.z)
+	d.kb = d.kb * exp(-dt * 6.0); var v: Vector2 = wil + d.kb; var np2: Vector2 = g.buurt.stap(w.p, w.p + v * dt, .26, d.kb.length() < .5)      # een duw kan hem wel de sloot in helpen
 	if d.st == "vlucht" and np2.distance_to(w.p) < wil.length() * dt * .5: d["weg"] = (d.weg as Vector2).rotated(dt * 4.0 * (1.0 if w.id % 2 else -1.0))
 	if d.st == "vecht" and np2.distance_to(jp()) < .55: np2 = jp() - naar * .55
 	w.p = np2; w.v = wil.length(); w.dir = w.dir.slerp(kijk, 1 - exp(-dt * 9.0)).normalized(); w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); g.buurt._houding(w, dt); w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation = Vector3(0, atan2(-w.dir.x, -w.dir.y), 0)
@@ -208,7 +209,7 @@ func _werk_tik(dt: float) -> void:
 		if w.sm <= 0.0: w.sm = 3.6; spel.schuld.smeek(q)
 	if aan and w.v > .35: spel.schuld.telefoon(q)
 func stop_na() -> void: werk.v = 1.0; stop()
-func _gil(q, vol: float) -> void: if q.bewust > .5: Stem.speel("roep_" + q.naam, q, .5, vol, randf_range(.95, 1.12))
+func _gil(q, vol: float) -> void: if q.bewust > .5: Stem.speel("roep_" + q.get_meta("stem", q.naam), q, .5, vol, randf_range(.95, 1.12))
 func _snijgeluid(p: Vector3, dt: float, q) -> void:
 	bebloed = 1.0
 	if int(klok * 3.2) != int((klok - dt) * 3.2): g.sfx.speel("snij%d" % (randi() % 2), p, -3, randf_range(.75, .95)); spel.overal.spat(p + Vector3(0, .05, 0), BLOED, 9, .9, .004); if randf() < .4: q.plas_doel = maxf(q.plas_doel, .2)

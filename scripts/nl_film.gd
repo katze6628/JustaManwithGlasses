@@ -279,6 +279,19 @@ func _nat(d: Dictionary) -> void:
 		if x > .75 and m.n == 0: m.n = 1; _natmaken(f))
 	shot(duur(d.wie + "_nat", 3.0), p + ri * 1.35 + Vector3(0, 1.5, 0), p + ri * 1.15 + Vector3(0, 1.52, 0), p + Vector3(0, 1.42, 0), p + Vector3(0, 1.45, 0), 36, func(): zeg(f, d.wie + "_nat"), func(x: float, _dt: float): f.schrik = .6 + .4 * sin(x * 6.0); f.kijk = sin(x * 9.0) * 14.0; _sp(Engine.get_process_frames() % 9 == 0, f.hand(randi() % 2), Vies.PIS, 5, .5, .004))
 func _natmaken(f) -> void: for q in [f.mens.mi, f.mens.ver_]: var j = q.get_instance_shader_parameter("jas"); if j is Vector4: q.set_instance_shader_parameter("jas", Vector4(j.x * .45, j.y * .42, j.z * .30, j.w))
+# ------------------------------------------------------------------ bij de bloemen
+func _beurt(d: Dictionary) -> void:
+	## geen grap: drie beelden. Hij zegt het, de ander begrijpt het, en dan is het aan jou
+	var f = d.f; var p: Vector3 = f.global_position; var naar: Vector3 = g.jebbe.position - p; naar.y = 0.0; var ri: Vector3 = naar.normalized() if naar.length() > .2 else -f.global_basis.z; ri = Vector3(ri.x, 0, ri.z).normalized(); var zij := Vector3(-ri.z, 0, ri.x); ruim(p, 4.0)
+	if _bezet(p + zij * 1.5) and not _bezet(p - zij * 1.5): zij = -zij
+	var a := acteur(d.kar, p + ri * 1.25, p); f.rotation.y = atan2(-ri.x, -ri.z); f.kijk = 0.0; f.knik = -18.0; m.f = f; m.n = 0; var y := Vector3(0, p.y, 0); p.y = 0.0; var w: String = d.wie
+	var t1: float = maxf(2.6, (Stem.st("echt_beurt_" + d.kar).get_length() if Stem.st("echt_beurt_" + d.kar) else 2.2) + .7); var t2: float = maxf(2.4, (Stem.st("echt_beurt_" + w).get_length() if Stem.st("echt_beurt_" + w) else 1.6) + 1.0)
+	shot(1.6, y + p + zij * 2.7 + ri * .6 + Vector3(0, 1.45, 0), y + p + zij * 2.3 + ri * .6 + Vector3(0, 1.45, 0), y + p + ri * .6 + Vector3(0, 1.25, 0), y + p + ri * .6 + Vector3(0, 1.3, 0), 40)
+	shot(t1, y + p - ri * .55 + zij * .42 + Vector3(0, 1.62, 0), y + p - ri * .38 + zij * .36 + Vector3(0, 1.60, 0), y + p + ri * 1.25 + Vector3(0, 1.60, 0), y + p + ri * 1.25 + Vector3(0, 1.60, 0), 34, func(): Stem.speel("echt_beurt_" + d.kar, a, 1.6, 3.0); onder.text = "%s:  %s" % [d.kar.capitalize(), Stem.ECHT["beurt_" + d.kar]], func(x: float, _dt: float): f.knik = lerpf(-18.0, 4.0, smoothstep(.8, 1.7, x)))
+	shot(t2, y + p + ri * 1.15 - zij * .30 + Vector3(0, 1.60, 0), y + p + ri * .95 - zij * .26 + Vector3(0, 1.58, 0), y + p + Vector3(0, 1.50, 0), y + p + Vector3(0, 1.52, 0), 30, func(): f.knik = 4.0, func(x: float, _dt: float):
+		if x > .7 and m.n == 0: m.n = 1; Stem.speel("echt_beurt_" + w, f, 1.5, 3.0); onder.text = "\"%s\"" % Stem.ECHT["beurt_" + w]
+		f.schrik = smoothstep(.2, 1.6, x) * .55)
+	shot(1.0, y + p + zij * 2.1 + ri * .9 + Vector3(0, 1.30, 0), y + p + zij * 1.9 + ri * .8 + Vector3(0, 1.30, 0), y + p + ri * .55 + Vector3(0, 1.30, 0), y + p + ri * .5 + Vector3(0, 1.32, 0), 40, func(): doe(a, "haal" if spel.geweld.mes_uit else "cross"); f.schrik = 1.0; geluid("zwiep0", p + Vector3(0, 1.3, 0), -3))
 # ------------------------------------------------------------------ de parkieten van Ruby
 func _braden(d: Dictionary) -> void:
 	var B := Pl.BBQ; var wie: Array = d.kar; var a1 := acteur(wie[0], B + Vector3(-.05, 0, .80), B); var a2: Fighter = null

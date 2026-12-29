@@ -111,7 +111,8 @@ func _dichtste() -> Dictionary:
 		if not w.los or w.speler or w.op_afstand: continue
 		var l: Vector2 = V._lokaal(w, jp); if absf(l.x) < w.M.W + 1.0 and absf(l.y) < w.M.L * .75 and absf(l.x) < d and not w.bestuurd: d = absf(l.x); best = {"wat": "auto", "w": w}
 	if best.is_empty():
-		for b in g.wereld.autos:
+		for b: AABB in g.wereld.autos:
+			if absf(b.position.x - jp.x) > 8.0 or absf(b.position.z - jp.y) > 8.0: continue
 			var q: Dictionary = g.wereld.autos[b]; var af: float = Vector2(maxf(0, maxf(b.position.x - jp.x, jp.x - b.end.x)), maxf(0, maxf(b.position.z - jp.y, jp.y - b.end.z))).length()
 			if af < minf(d, 1.1): d = af; best = {"wat": "auto", "rec": q}
 	return best
@@ -214,7 +215,7 @@ func camera(dt: float) -> bool:
 	if stand == 2:      # achter het stuur
 		var o: Vector3 = w.lijf.global_transform * (w.M.oog * Vector3(-1 if mee else 1, 1, 1)); ky = lerp_angle(ky, yw, 1 - exp(-dt * 6)) if not mee else yw + clampf(wrapf(ky - yw, -PI, PI), -1.7, 1.7); c.global_position = o; c.global_basis = w.lijf.global_basis * Basis(Vector3.UP, wrapf(ky - yw, -PI, PI) * 1.0) * Basis(Vector3.RIGHT, kp + .06); ; c.fov = lerpf(c.fov, 72, .1)
 	else:
-		w.romp.visible = true; w.remn.visible = true; ky = lerp_angle(ky, yw if w.v > -1.0 else yw, 1 - exp(-dt * clampf(sp * .28, .15, 3.2))); var af := [5.3, 8.2][stand] as float; var b := Basis(Vector3.UP, ky) * Basis(Vector3.RIGHT, clampf(kp - .10, -1.0, .25)); var d := Vector3(w.pos.x, .95 + w.y, w.pos.y); var e := d + b.z * af + Vector3(0, .45, 0); e.y = maxf(e.y, .45); var f: float = g.wereld.straal(d + Vector3(0, .5, 0), e); e = (d + Vector3(0, .5, 0)).lerp(e, clampf(f + .03, .25, 1)); ck = e if ck.distance_to(e) > 14.0 else ck.lerp(e, 1 - exp(-dt * 13)); c.global_position = ck; c.look_at(d + Vector3(w.fwd.x, 0, w.fwd.y) * .8); c.fov = lerpf(c.fov, 62 + clampf(sp * .55, 0, 16), 1 - exp(-dt * 3))
+		w.romp.visible = true; w.remn.visible = true; ky = lerp_angle(ky, yw if w.v > -1.0 else yw, 1 - exp(-dt * clampf(sp * .28, .15, 3.2))); var af := [5.3, 8.2][stand] as float; var b := Basis(Vector3.UP, ky) * Basis(Vector3.RIGHT, clampf(kp - .10, -1.0, .25)); var d := Vector3(w.pos.x, .95 + w.y, w.pos.y); var e := d + b.z * af + Vector3(0, .45, 0); e.y = maxf(e.y, .45); var f: float = g.wereld.straal(d + Vector3(0, .5, 0), e); e = (d + Vector3(0, .5, 0)).lerp(e, clampf(f + .03, .25, 1)); ck = e if ck.distance_to(e) > 14.0 else ck.lerp(e, 1 - exp(-dt * 13)); ck.y = maxf(ck.y, g.wereld.hoogte(ck) + .35); c.global_position = ck; c.look_at(d + Vector3(w.fwd.x, 0, w.fwd.y) * .8); c.fov = lerpf(c.fov, 62 + clampf(sp * .55, 0, 16), 1 - exp(-dt * 3))
 	schud = maxf(0, schud - dt * 1.6); var s := schud * schud * .14; c.global_position += Vector3(randf() - .5, randf() - .5, randf() - .5) * s; c.rotate_object_local(Vector3.BACK, (randf() - .5) * s * .7); g.cpos = d_(w); return true
 func d_(w) -> Vector3: return Vector3(w.pos.x, 1.45, w.pos.y)
 func muis(r: Vector2) -> void: r *= g.Inst.D.get("muis", 1.0); ky -= r.x * .0026; kp = clampf(kp - r.y * .0021, -1.0, .5)

@@ -2,7 +2,7 @@ extends SceneTree
 ## Roddels: alleen getuigen weten iets, verhalen gaan rond en vervormen, een ander kan de schuld krijgen, en jij kunt liegen of bekennen
 var g; var P; var L; var f := 0; var stap := 0; var t := 0.0; var goed := 0; var fout := 0; var m := {}
 func eis(ok: bool, s: String) -> void: goed += int(ok); fout += int(not ok); print("goed  " if ok else "FOUT  ", s)
-func _initialize() -> void: seed(4); g = load("res://" + (OS.get_environment("SCENE") if OS.has_environment("SCENE") else "scenes/open_wereld.tscn")).instantiate(); root.add_child(g)
+func _initialize() -> void: load("res://scripts/nl_stem.gd").achteraf = true; seed(4); g = load("res://" + (OS.get_environment("SCENE") if OS.has_environment("SCENE") else "scenes/open_wereld.tscn")).instantiate(); root.add_child(g)
 func kies(x: String) -> bool:
 	for q in g.spel.keuzes: if str(q[0]).to_lower().contains(x): var c: Callable = q[1]; g.spel._kies([]); c.call(); return true
 	return false

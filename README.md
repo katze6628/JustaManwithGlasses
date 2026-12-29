@@ -304,6 +304,8 @@ AI wordt gebruikt als hulpmiddel bij het programmeren en het uitwerken van ideeÃ
 
 ## ðŸš§ Ontwikkelstatus
 
+**Status: pre-alpha.** Dat blijft zo tot het spel echt af is. Welke versie je speelt, staat klein rechtsboven in beeld.
+
 De wereld en de basis van verschillende systemen zijn aanwezig, maar het project is nog volop in ontwikkeling.
 
 Niet alles werkt zoals bedoeld. Sommige systemen zijn experimenteel en er zijn nog bugs, onafgewerkte animaties en tijdelijke geluiden.

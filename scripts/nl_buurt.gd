@@ -5,6 +5,7 @@ const Verkeer := preload("res://scripts/nl_verkeer.gd"); const Wereld := preload
 const D := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 const RING := 16.3; const H := 1.05; const G := 9.81
 class Fietser:
+	var denk_t := 0.0
 	var nid := 0; var baas := 0; var doel := {}; var zaad := 0      # samen spelen: nummer, wie hem uitrekent (0 = ik)
 	var id := 0; var x; var pad: Dictionary; var plan: Array = []; var s := 0.0; var v := 0.0; var v0 := 4.4; var a := 0.0; var a_doel := 0.0; var f := Vector2.ZERO; var r := Vector2.ZERO; var fwd := Vector2(0, -1); var c := Vector2.ZERO
 	var leun := 0.0; var uit := 0.0; var stuur := 0.0; var wijk := 0.0; var wijk_v := 0.0; var wijk_doel := 0.0; var wijk_z := 0.0; var wijk_vast := 0.0; var klok := 0.0; var fase := 0.0; var gear := 4.9; var uitrol := 0.0; var uitrol_t := 5.0; var sta := 0.0; var zit := 1.0; var af := 0.0; var denk := 0; var rem := false; var bel := 0.0; var belt := 0.0; var beleefd := true; var app := false; var app_t := 0.0; var kijk := 0.0; var h := 0.0; var u := PackedVector2Array(); var om_jebbe := false; var trapt := true; var voorgaan := false; var tik: AudioStreamPlayer3D; var stil := 0.0; var hf := 0.0; var hr := 0.0; var teller := 0; var schuin := 0.0; var tel_t := 0.0
@@ -117,7 +118,7 @@ func _nieuwe_fietser(begin := false) -> bool:
 	var w := maak_fietser(n, r.randi() & 0x7fffffff); w.v0 = {"truus": 3.8, "henk": 4.0, "daan": 5.5, "sanne": 5.0}.get(n, 4.4) * r.randf_range(.92, 1.1); w.pad = b; w.s = s; w.v = w.v0 * .9; w.c = q; w.f = q; w.fwd = D[d]; w.r = q - D[d] * Fiets.BASIS; w.beleefd = r.randf() < .7; w.app = n in ["mei", "daan", "sanne", "naomi"] and r.randf() < .45; w.app_t = r.randf_range(2, 9); w.fase = r.randf() * TAU; w.klok = r.randf() * 50; w.uitrol_t = r.randf_range(2, 10); w.x.trap = r.randf() * TAU
 	_verder(w); fietsers.append(w); w.hf = Wereld.hoogte(Vector3(w.f.x, 0, w.f.y)); w.hr = w.hf; _zet_fiets(w, .016); return true
 func maak_fietser(n: String, zaad: int) -> Fietser:
-	var w := Fietser.new(); id += 1; w.id = id; w.teller = id; w.denk = id % 6; w.zaad = zaad; w.x = Fiets.new(); add_child(w.x); w.x.maak(n, zaad); w.x.set_meta("naam", n); w.x.set_meta("zaad", zaad)
+	var w := Fietser.new(); id += 1; w.id = id; w.teller = id; w.denk = id % 6; w.denk_t = w.denk * .0167; w.zaad = zaad; w.x = Fiets.new(); add_child(w.x); w.x.maak(n, zaad); w.x.set_meta("naam", n); w.x.set_meta("zaad", zaad)
 	w.tik = AudioStreamPlayer3D.new(); w.tik.stream = g_tik; w.tik.unit_size = 2.0; w.tik.max_distance = 22; w.tik.volume_db = -60; w.tik.bus = "Omgeving"; w.x.add_child(w.tik); w.tik.play(r.randf()); return w
 var bn      # nl_buurtnet: dezelfde mensen bij de andere speler
 func _blijft(p: Vector2) -> bool: return bn != null and bn.ander_bij(p, 100.0)      # de andere speler staat er nog bij
@@ -135,7 +136,8 @@ func tik(dt: float) -> void:
 		if w.baas != 0: bn.fietser(w, dt); _zet_fiets(w, dt); if w.af < 6.0: dichtbij.append(w)
 		if w.baas != 0: continue
 		if (w.af > 150.0 or not wereld.vakken.has(Vector2i(roundi(w.f.x / 60.0), roundi(w.f.y / 120.0))) or (w.stil > 40.0 and w.af > 30.0 and not kijk.is_position_in_frustum(Vector3(w.f.x, 1, w.f.y)))) and not _blijft(w.f): _weg(w); continue
-		if (teller + w.denk) % 6 == 0: _denk_fiets(w)
+		w.denk_t -= dt
+		if w.denk_t <= 0.0: w.denk_t = maxf(w.denk_t + .1, 0.0); _denk_fiets(w)      # tien keer per seconde, hoe snel het beeld ook is
 		_rij_fiets(w, dt); _zet_fiets(w, dt)
 		if w.af < 6.0: dichtbij.append(w)
 		if w.v > 1.4 and w.af < 1.6 and jebbe and not verkeer.rijdt and not jebbe.ligt():      # te laat gezien: stuurt in zijn heup
@@ -215,7 +217,9 @@ func _denk_fiets(w: Fietser) -> void:
 				a = minf(a, .8 * (1.0 - pow((1.0 + w.v * .8 + w.v * (w.v - mee) / 2.0) / maxf(gat, .2), 2.0))); klaar = true; break
 			# eromheen als er plek is, anders remmen
 			var nodig: float = .50 + q[1]; var links: float = zij + w.wijk - nodig; var rechts_: float = zij + w.wijk + nodig; var ziel := links if absf(links) < absf(rechts_) or rechts_ > .75 else rechts_; var ruim := 1.0 if w.stil < 2.5 and w.wijk_doel == 0.0 and absf(w.wijk) < .8 else 1.55; if absf(ziel) > ruim: ziel = links if absf(links) < ruim else rechts_
-			if q[3] != 4 and absf(ziel) < ruim and (x > 2.2 or w.stil > 2.5 or w.wijk_vast > 0.0):
+			var om_auto: bool = q[3] == 4 and (w.stil > 2.5 or w.wijk_vast > 0.0 and absf(w.wijk) > .2) and (q[4].vel.length() if q[4].los else q[4].v) < .3      # die auto gaat niet weg: eromheen
+			if om_auto: ruim = 2.8; ziel = links if absf(links) < absf(rechts_) else rechts_
+			if (q[3] != 4 or om_auto) and absf(ziel) < ruim and (x > 2.2 or w.stil > 2.5 or w.wijk_vast > 0.0):
 				w.wijk_doel = ziel; w.wijk_vast = 1.0
 			else:
 				a = minf(a, _stop(w.v, gat)); w.rem = true
@@ -241,6 +245,7 @@ func vrij(a: Vector2, b: Vector2, tijd: float) -> bool:
 					if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < 2.8: return false
 			continue
 		var pad: Dictionary = w.pad; var i := -1; var x: float = w.s; var v: float = maxf(w.v, 0.0)
+		if v < .35 and w.stil > 4.0: continue      # die staat al een tijd, waarschijnlijk op ons te wachten: een van beiden moet de eerste zijn
 		if v < .35 and (not w.toegang or w.a_doel < .2) and (w.midden().distance_to(m) > 5.0 or w.stil > 2.0): continue      # staat zelf te wachten
 		v = maxf(v, 2.2) if not pad.knoop else maxf(v, 3.0)
 		for n in int(tijd / .4) + 1:
@@ -251,6 +256,14 @@ func vrij(a: Vector2, b: Vector2, tijd: float) -> bool:
 	return true
 func _bel(w: Fietser) -> void:
 	var q := AudioStreamPlayer3D.new(); q.stream = g_bel; q.unit_size = 5.0; q.bus = "Omgeving"; q.pitch_scale = .92 + .04 * (w.id % 5); w.x.add_child(q); q.position.y = 1; q.finished.connect(q.queue_free); q.play()
+func _klem(w: Fietser) -> bool:
+	## het voorwiel staat tegen een stilstaande auto: geen centimeter verder
+	var z: Vector2 = w.f + w.fwd * .40
+	for a in stil_auto():
+		var l: Vector2 = verkeer._lokaal(a, z); var d := minf(a.M.W + .06 - absf(l.x), a.M.L + .06 - absf(l.y))
+		if d <= 0.0: continue
+		var m: Vector2 = verkeer._lokaal(a, z + w.fwd * .05); if minf(a.M.W + .06 - absf(m.x), a.M.L + .06 - absf(m.y)) > d: return true
+	return false
 func _rij_fiets(w: Fietser, dt: float) -> void:
 	w.klok += dt; w.belt -= dt; var x = w.x
 	# af en toe even uitrollen, zoals iedereen doet
@@ -268,6 +281,7 @@ func _rij_fiets(w: Fietser, dt: float) -> void:
 		else: doel = minf(doel, 0)
 	if w.sta <= 0.0 and w.zit < .9: doel = minf(doel, .75)
 	w.a = move_toward(w.a, doel, (9.0 if doel < w.a else 2.6) * dt); var v1 := maxf(0, w.v + w.a * dt)
+	if v1 > 0.0 and w.af < 60.0 and _klem(w): v1 = 0.0; w.v = 0.0; w.a = 0.0
 	if v1 < .22 and w.a_doel < .15 and w.sta <= 0: v1 = move_toward(v1, 0, dt * 1.5)
 	var ds := (w.v + v1) * .5 * dt; w.v = v1; w.s += ds; w.stil = w.stil + dt if w.v < .1 else 0.0
 	if w.v < .16 and w.a_doel < .2 and w.stil + dt > 0: w.sta = maxf(w.sta, .001) + dt
@@ -348,6 +362,9 @@ func _maak_loper(n: String, zaad: int, soort: String) -> Loper:
 	if soort == "hond": w.hond = load("res://scripts/nl_hond.gd").new(); w.n.add_child(w.hond); w.hond.maak(q.randi() % 3); w.v0 = minf(w.v0, 1.2)
 	elif soort == "paraplu": w.plu = _paraplu([Color(.02, .02, .022), Color(.03, .05, .13), Color(.28, .02, .03), Color(.05, .13, .09)][q.randi() % 4]); w.n.add_child(w.plu)
 	return w
+func _weg_kleding(w, jas: Color, soort: float, broek: Color) -> void:
+	## andere kleren voor iemand die al bestaat
+	var n: String = w.mens.naam; w.mens.free(); w.mens = Mens.new(); w.n.add_child(w.mens); w.mens.maak(n, jas, soort, broek); w.n.set_meta("kleding", [jas, soort, broek])
 func _nieuwe_loper(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-2, 2), floori(p.y / 120.0) + r.randi_range(-1, 1)); var sx := 1 if r.randf() < .5 else -1; var sz := 1 if r.randf() < .5 else -1
 	if hoekpunt(k, sx, sz) == Vector2.INF or _vol() <= 0.0: return false
@@ -358,11 +375,59 @@ func _nieuwe_loper(begin := false) -> bool:
 	var nm := _naam()
 	if nm == "": return false
 	var x := r.randf(); var w := _maak_loper(nm, r.randi(), "hond" if x < .26 else ("paraplu" if x < .62 and nat > .5 else "")); w.p = pl; w.k = q[0]; w.sx = q[1]; w.sz = q[2]; w.punten = q[3]; w.i = i; w.plan = {"van": [k, sx, sz]}; w.dir = (q[3][i] - pl).normalized(); w.v = w.v0; w.loop = 1.0; w.h = Wereld.hoogte(Vector3(pl.x, 0, pl.y)); lopers.append(w); _houding(w, .016); return true
+func aan_de_loop(w) -> void:
+	## iemand zonder plan (net uit een auto gehaald, net opgestaan): hij loopt naar de dichtstbijzijnde stoephoek en gaat van daar verder
+	var c := Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)); var b := INF; w.vast = false; w.deel.erase("om")
+	for a in 25:
+		for e in 4:
+			var k := c + Vector2i(a % 5 - 2, a / 5 - 2); var sx := 1 if e % 2 else -1; var sz := 1 if e > 1 else -1; var h := hoekpunt(k, sx, sz); var d: float = h.distance_to(w.p) if h != Vector2.INF else INF
+			if d < b: b = d; w.k = k; w.sx = sx; w.sz = sz; w.punten = PackedVector2Array([w.p, h]); w.i = 1; w.over = false; w.plan = {"van": [k, sx, sz]}
+	if b == INF: w.vast = true
+const NAT := -.56      # lager dan dit is de slootkant: daar loopt niemand uit zichzelf in
+func stil_auto() -> Array:
+	## auto's die (bijna) stilstaan, ook die waar een speler in zit; een keer per beeld uitgezocht
+	if stil_n != teller: stil_n = teller; stil_l = verkeer.wagens.filter(func(q): return q.af < 60.0 and (q.vel.length() if q.los else q.v) < 1.2)
+	return stil_l
+var stil_n := -1; var stil_l: Array = []
+func stap(van: Vector2, naar: Vector2, r_ := .24, droog := true) -> Vector2:
+	## een stap van een mens: niet door muren, niet door een stilstaande auto en niet uit zichzelf de sloot in
+	var q: Vector3 = wereld.duw_stil(Vector3(naar.x, 0, naar.y), r_); var p := Vector2(q.x, q.z)
+	for w in stil_auto():
+		var m: Vector2 = w.midden(); if absf(m.x - p.x) > 4.0 or absf(m.y - p.y) > 4.0: continue
+		var l: Vector2 = verkeer._lokaal(w, p); var X: float = w.M.W + r_; var Z: float = w.M.L + r_
+		if absf(l.x) >= X or absf(l.y) >= Z: continue
+		if X - absf(l.x) < Z - absf(l.y): l.x = X * (1.0 if l.x >= 0 else -1.0)
+		else: l.y = Z * (1.0 if l.y >= 0 else -1.0)
+		var u: Vector2 = m + Vector2(-w.fwd.y, w.fwd.x) * l.x - w.fwd * l.y; p = p.move_toward(u, maxf(.06, van.distance_to(naar) * 1.5))      # rustig eruit, geen sprong
+	if not droog: return p
+	var h := Wereld.hoogte(Vector3(p.x, 0, p.y)); if h > NAT: return p
+	var h0 := Wereld.hoogte(Vector3(van.x, 0, van.y)); if h >= h0: return p      # wie erin geduwd is, mag er wel uit
+	var d := p - van
+	for a in [.5, -.5, 1.0, -1.0, 1.5, -1.5]:
+		var n := van + d.rotated(a); if Wereld.hoogte(Vector3(n.x, 0, n.y)) >= minf(h0, NAT): return n
+	return van
+func _om_auto(w: Loper, z: Vector2) -> Vector2:
+	## staat er een auto in de weg, dan loopt hij via de hoek die het minst om is
+	if w.deel.has("om"):
+		if w.p.distance_to(w.deel.om) < .4 or w.stil > 3.0: w.deel.erase("om")
+		else: return w.deel.om
+	var naar := (z - w.p).limit_length(4.5)
+	for a in stil_auto():
+		var m: Vector2 = a.midden(); if m.distance_to(w.p) > 8.0: continue
+		var ri := Vector2(-a.fwd.y, a.fwd.x); var X: float = a.M.W + .30; var Z: float = a.M.L + .30; var vl := func(x: float, y: float) -> PackedVector2Array: return PackedVector2Array([m + ri * x - a.fwd * y, m - ri * x - a.fwd * y, m - ri * x + a.fwd * y, m + ri * x + a.fwd * y])
+		if Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([w.p, w.p + naar]), vl.call(X, Z)).is_empty(): continue
+		var b := INF; var u := Vector2.INF; var kern: PackedVector2Array = vl.call(a.M.W + .12, a.M.L + .12)
+		for h in vl.call(a.M.W + .55, a.M.L + .55):
+			var s := stap(h, h); if s.distance_to(h) > .15 or Wereld.hoogte(Vector3(h.x, 0, h.y)) < NAT: continue
+			var c: float = h.distance_to(w.p) + h.distance_to(z) + (0.0 if Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([w.p, h]), kern).is_empty() else 30.0)
+			if h.distance_to(w.p) > .4 and c < b: b = c; u = h
+		if u != Vector2.INF: w.deel["om"] = u; w.stil = 0.0; return u
+	return z
 func _loop(w: Loper, dt: float) -> void:
 	if w.deel.has("stuurt"): w.deel.stuurt.call(w, dt); return      # iemand anders bepaalt nu wat hij doet: vechten, vluchten, vastgehouden worden
 	if (teller + w.id) % 11 == 0 and w.af < 45.0: _aandacht(w)
 	if w.deel.has("spring"):
-		var sp: Array = w.deel.spring; sp[1] -= dt; var vv: float = 4.2 * smoothstep(0.0, .15, .75 - sp[1]) * smoothstep(-.05, .2, sp[1]); var np: Vector3 = wereld.duw_stil(Vector3(w.p.x + sp[0].x * vv * dt, 0, w.p.y + sp[0].y * vv * dt), .24); w.p = Vector2(np.x, np.z); w.v = vv; w.klok += dt; w.deel["schrik"] = 1.0; w.n.position = Vector3(w.p.x, w.h, w.p.y); w.dir = w.dir.slerp(sp[0], 1.0 - exp(-dt * 7.0)).normalized(); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); _houding(w, dt)
+		var sp: Array = w.deel.spring; sp[1] -= dt; var vv: float = 4.2 * smoothstep(0.0, .15, .75 - sp[1]) * smoothstep(-.05, .2, sp[1]); w.p = stap(w.p, w.p + sp[0] * vv * dt); w.v = vv; w.klok += dt; w.deel["schrik"] = 1.0; w.n.position = Vector3(w.p.x, w.h, w.p.y); w.dir = w.dir.slerp(sp[0], 1.0 - exp(-dt * 7.0)).normalized(); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); _houding(w, dt)
 		if sp[1] <= 0.0: w.deel.erase("spring"); w.stil = 0.0; w.v = 0.0
 		return
 	if w.deel.has("kijkt") and not is_instance_valid(w.deel.kijkt): w.deel.erase("kijkt")      # het slachtoffer is opgestaan of opgehaald
@@ -373,6 +438,7 @@ func _loop(w: Loper, dt: float) -> void:
 			w.i += 1; w.stop_t = 0.0
 			if w.i >= w.punten.size(): _kies(w)
 			z = w.punten[w.i]; rest = z - w.p
+		if w.af < 60.0 and (w.deel.has("om") or (teller + w.id) % 7 == 0): rest = _om_auto(w, z) - w.p
 		naar = rest.normalized()
 		if w.deel.has("kijkt"): naar = (w.deel.kijkt.p - w.p).normalized()
 		if (teller + w.id) % 7 == 0:
@@ -398,10 +464,15 @@ func _loop(w: Loper, dt: float) -> void:
 		doel = _omstander(w, doel)
 		w.opzij = lerpf(w.opzij, w.deel.get("bot", 0.0), 1 - exp(-dt * 2.2)); var ri := Vector2(-naar.y, naar.x)
 		if w.v > .2: naar = (naar + ri * (w.deel.get("bot", 0.0) - w.opzij) * .9).normalized()
-		if w.af < 1.1 and (jp - w.p).dot(naar) > .3: doel = 0.0
+		if w.af < 1.1 and (jp - w.p).dot(naar) > .3:
+			if w.stil < 1.2: doel = 0.0
+			elif not w.deel.has("om"):      # hij gaat niet opzij: dan maar om hem heen
+				var zi := Vector2(-naar.y, naar.x); if (jp - w.p).dot(zi) > 0.0: zi = -zi
+				for y in [zi, -zi]:
+					var o: Vector2 = jp + y * .95 + naar * .15; if stap(w.p, o).distance_to(o) < .15 and Wereld.hoogte(Vector3(o.x, 0, o.y)) > NAT: w.deel["om"] = o; w.stil = 0.0; break
 		for q in lopers: if q != w and q.p.distance_to(w.p) < .95 and (q.p - w.p).dot(naar) > .2 and q.id < w.id: doel = minf(doel, .25)
-	w.v = move_toward(w.v, doel, dt * 1.6); w.dir = Vector2.from_angle(lerp_angle(w.dir.angle(), naar.angle(), 1.0 - exp(-dt * 4.2))).normalized(); w.p += w.dir * w.v * dt; w.stil = w.stil + dt if w.v < .1 else 0.0
-	var oud := w.p; var na: Vector3 = wereld.duw_stil(Vector3(w.p.x, 0, w.p.y), .24); w.p = Vector2(na.x, na.z); w.h = lerpf(w.h, Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)), 1 - exp(-dt * 12)); w.dt_ += dt
+	w.v = move_toward(w.v, doel, dt * 1.6); w.dir = Vector2.from_angle(lerp_angle(w.dir.angle(), naar.angle(), 1.0 - exp(-dt * 4.2))).normalized(); w.stil = w.stil + dt if w.v < .1 else 0.0
+	var oud := w.p + w.dir * w.v * dt; w.p = stap(w.p, oud); w.h = lerpf(w.h, Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)), 1 - exp(-dt * 12)); w.dt_ += dt
 	if oud.distance_to(w.p) > .001 and w.v > .3: w.stil += dt * 2
 	var n := _zuinig(w.af, Vector3(w.p.x, 1, w.p.y))
 	w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y)
@@ -517,7 +588,7 @@ func _vaste_mensen() -> void:
 			elif st in ["70", "30", "nieuw"] and q.randf() < .6: var kant := -1 if q.randf() < .5 else 1; p = Vector2(kant * ((4.5 if kant < 0 else 6.5) + 1.7), q.randf_range(-36, 36)); soort = "armen"; dir = Vector2(-kant, 0)
 			else: continue
 			p += Vector2(k.x * 60.0, k.y * 120.0)
-			if p.distance_to(Vector2(jebbe.position.x, jebbe.position.z)) > 80.0 or (teller > 60 and p.distance_to(Vector2(jebbe.position.x, jebbe.position.z)) < 25.0): continue
+			if p.distance_to(Vector2(jebbe.position.x, jebbe.position.z)) > 80.0 or (teller > 60 and (p.distance_to(Vector2(jebbe.position.x, jebbe.position.z)) < 25.0 or p.distance_to(Vector2(jebbe.position.x, jebbe.position.z)) < 62.0 and kijk.is_position_in_frustum(Vector3(p.x, 1.0, p.y)))): continue      # nooit waar je bij staat uit het niets
 			var wie_: String = ["henk", "mehmet", "naomi"][q.randi() % 3] if soort == "rook" else ["truus", "anja"][q.randi() % 2]
 			if schuld and not schuld.leeft(wie_) or leven and (k == Vector2i.ZERO or not leven.vrij(wie_)): continue
 			var na: Vector3 = wereld.duw_stil(Vector3(p.x, 0, p.y), .34); var w := _maak_loper(wie_, q.randi(), soort); w.vast = true; w.deel["vak"] = k; w.p = Vector2(na.x, na.z); w.dir = dir; w.loop = 0.0; w.h = Wereld.hoogte(na); w.fase = 0.0; lopers.append(w)
@@ -565,10 +636,12 @@ func omver(w, a, duw := Vector3.ZERO):
 		if w.hond: var h = w.hond; w.n.remove_child(h); s.add_child(h); s.set_meta("hond", h)
 		if w.plu: w.plu.queue_free()
 		w.n.queue_free(); lopers.erase(w)
+	if w is Loper and w.deel.has("leven"): s.set_meta("leven", w.deel.leven)
+	if w is Loper and w.deel.has("naaste"): s.set_meta("naaste", w.deel.naaste); s.set_meta("stem", s.naam); s.naam = "naaste"
 	slacht.append(s)
 	if a: s.auto_v = (mv - eigen).length(); a.set_meta("raakte", true)
 	if a and a.speler and leven: leven.spel.praatjes.zag("aanrijden", s.p, s.naam)
-	if sfx: s.gil = Stem.speel(("fiets_" if fiets else "roep_") + s.naam, s, .8, 2.0)      # van de fiets gereden: gillen
+	if sfx: s.gil = Stem.speel(("fiets_" if fiets else "roep_") + s.get_meta("stem", s.naam), s, .8, 2.0)      # van de fiets gereden: gillen
 	if a and not a.speler and not a.los: a.nood = 9.0
 	if a and gevallen.is_valid(): gevallen.call(s, a)
 	return s

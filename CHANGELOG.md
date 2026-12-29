@@ -1,5 +1,31 @@
 # Wat is er nieuw
 
+## 0.19.2-pre-alpha
+**Soepeler**
+- Hard rijden terwijl de wereld inlaadt hapert veel minder: het werk is nu over veel meer beelden verdeeld
+- Vallen, aangereden worden en mensen die op de grond liggen kosten nog maar een deel van de rekentijd
+- Verkeer en fietsers kosten op een snel scherm nog maar ongeveer de helft
+- De game houdt zelf een meetboek bij (`haper.txt`), zodat te zien is waar een hapering vandaan komt
+
+**Gerepareerd**
+- Mensen lopen niet meer door een auto heen waar je in zit of die stilstaat. Ze lopen eromheen
+- Wie je uit een auto trekt, kun je aanvallen: op de grond en ook als hij weer is opgestaan
+- Niemand loopt of vlucht nog uit zichzelf de sloot in. Erin duwen kan wel, en dan klimmen ze eruit
+- Na het plassen verdwijnt degene niet meer. Hij blijft nat staan en loopt dan weg
+- Wie je neerslaat en weer opstaat, houdt zijn wonden, zijn kleren, zijn naam en zijn hond. Eerst stond er een gaaf iemand op
+- Verkeer dat soms minutenlang vaststond op een kruising omdat iedereen op elkaar wachtte
+- Fietsers reden soms door een stilstaande auto. Ze stoppen nu, en gaan er na een paar tellen omheen
+- Voetgangers bleven voor je staan als jij stil op de stoep stond. Nu lopen ze om je heen
+- De camera zat soms in een muur, in de dijk of even onder de grond
+- Buren verschenen soms uit het niets terwijl je keek
+- Als de bestuurder die je uit de auto trok er opeens niet meer was, bleef jij vastzitten
+- Samen spelen: auto's van de ander bleven soms stilstaan of achter. Opgelost
+
+**Anders**
+- Het spel heet pre-alpha tot het echt af is. Rechtsboven staat klein de versie, met de dag en tijd waarop die gemaakt is
+- Je hoort achteraf geen stemmen meer in je hoofd. Alleen de krant komt er nog op terug
+- Bij een herdenkingsplek kun je tijdens of na het gesprek kiezen voor geweld. Dat is een eigen scène, en je kunt nog steeds ophouden of 112 bellen
+
 ## 0.19.1-test
 **Gerepareerd**
 - Op plekken waar je al eens langs was gekomen, bleef het gras soms voorgoed weg

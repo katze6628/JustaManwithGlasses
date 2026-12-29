@@ -9,7 +9,7 @@ func verder() -> void: stap += 1; t = 0.0
 func tot(ok: bool, wat: String, mx := 8.0) -> void:
 	if ok: eis(true, "%s (%.1f s)" % [wat, t]); verder()
 	elif t > mx: eis(false, wat); verder()
-func _initialize() -> void: seed(3); g = load("res://" + (OS.get_environment("SCENE") if OS.has_environment("SCENE") else "scenes/open_wereld.tscn")).instantiate(); root.add_child(g)
+func _initialize() -> void: load("res://scripts/nl_stem.gd").achteraf = true; seed(3); g = load("res://" + (OS.get_environment("SCENE") if OS.has_environment("SCENE") else "scenes/open_wereld.tscn")).instantiate(); root.add_child(g)
 func kies(deel: String) -> bool:
 	for q in g.spel.keuzes: if str(q[0]).to_lower().contains(deel): var c: Callable = q[1]; g.spel._kies([]); c.call(); return true
 	return false
@@ -44,9 +44,9 @@ func _process(d: float) -> bool:
 		11: X.uur += 5.0; tot(X.naast != null, "iemand staat erbij", 60.0)
 		12: if t > .5: m.k = g.wereld.vakken.size(); g.jebbe.plaats(X.naast.position + Vector3(.9, 0, .6), 0); g.vorig_p = Vector3.INF; verder()
 		13: if t > .5: eis(S._wat()[0] == "sd_praat", "je kunt erbij gaan staan"); S.e(); verder()
-		14: tot(S.keuzes.size() == 4, "ze vraagt of je hem kende, en jij kiest")
+		14: tot(S.keuzes.size() == 5, "ze vraagt of je hem kende, en jij kiest")
 		15: eis(kies("ik was het"), "je kunt zeggen dat jij het was"); verder()
-		16: tot(S.keuzes.size() == 2, "eerst niets. Dan: waarom?", 9.0)
+		16: tot(S.keuzes.size() == 3, "eerst niets. Dan: waarom?", 9.0)
 		17: eis(kies("politie"), "jezelf aangeven"); verder()
 		18: tot(X.zwart > .99 and X.tekst_l.visible, "zwart beeld met tekst")
 		19: tot(X.zwart < .01, "en daarna gaat het leven verder", 20.0)

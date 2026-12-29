@@ -2,7 +2,7 @@ extends SceneTree
 ## Letsel blijft: gips, krukken en verband, thuisblijven van het werk, langzamer lopen, en na weken weer beter
 var g; var H; var L; var P; var f := 0; var stap := 0; var t := 0.0; var goed := 0; var fout := 0; var w; var m := {}
 func eis(ok: bool, s: String) -> void: goed += int(ok); fout += int(not ok); print("goed  " if ok else "FOUT  ", s)
-func _initialize() -> void: seed(4); g = load("res://" + (OS.get_environment("SCENE") if OS.has_environment("SCENE") else "scenes/open_wereld.tscn")).instantiate(); root.add_child(g)
+func _initialize() -> void: load("res://scripts/nl_stem.gd").achteraf = true; seed(4); g = load("res://" + (OS.get_environment("SCENE") if OS.has_environment("SCENE") else "scenes/open_wereld.tscn")).instantiate(); root.add_child(g)
 func _process(d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1; t += d; H = g.spel.herstel; L = g.spel.leven; P = g.spel.praatjes; g.dag.loopt = false; g.verkeer.aantal = 0; g.buurt.aantal_f = 0; g.buurt.aantal_l = 0

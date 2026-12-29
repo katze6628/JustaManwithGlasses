@@ -195,7 +195,7 @@ func zacht_tik(dt: float) -> void:
 	# nieuwe partners: andere auto's en geparkeerde auto's die nu geraakt worden
 	for w in zachte.duplicate():
 		var A := vorm(w, .12)
-		for doos in wereld._dozen(Vector3(w.pos.x, .5, w.pos.y)):
+		for doos in wereld._dozen(Vector3(w.pos.x, .5, w.pos.y)).duplicate():
 			var rec = wereld.geparkeerd(doos)
 			if rec and not raak(A, {"c": Vector2(doos.get_center().x, doos.get_center().z), "f": Vector2(1, 0), "r": Vector2(0, 1), "l": doos.size.x * .5, "b": doos.size.z * .5}).is_empty(): V.uit_parkeervak(rec)
 		for q in V.wagens:

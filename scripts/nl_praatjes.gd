@@ -138,7 +138,7 @@ func _clip(n: String, k: String, bij_, na_ := 0.0) -> float:
 	return na_ + st.get_length() + .06
 func zegt(n: String, bij_) -> bool:
 	## een buur vertelt jou wat hij weet. Waar als hij iets te zeggen had
-	if not weet.has(n) or not bij_ is Node3D: return false
+	if not Stem.achteraf or not weet.has(n) or not bij_ is Node3D: return false
 	var mij := ergst(n, ik())
 	if mij != 0 and ERNST[weet[n][mij].s] >= 3 and bang(n):
 		if verteld.get(n + "jij", -1) == g.dag.dag: return false
@@ -173,6 +173,7 @@ func _keus_jij(n: String, bij_) -> void:
 func aan_deur(n: String, bij_) -> bool:
 	## aanbellen bij iemand die weet wat je deed
 	if not bang(n): return false
+	if not Stem.achteraf: g.rijder.zeg("Achter de deur gaat een ketting erop. Niemand doet open.", 5.0); return true
 	_clip(n, "deurweg", bij_); for q in bij_.get_children(): if q is AudioStreamPlayer3D: q.set_meta("binnen", true); q.bus = "Stemmen dof"
 	g.rijder.zeg("%s, achter de deur: \"%s\"" % [n.capitalize(), Stem.RODDEL.deurweg], 5.0); return true
 # ------------------------------------------------------------------ bewaren en delen

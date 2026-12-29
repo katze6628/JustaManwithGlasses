@@ -40,7 +40,7 @@ func erg(n: String) -> String:
 	for q in ["been", "arm", "hoofd", "romp"]: if heeft(n, q): return q
 	return ""
 func zegt(n: String, bij_: Node3D) -> bool:
-	var q := erg(n); if q == "": return false
+	var q := erg(n); if q == "" or not Stem.achteraf: return false
 	var k := "%s_%s" % [n, q]; Stem.speel("he_" + k, bij_, 1.5, 1.0); var st = Stem.st("he_" + k); g.rijder.zeg("%s: \"%s\"" % [n.capitalize(), Stem.HERSTEL[k]], (st.get_length() if st else 3.0) + 2.0); spel.schuld.grijs = maxf(spel.schuld.grijs, .35); return true
 func alles() -> Dictionary: return l
 func neem(d) -> void:

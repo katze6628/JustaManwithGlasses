@@ -8,6 +8,7 @@ const RING := 9.4; const RA := 7.0; const YC := 13.927      # rijlijn op de roto
 const STAP := .5
 const KLEUR := [Color(.42, .43, .44), Color(.025, .025, .028), Color(.62, .62, .60), Color(.07, .085, .11), Color(.16, .165, .17), Color(.045, .09, .20), Color(.32, .035, .035), Color(.30, .28, .23), Color(.10, .16, .13)]
 class Wagen:
+	var denk_t := 0.0
 	var id := 0; var t := 0; var M: Dictionary; var pad: Dictionary; var plan: Array = []; var s := 0.0; var v := 0.0; var a := 0.0; var a_doel := 0.0
 	var f := Vector2.ZERO; var r := Vector2.ZERO; var fwd := Vector2(0, -1); var tan_ := Vector2(0, -1); var stuur := 0.0; var gier := 0.0; var basis := 2.7; var neus := .8
 	var factor := 1.0; var trek := 1.7; var toegang := false; var wacht := 0.0; var stil := 0.0; var nood := 0.0; var toeter := 0.0; var voor_jebbe := false; var knip := 0; var knip_t := 0.0; var denk := 0; var door := 0; var straf := 0.0
@@ -140,7 +141,7 @@ func _nieuw(begin := false) -> bool:
 	if buurt:
 		for w in buurt.fietsers: if w.c.distance_to(q) < 14.0: return false
 		for w in buurt.lopers: if not w.vast and w.p.distance_to(q) < 16.0: return false
-	var w := Wagen.new(); volg_id += 1; w.id = volg_id; w.denk = volg_id % 5; w.t = Auto.KANS[r.randi() % Auto.KANS.size()]; w.M = Auto.MAAT[w.t]; w.basis = w.M.achter - w.M.voor; w.neus = w.M.L + w.M.voor; w.pad = b; w.s = s; w.factor = r.randf_range(.86, 1.08); w.trek = r.randf_range(1.3, 2.1); w.v = b.vm[int(s / b.st)] * w.factor * .9; w.fwd = D[d]; w.tan_ = D[d]; w.f = q; w.r = q - D[d] * w.basis
+	var w := Wagen.new(); volg_id += 1; w.id = volg_id; w.denk = volg_id % 5; w.denk_t = w.denk * .0167; w.t = Auto.KANS[r.randi() % Auto.KANS.size()]; w.M = Auto.MAAT[w.t]; w.basis = w.M.achter - w.M.voor; w.neus = w.M.L + w.M.voor; w.pad = b; w.s = s; w.factor = r.randf_range(.86, 1.08); w.trek = r.randf_range(1.3, 2.1); w.v = b.vm[int(s / b.st)] * w.factor * .9; w.fwd = D[d]; w.tan_ = D[d]; w.f = q; w.r = q - D[d] * w.basis
 	_verder(w); _bouw(w); wagens.append(w)
 	for i in 4:
 		w.wp[i] = _wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 0, w.wp[i].y))
@@ -193,7 +194,8 @@ func tik(dt: float) -> void:
 			if w.af < 12.0: dichtbij.append(w)
 			if w.af < 9.0 and not w.speler: _raak(w)
 			continue
-		if (teller + w.denk) % 5 == 0 or w.nood > 0: _denk(w)
+		w.denk_t -= dt
+		if w.denk_t <= 0.0 or w.nood > 0: w.denk_t = maxf(w.denk_t + .0833, 0.0); _denk(w)      # twaalf keer per seconde vooruitkijken, hoe snel het beeld ook is
 		_rij(w, dt); _zet(w, dt)
 		if w.af < 9.0: dichtbij.append(w); _raak(w)
 	botsen.zacht_tik(dt); wereld.palen_tik(dt); var tl := _tel()
@@ -301,8 +303,15 @@ func _mag(w: Wagen, kn: Dictionary, tot: float) -> bool:
 		elif qk.rang > kn.rang and q.v > 1.0 and _botsen(kn, qk):
 			if (q.pad.L - q.s if not q.pad.knoop else 0.0) / q.v < (6.2 if kn.d % 2 == 0 else 4.6): return false
 	return true
+func _voor_de_neus(w: Wagen) -> bool:
+	## staat er iemand tegen de bumper? Dan kruipt de auto niet verder
+	for q in buurt.fietsers: if q.af < 65.0: for z in [q.f, q.c, q.r]: if _neus(w, z): return true
+	for q in buurt.lopers: if q.af < 65.0 and _neus(w, q.p): return true
+	return false
+func _neus(w: Wagen, z: Vector2) -> bool: var l := _lokaal(w, z); return absf(l.x) < w.M.W + .22 and l.y < -w.M.L + .5 and l.y > -w.M.L - .42
 func _rij(w: Wagen, dt: float) -> void:
 	w.nood = maxf(0, w.nood - dt); w.a = move_toward(w.a, w.a_doel, (45.0 if w.a_doel < -5.0 else (9.0 if w.a_doel < w.a else 3.5)) * dt); var v1 := maxf(0, w.v + w.a * dt)
+	if v1 > 0.0 and v1 < 3.0 and w.af < 60.0 and buurt and _voor_de_neus(w): v1 = 0.0; w.v = 0.0; w.a = 0.0
 	if v1 < .06 and w.a_doel < .2: v1 = 0; w.a = maxf(w.a, -.3) if w.v < .01 else w.a
 	var ds := (w.v + v1) * .5 * dt; w.v = v1; w.s += ds; w.stil = 0.0 if w.v > .3 else w.stil + dt
 	while w.s > w.pad.L:
@@ -342,8 +351,8 @@ func _zet(w: Wagen, dt: float) -> void:
 		for q in w.wiel: q.mesh = Auto.wiel(0 if dicht else 1, w.t)
 	if w.af > 70.0:      # ver weg: alleen het hoognodige
 		var hv := Wereld.hoogte(Vector3(m.x, 0, m.y)); w.y = lerpf(w.y, hv, 1 - exp(-dt * 6)); w.duik = 0; w.rol = 0; w.lijf.position.y = w.y; w.lijf.rotation = Vector3.ZERO
-		for i in 4:
-			w.wy[i] = w.y; w.hoek[i] = fposmod(w.hoek[i] + w.v * dt / w.M.R, TAU); w.wiel[i].basis = Basis(Vector3.RIGHT, -w.hoek[i]) * Basis(Vector3.UP, PI if i % 2 == 0 else 0.0); w.wiel[i].position = Auto.wielplek(w.t, i) + Vector3(0, w.y, 0)
+		if (teller + w.id) % 3 == 0: for i in 4:
+			w.wy[i] = w.y; w.hoek[i] = fposmod(w.hoek[i] + w.v * dt * 3.0 / w.M.R, TAU); w.wiel[i].basis = Basis(Vector3.RIGHT, -w.hoek[i]) * Basis(Vector3.UP, PI if i % 2 == 0 else 0.0); w.wiel[i].position = Auto.wielplek(w.t, i) + Vector3(0, w.y, 0)
 		(w.n.get_meta("schaduw") as Node3D).position.y = w.y; _licht(w); return
 	var tn := tan(w.stuur); var kn := w.basis; var tot := 0.0
 	for i in 4:

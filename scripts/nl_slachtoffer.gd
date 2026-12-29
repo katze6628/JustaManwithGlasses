@@ -20,6 +20,7 @@ func tik(dt: float, jp: Vector3) -> void:
 		_ligt_vast(dt); return
 	if rest >= .3 and _auto_bij(): rest = 0.0; laatst = minf(laatst, .5); klaar_ = false      # een auto komt eraan of rijdt eroverheen: het lichaam is weer vast en beweeglijk
 	if rest < 1.2:
+		bij = V.wagens.filter(func(q): return absf(q.f.x - p.x) < 9.0 and absf(q.f.y - p.y) < 9.0)
 		acc += minf(dt, .05); var n := 0
 		while acc > 1.0 / 120.0 and n < 6: acc -= 1.0 / 120.0; n += 1; _schrap(); mens.stap(_raak, .9995 if snel_ > .9 or laatst < .8 else .95)
 		if negeer and trek.is_empty() and t > 1.0:
@@ -81,9 +82,10 @@ func _auto_bij() -> bool:
 		if (w.vel.length() if w.los else w.v) < .25 or w.midden().distance_squared_to(p) > 30.0: continue
 		for i in 15: var l: Vector2 = V._lokaal(w, Vector2(mens.P[i].x, mens.P[i].z)); if absf(l.x) < w.M.W + .25 and absf(l.y) < w.M.L + .45: return true
 	return false
+var bij: Array = []      # alleen de auto's in de buurt; een keer per beeld uitgezocht
 func _band(i: int, q: Vector3, r: float) -> Vector3:
 	## een band of de bodem van een auto op dit punt. Rijdt het wiel eroverheen, dan ligt dit deel klem onder het gewicht
-	for w in V.wagens:
+	for w in bij:
 		if absf(w.f.x - q.x) > 6.0 or absf(w.f.y - q.z) > 6.0: continue
 		var g := _grond(q); var sn: float = w.vel.length() if w.los else w.v; var k: int = Botsen.onder_wiel(w, q, r)
 		if k >= 0 and q.y < g + .45:
@@ -128,7 +130,7 @@ func _raak(i: int, q: Vector3, r: float, _it: int) -> Vector3:
 	if negeer:      # nog half in de auto: over de drempel, onder het dak door
 		var l2: Vector2 = V._lokaal(negeer, Vector2(q.x, q.z)); var binnen: bool = absf(l2.x) < negeer.M.W + .04
 		if binnen: q.y = clampf(q.y, negeer.y + (.52 if i in [0, 9, 12] else .34) + r * .3, negeer.y + negeer.M.dak)
-	for w in V.wagens:
+	for w in bij:
 		if w == negeer: continue
 		if absf(w.f.x - q.x) > 6.0 or absf(w.f.y - q.z) > 6.0: continue
 		var c := Botsen.punt(w, q, r)

@@ -2,7 +2,7 @@ extends Node
 ## Samen spelen. Een speler maakt een kamer en geeft de code door (nl_kamer.gd), of host met een IP-adres (UDP-poort 24565).
 ## Gedeeld: spelers, meerijden, hun auto's met schade, geluid en lichten, geparkeerde auto's die van hun plek zijn, dagdeel en regen. Nog niet gedeeld: verkeer, fietsers en slachtoffers.
 ## Elke speler rekent zijn eigen lijf en auto uit en stuurt de stand 30 keer per seconde, met de tijd erbij; de host geeft alles door.
-const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 12; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
+const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 13; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
 const Mens := preload("res://scripts/nl_mens.gd")
 const Mensen := preload("res://scripts/nl_buurtnet.gd"); var mensen; const Fiets := preload("res://scripts/nl_fiets.gd"); const Kamer := preload("res://scripts/nl_kamer.gd"); var kamer; var code_l: Label; var veld_code: LineEdit; var extra: VBoxContainer; var kopie: Button
 var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var eigen_id := 0; var schade_h := 0; var bekend := {}; var paneel: PanelContainer; var veld_naam: LineEdit; var veld_ip: LineEdit; var veld_poort: LineEdit; var status: Label; var knoppen := {}; var plekken := PLEKKEN; var klok := 0.0; var poort := POORT; var weer := -9; var weer_t := 0.0
@@ -68,8 +68,13 @@ func _adressen() -> Array:
 func _bewaar() -> void:
 	if preload("res://scripts/instellingen.gd").helft() >= 0: return      # proef op 1 pc: je eigen naam en IP blijven staan
 	var c := ConfigFile.new(); c.set_value("online", "naam", mij); c.set_value("online", "ip", veld_ip.text); c.save("user://online.cfg")
-func _verbonden() -> void: kamer.verbonden(); hallo.rpc_id(1, VERSIE, mij, g.karakter)
+func _geen_rem(id: int) -> void:
+	## ENet gooit bij een schommelende verbinding zelf seconden lang berichten weg. Voor een spel met kleine berichten is dat erger dan de kwaal
+	var p = multiplayer.multiplayer_peer
+	if p is ENetMultiplayerPeer and p.get_peer(id): p.get_peer(id).throttle_configure(5000, 32, 0)
+func _verbonden() -> void: _geen_rem(1); kamer.verbonden(); hallo.rpc_id(1, VERSIE, mij, g.karakter)
 func _erbij(id: int) -> void:
+	_geen_rem(id)
 	if multiplayer.is_server():      # wie zich niet binnen 5 seconden netjes meldt, gaat eruit
 		get_tree().create_timer(5.0).timeout.connect(func(): if is_host() and not spelers.has(id) and id in multiplayer.get_peers(): multiplayer.multiplayer_peer.disconnect_peer(id))
 func _weg(id: int) -> void:
