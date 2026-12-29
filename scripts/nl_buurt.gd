@@ -454,7 +454,8 @@ func _houding(w: Loper, dt: float) -> void:
 	for i in 2:
 		var f: Vector3 = c[M.LF + i]; f.z *= lerpf(1.0, k, e); vo.append(f); var hj: Vector3 = hp + hr * (J[11 + i * 3] - J[0]); maxh = minf(maxh, sqrt(maxf(.05, .69 - Vector2(hj.x - f.x, hj.z - f.z).length_squared())) + .085 + f.y * .5 + (hp.y - hj.y))
 	hp.y = minf(hp.y, maxh + .05 * e); var dh := (hp - Vector3(0, J[0].y, 0)) * .85; var jl := Vector2(jebbe.position.x, jebbe.position.z) - w.p; var kd := 0.0; var kw := 0.0
-	if kp != null: var kl := Vector2(kp.x, kp.z) - w.p; if kl.length() > .4: kd = -rad_to_deg(w.dir.angle_to(kl)) * .82; kw = clampf(rad_to_deg(atan2(kp.y - 1.5 * ma, kl.length())), -28, 18) * .7      # hoofd draait minder ver dan de ogen
+	var kl := Vector2(kp.x, kp.z) - w.p if kp != null else Vector2.ZERO
+	if kl.length() > .4: kd = -rad_to_deg(w.dir.angle_to(kl)) * .82; kw = clampf(rad_to_deg(atan2(kp.y - 1.5 * ma, kl.length())), -28, 18) * .7      # hoofd draait minder ver dan de ogen
 	elif w.deel.get("wacht", false): kd = 62.0 * sin(w.klok * 1.5)
 	if absf(kd) > 78.0: kd = 0.0 if absf(kd) > 115.0 else signf(kd) * 78.0
 	w.kijk = lerpf(w.kijk, kd, 1 - exp(-dt * (2.2 + (w.id % 4) * .9))); var ho: Vector3 = c[M.HD]; m.romp(hp * ma, c[M.HR] + sw * .7, c[M.SP] + Vector3(sin(w.klok * 1.7) * .5, w.kijk * .06, 0), c[M.CH] + Vector3(sin(w.klok * 1.7) * .9, w.kijk * .12, 0), ho + Vector3(kw, w.kijk, 0))
