@@ -4,7 +4,7 @@ extends "res://scripts/open_wereld.gd"
 const STAND := ["LAAG", "MIDDEN", "HOOG", "ULTRA"]
 const KR := 18; const KL := 19      # eigen lagen: gebouwen voor de hoogtekaart, en het omzetvlak
 const GEMEEN := ["steen", "wit", "creme", "antraciet", "deur", "plaat", "beton", "betonlicht", "zink", "staal", "mast", "dorpel", "zwart", "rubber", "grijsplastic", "deksel", "schutting", "hout", "potdeksel", "golf", "dakleer", "tas", "rood", "blauw", "pan", "glas", "keper", "elleboog", "tegel", "asfalt", "fietspad", "parkeer", "aarde", "gras", "terras", "water", "bast", "halm", "riet", "haag", "beuk", "helder", "lamp"]
-const LAK_ := ["nl_lak", "nl_deel", "nl_jas", "nl_broek", "huid", "haar", "haar_lok"]
+const LAK_ := ["nl_lak", "nl_deel", "nl_jas", "nl_broek", "huid", "haar", "haar_lok", "nl_zaak"]
 static var hd_gemeld := false
 # wat er per stand aan staat; de meting zet ze los aan en uit
 var o := {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": false, "sdfgi": false, "mist3d": false, "msaa": 1, "smaa": true, "aniso": 4, "schaduw": 1, "occ": true, "ver": 1.0, "gras": 30.0, "regen": 4200, "schaal": 1.0}
@@ -90,6 +90,7 @@ func _verwerk(alles := false) -> void:
 				if b.end.y > .7 and maxf(b.size.x, b.size.z) > .5: n.layers |= 1 << KR; hvuil = true
 			elif n.visibility_range_begin == 26.0: n.layers |= 1 << KR; hvuil = true; n.tree_exiting.connect(func(): hvuil = true)      # geparkeerde auto: donker eronder
 			if s.begins_with("huis"): _verberg(n, s)
+			if n.name == "uitbuiter": n.layers |= 1 << KR; hvuil = true      # dak boven de zaal: binnen valt geen hemellicht
 			n.set_meta("ver0", Vector2(n.visibility_range_begin, n.visibility_range_end)); _afstand(n)
 		n.add_to_group("hd_ver")
 func _afstand(n: GeometryInstance3D) -> void:
