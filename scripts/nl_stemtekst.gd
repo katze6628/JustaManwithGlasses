@@ -204,3 +204,20 @@ const OMA := {
 	"ring": "Niet de ring. Alles, maar niet de ring.",
 	"bang": "Jij. Jij was het. Blijf van me af.",
 }
+const RINUS := {
+	"hoi": "Zet hem er maar in. Neus vooruit. En dan aan de hendel.",
+	"leeg": "Er staat niks in. Ik pers geen lucht.",
+	"geld": "Contant. Ik heb hem nooit gezien. En jou ook niet.",
+	"bonk": "Dat gebonk? Dat is de uitlaat. Zeg ik altijd.",
+	"stop": "O. Ben jij er zo een. Nou, haal hem er dan uit.",
+	"vlees": "Hij weegt tachtig kilo meer dan in de papieren staat. Hier. Tientje extra.",
+	"ambu": "Een ambulance. Die had ik nog niet.",
+	"eerst": "Rustig. Eerst het blokje eruit, dan de volgende.",
+}
+const KLEM := {
+	"hallo": "Hallo? Is daar iemand? Ik zit hier nog in!",
+	"wat": "Wat is dat geluid? Wat doet u? Hallo?",
+	"nee": "Nee! Nee, nee, nee! Zet uit! Zet hem uit!",
+	"dank": "O god. O god, dank u. Ik lag gewoon even te slapen.",
+	"klem": "Mijn benen! Hij staat op mijn benen!",
+}
