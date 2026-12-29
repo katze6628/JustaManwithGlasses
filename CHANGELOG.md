@@ -1,5 +1,34 @@
 # Wat is er nieuw
 
+## 0.19.0-test
+**De buurt praat**
+- Geen sterren en geen politie die alles ziet. Alleen wie iets zag weet het, en die vertelt het door
+- Onderweg wordt het verhaal erger, en soms krijgt een ander de schuld. Vaak is dat Cor
+- Buren vertellen je wat ze gehoord hebben. Je kunt zeggen dat jij het was, meeknikken of niets zeggen
+- Wie weet wat je deed, doet niet meer open. Sorry zeggen helpt, maar niet meteen
+- Als genoeg buren je naam noemen, krijg je een brief van de politie. Bij samen spelen zitten jullie elk in een eigen kamer, en hoor je pas daar wat de ander zegt
+
+**Letsel blijft**
+- Gips, een mitella, krukken, een verband of een blauw oog. Je komt het weken later nog tegen
+- Wie gewond is werkt niet, loopt langzamer en vertelt wat dat betekent
+
+**De Beïnvloeder**
+- Elke ochtend om zes uur ligt er een nieuwe krant in het rek. Er staat in wat er gisteren gebeurde, ongeveer
+- Niemand dwingt je hem te lezen
+
+**De polder en de horizon**
+- Koeien die je aankijken, windmolens, hoogspanningsmasten, een kerk, een stolpboerderij en ganzen die overvliegen
+- In de verte zie je de echte wijk liggen. Loop erheen en hij staat er
+
+**Geluid**
+- Galm tussen de huizen, wind in de polder, stemmen achter een deur klinken dof
+- Meeuwen, kauwen, een roodborstje en een kerkklok die het juiste aantal keer slaat
+
+**Gerepareerd**
+- Iemand die op zijn knieën zakte, gleed daarna soms nog een meter door. Nu kantelt hij gewoon om
+- Een hoofd op de motorkap laat weer een deuk achter
+- Loodsen hebben geen vensterbank met planten meer
+
 ## 0.18.0-test
 **Bewoners met een eigen leven**
 - Henk, Truus, Anja, Sanne, Naomi, Mei, Mehmet en Daan wonen nu echt ergens. Hun naam staat naast de deur

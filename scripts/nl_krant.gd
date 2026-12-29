@@ -81,7 +81,7 @@ func _regen(ed: int) -> bool:
 # ------------------------------------------------------------------ de opmaak: 900 x 1240
 func _t(t: String, f: Font, n: int, r: Rect2, uit := HORIZONTAL_ALIGNMENT_LEFT, tussen := 0) -> Label:
 	var l := Label.new(); l.text = t; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", n); l.add_theme_color_override("font_color", INKT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.horizontal_alignment = uit; l.add_theme_constant_override("line_spacing", tussen); l.position = r.position; l.size = r.size; l.clip_text = false; blad.add_child(l); return l
-func _lijn(x: float, y: float, b: float, d := 1.5) -> void: var c := ColorRect.new(); c.color = Color(INKT, .85); c.position = Vector2(x, y); c.size = Vector2(b, d); blad.add_child(c)
+func _lijn(x: float, y: float, b: float, d := 1.5) -> void: var c := ColorRect.new(); c.color = Color(INKT, .85); c.position = Vector2(x, y); c.size = Vector2(b, maxf(d, 2.0)); blad.add_child(c)
 static func hoog(t: String, f: Font, n: int, b: float, tussen := 0) -> float: var r := f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, b, n); return r.y + tussen * (r.y / maxf(f.get_height(n), 1.0) - 1.0)
 func maak(ed: int) -> void:
 	for c in blad.get_children(): blad.remove_child(c); c.queue_free()

@@ -154,6 +154,20 @@ Je kunt aanbellen. Soms doet er iemand open. Doe het niet om drie uur 's nachts.
 
 ![Aanbellen bij Anja](docs/aanbellen.jpg)
 
+### 🗣️ De roddels
+
+Er zijn geen sterren en er is geen politie die alles ziet. Er is Truus, die achter haar raam zat. Zij vertelt het aan Anja, en Anja vertelt het net iets erger aan Naomi. Drie dagen later heeft Cor het gedaan.
+
+Je kunt zeggen dat jij het was. Je kunt ook meeknikken.
+
+Komt je naam te vaak voorbij, dan wil de politie even praten. Speel je samen, dan zitten jullie elk in een eigen kamer. Wat de ander zegt, hoor je pas van haar.
+
+### 📰 De Beïnvloeder
+
+*Onze waarheid wordt uw waarheid.* Elke ochtend om zes uur ligt er een nieuwe krant in het rek op de stoep. Er staat in wat er gisteren gebeurde, zoals de krant dat graag had gezien. Je hoeft hem niet te lezen.
+
+![De Beïnvloeder](docs/beinvloeder.jpg)
+
 ### 🔪 Als het misgaat
 
 Je kunt voorbijgangers slaan, en sommigen slaan terug. In de keuken van De Uitbuiter ligt een koksmes. Wat je daarmee doet is grof, bloederig en helemaal jouw keuze: zwaar letsel gebeurt alleen zolang je de knop ingedrukt houdt. Loslaten is ophouden, en 112 bellen kan altijd.
@@ -163,6 +177,16 @@ Je kunt voorbijgangers slaan, en sommigen slaan terug. In de keuken van De Uitbu
 De bewoners hebben een naam, en er is er maar één van. Sterft iemand, dan is die plek in de straat voortaan leeg. Zijn telefoon gaat nog wel. Later liggen er bloemen, en soms staat er iemand naast die vraagt of je hem gekend hebt.
 
 ![Bloemen op de stoep](docs/bloemen.jpg)
+
+Wie het overleeft, is er nog niet vanaf. Anja loopt weken op krukken, Daan is die avond kwijt en Mehmet mag niet tillen, en hij is verhuizer.
+
+![Gips en verband](docs/gips.jpg)
+
+### 🐄 De polder
+
+Achter de wijk ligt de polder. Er staan koeien. Als jij naar hen kijkt, kijken zij terug.
+
+![De polder](docs/polder.jpg)
 
 ### 🚲 Fietsen en sloten
 
@@ -331,6 +355,10 @@ De volgende publicaties zijn gebruikt als referentie voor de ontwikkeling van ve
 - **Fractuurpatronen:** Cirignaco et al. (2025), *Medicina*, 61, 1443.
 - **Onderarmfracturen:** Pintar et al. (1998), Begeman et al. (1999) en Duma et al. Deze onderzoeken zijn gebruikt als referentie voor buigsterkte en de volgorde waarin botten kunnen breken.
 - **Vingerletsel:** *Journal of Hand Surgery American* (1981), met betrekking tot volaire plaatletsels, en StatPearls NBK545182 en PMC6081790 voor informatie over vingerkootjesfracturen.
+
+### Lettertypes
+
+Playfair Display, Libre Baskerville en UnifrakturMaguntia, onder de SIL Open Font License. De licentie staat in `assets/letters/LICENTIE_OFL.txt`.
 
 ### Geluid en stemmen
 
