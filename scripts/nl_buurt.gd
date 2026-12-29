@@ -458,6 +458,8 @@ func _houding(w: Loper, dt: float) -> void:
 	elif w.deel.get("wacht", false): kd = 62.0 * sin(w.klok * 1.5)
 	if absf(kd) > 78.0: kd = 0.0 if absf(kd) > 115.0 else signf(kd) * 78.0
 	w.kijk = lerpf(w.kijk, kd, 1 - exp(-dt * (2.2 + (w.id % 4) * .9))); var ho: Vector3 = c[M.HD]; m.romp(hp * ma, c[M.HR] + sw * .7, c[M.SP] + Vector3(sin(w.klok * 1.7) * .5, w.kijk * .06, 0), c[M.CH] + Vector3(sin(w.klok * 1.7) * .9, w.kijk * .12, 0), ho + Vector3(kw, w.kijk, 0))
+	var hsl := false
+	if leven and leven.spel.herstel and (leven.spel.herstel.l.has(m.naam) or w.deel.has("hs")): leven.spel.herstel.kleed(w); hsl = w.deel.hsn.size() > 0 or w.deel.hsw.size() > 0
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; var pt := lerpf(0.0, a[M.COUNT][i], e); var fy := .10 if i == 0 else -.12; m.been(i, (vo[i] + Vector3(0, .085, 0)) * ma, Basis(Vector3.UP, fy * .7) * Vector3(s * .10, .15, -1), Basis(Vector3.UP, fy) * Basis(Vector3.RIGHT, pt)); var h: Vector3 = (c[M.LH + i] + dh) * ma; var pl: Vector3 = m.B[2] * c[M.LE + i]; var hb = null
 		h.x = s * maxf(absf(h.x), .25 * ma + .03)
@@ -483,9 +485,11 @@ func _houding(w: Loper, dt: float) -> void:
 		if i == 1 and w.deel.get("stoot", 0.0) > 0.0: h = h.lerp(m.schouder(1) + Vector3(-.12, .06, -.60) * ma, w.deel.stoot); pl = Vector3(.8, -.5, .3)
 		if w.deel.get("graai", 0.0) > 0.0: h = h.lerp(mond + Vector3(s * .10 + sin(w.klok * 17.0 + i * 2.0) * .07, -.06 + cos(w.klok * 13.0 + i) * .06, -.13) * ma, w.deel.graai); pl = Vector3(s, -.5, .1)
 		if w.deel.get("schrik", 0.0) > 0.0: h = h.lerp(m.schouder(i) + Vector3(s * .06, .02, -.34) * ma, smoothstep(0.0, .5, w.deel.schrik)); hb = Mens.handstand(i, Vector3(0, 1, -.2), Vector3(0, .1, -1)) if w.deel.schrik > .5 else hb
+		if hsl: var hz: Array = leven.spel.herstel.houding(w, i, h, e); if hz.size(): h = hz[0]; pl = hz[1]; hb = hz[2]
 		m.arm(i, h, pl, hb)
 	if w.deel.has("schrik"): w.deel.schrik = maxf(0.0, w.deel.schrik - dt * .55)
 	m.greep(w.soort == "hond" or w.soort == "paraplu"); m.klaar()
+	if hsl: leven.spel.herstel.plaats(w)
 	if w.hond: w.hond.volg(w, dt)
 	if w.soort == "rook" and w.deel.has("vuur"): w.deel.vuur.position = m.loc[10] * ma + m.B[10] * Vector3(.062, -.075, -.045) * ma; w.deel.vuur.get_child(0).emitting = w.af < 25
 static func _paraplu(k: Color) -> Node3D:

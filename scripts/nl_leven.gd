@@ -68,12 +68,13 @@ func route(n: String, wat_: String) -> Array:
 # ------------------------------------------------------------------ waar is iedereen
 func stand(n: String, uur: float, dag: int) -> Dictionary:
 	## waar: thuis, loopt, weg (binnen ergens anders) of voor (bij de eigen deur). s = hoeveel meter van de route al gelopen is
-	var w: Dictionary = WIE[n]; var v: float = SNEL.get(n, 1.25)
+	var w: Dictionary = WIE[n]; var v: float = SNEL.get(n, 1.25) * spel.herstel.traag(n)
 	for i in range(w.dag.size() - 1, -1, -1):
 		var q: Array = w.dag[i]; var begin: float = q[0] + (fposmod(sin(hash(n) % 97 + dag * 12.9 + i * 4.1) * 437.5, 1.0) - .5) * .34; var u := uur
 		if u < 5.0 and begin > 17.0: u += 24.0      # na middernacht hoort nog bij gisteren
 		var x := u - begin
 		if x < 0.0: continue
+		if not spel.herstel.mag(n, q[1]): break      # ligt thuis op de bank
 		var id := (dag if u < 24.0 else dag - 1) * 100 + i * 4
 		if q[1] == "voor":
 			if x < q[2]: return {"waar": "voor", "leg": id}
@@ -165,7 +166,7 @@ func _maak(n: String, s: Dictionary, p: Vector2):
 	if s.waar == "voor": soort = "rook" if n in ["mehmet", "daan"] else "armen"
 	elif s.get("doel", "") == "hond": soort = "hond"
 	elif g.dag.nat > .5: soort = "paraplu"
-	var w = g.buurt._maak_loper(n, hash(n) % 9999, soort); w.p = p; w.v0 = SNEL.get(n, 1.25); w.deel["leven"] = n; w.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); var d := deur(n)
+	var w = g.buurt._maak_loper(n, hash(n) % 9999, soort); w.p = p; w.v0 = SNEL.get(n, 1.25) * spel.herstel.traag(n); w.deel["leven"] = n; w.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); var d := deur(n)
 	if s.waar == "voor":
 		w.vast = true; w.dir = (d.s - d.p).normalized().rotated(randf_range(-.4, .4)); w.deel["leg"] = s.leg
 		if soort == "rook": g.buurt.sigaret(w)
@@ -216,7 +217,8 @@ func doe(_k: String) -> void:
 	_straks(randf_range(2.0, 4.5), func(): _open(n))
 func _open(n: String) -> void:
 	if nu(n).waar != "thuis" or figuur(n) != null or not spel.schuld.leeft(n): return
-	var d := deur(n); var w = _maak(n, {"waar": "voor", "leg": -1}, d.p + (d.s - d.p).normalized() * .05); w.deel["bezoek_t"] = klok + 14.0; w.dir = (Vector2(g.jebbe.position.x, g.jebbe.position.z) - w.p).normalized(); g.sfx.speel("deur", Vector3(d.p.x, 1.2, d.p.y), -5, .8); g.buurt.praat_t = 12.0; zeg(n, "deur", d, w.n)
+	var d := deur(n); var w = _maak(n, {"waar": "voor", "leg": -1}, d.p + (d.s - d.p).normalized() * .05); w.deel["bezoek_t"] = klok + 14.0; w.dir = (Vector2(g.jebbe.position.x, g.jebbe.position.z) - w.p).normalized(); g.sfx.speel("deur", Vector3(d.p.x, 1.2, d.p.y), -5, .8); g.buurt.praat_t = 12.0
+	if not spel.praatjes.zegt(n, w.n) and not spel.herstel.zegt(n, w.n): zeg(n, "deur", d, w.n)
 func zeg(n: String, k: String, d: Dictionary, bij_ = null) -> void:
 	var s := "lv_%s_%s" % [n, k]; var l: float = 3.0; var st = Stem.st(s)
 	if st:
@@ -227,5 +229,7 @@ var gegroet := {}      # naam -> dag
 func groet(n: String, bij_) -> bool:
 	## een keer per dag, als je iemand tegenkomt die je niets hebt gedaan
 	if gegroet.get(n, -1) == g.dag.dag or n in spel.schuld.gewond or spel.geweld.mes_uit: return false
-	gegroet[n] = g.dag.dag; zeg(n, "hoi", deur(n), bij_); return true
+	gegroet[n] = g.dag.dag
+	if spel.herstel.zegt(n, bij_): return true
+	zeg(n, "hoi", deur(n), bij_); return true
 func _straks(s: float, f: Callable) -> void: get_tree().create_timer(s, false).timeout.connect(f)

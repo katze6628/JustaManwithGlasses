@@ -45,6 +45,7 @@ func gebeurt(d: Dictionary) -> void:
 			var n := str(d.get("n", "")); var id := int(d.get("id", 0)); var da := str(d.get("d", ""))
 			if weet.has(n) and weet[n].has(id) and DADERS.has(da): weet[n][id]["d"] = da; weet[n][id]["zeker"] = true; spel.schuld.vuil = 1.0
 		"spijt": if weet.has(str(d.get("n", ""))): spijt["%s_%s" % [d.n, str(d.get("d", ""))]] = nu(); spel.schuld.vuil = 1.0
+		"letsel": if d.get("u") is Dictionary: spel.herstel.erbij(str(d.get("n", "")), d.u)
 		"zit", "zegt": verhoor.hoort(d)
 		"slot":      # iemand komt van het bureau
 			var id := int(d.get("id", 0)); var da := str(d.get("d", "")); var e := str(d.get("eind", "")); var u := clampi(int(d.get("dagen", 0)), 0, 14)
