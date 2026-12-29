@@ -2,13 +2,13 @@ extends Node3D
 ## Rijdend verkeer. Elke auto volgt met zijn voorwielen een echte rijlijn; de achteras wordt meegetrokken, zoals in het echt.
 ## Wielen draaien precies zo ver als ze over de grond afleggen en staan elk op hun eigen stukje wegdek.
 ## Richtingen: 0 noord (-Z), 1 oost (+X), 2 zuid (+Z), 3 west (-X). Rechts rijden; rechts van richting d is richting d+1.
-const Auto := preload("res://scripts/nl_auto.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Borden := preload("res://scripts/nl_borden.gd")
+const Ambu := preload("res://scripts/nl_ambulance.gd"); const Auto := preload("res://scripts/nl_auto.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Borden := preload("res://scripts/nl_borden.gd")
 const D := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
 const RING := 9.4; const RA := 7.0; const YC := 13.927      # rijlijn op de rotonde, straal van op- en afrit, afstand van het middelpunt daarvan
 const STAP := .5
 const KLEUR := [Color(.42, .43, .44), Color(.025, .025, .028), Color(.62, .62, .60), Color(.07, .085, .11), Color(.16, .165, .17), Color(.045, .09, .20), Color(.32, .035, .035), Color(.30, .28, .23), Color(.10, .16, .13)]
 class Wagen:
-	var denk_t := 0.0
+	var denk_t := 0.0; var spoed := false; var halt := {}; var chauf_weg := false      # ambulance: rijdt ergens heen en stopt daar
 	var id := 0; var t := 0; var M: Dictionary; var pad: Dictionary; var plan: Array = []; var s := 0.0; var v := 0.0; var a := 0.0; var a_doel := 0.0
 	var f := Vector2.ZERO; var r := Vector2.ZERO; var fwd := Vector2(0, -1); var tan_ := Vector2(0, -1); var stuur := 0.0; var gier := 0.0; var basis := 2.7; var neus := .8
 	var factor := 1.0; var trek := 1.7; var toegang := false; var wacht := 0.0; var stil := 0.0; var nood := 0.0; var toeter := 0.0; var voor_jebbe := false; var knip := 0; var knip_t := 0.0; var denk := 0; var door := 0; var straf := 0.0
@@ -156,7 +156,7 @@ func _zicht(q: Vector2) -> bool:
 	return true
 func _tel() -> int:
 	var n := 0
-	for w in wagens: n += 0 if w.los else 1
+	for w in wagens: n += 0 if w.los or w.spoed else 1
 	return n
 func _bouw(w: Wagen, kleur = null, kent := -1) -> void:
 	w.n = Node3D.new(); add_child(w.n); w.lijf = Node3D.new(); w.n.add_child(w.lijf); var c: Color = KLEUR[r.randi() % KLEUR.size()] if w.t != 2 else [Color(.66, .66, .64), Color(.62, .62, .60), Color(.20, .22, .24)][r.randi() % 3]
@@ -171,12 +171,21 @@ func _bouw(w: Wagen, kleur = null, kent := -1) -> void:
 	for i in 4:
 		var q := MeshInstance3D.new(); q.mesh = Auto.wiel(0, w.t); w.n.add_child(q); w.wiel.append(q)
 	var o := MeshInstance3D.new(); o.mesh = Auto.schaduw(w.t); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.n.add_child(o); w.n.set_meta("schaduw", o)
+	if Ambu.is_ambu(w.t, c): Ambu.kleed(w)
 	w.lamp = SpotLight3D.new(); w.lamp.position = Vector3(0, w.M.lv.y, -L - .05); w.lamp.rotation.x = -.075; w.lamp.spot_range = 30; w.lamp.spot_angle = 34; w.lamp.spot_angle_attenuation = .8; w.lamp.spot_attenuation = 1.1; w.lamp.light_color = Color(1.0, .90, .74); w.lamp.light_energy = 0; w.lamp.visible = false; w.lamp.distance_fade_enabled = true; w.lamp.distance_fade_begin = 70; w.lamp.distance_fade_length = 25; w.lamp.light_volumetric_fog_energy = .8; w.lijf.add_child(w.lamp)
 	w.nevel = GPUParticles3D.new(); w.nevel.amount = 44; w.nevel.lifetime = .75; w.nevel.process_material = nevel_mat; w.nevel.draw_pass_1 = nevel_mesh; w.nevel.position = Vector3(0, .16, w.M.achter + .25); w.nevel.emitting = false; w.nevel.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 4, 18)); w.nevel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; w.n.add_child(w.nevel)
 	for i in 2:
 		var g := AudioStreamPlayer3D.new(); g.stream = [g_band, g_motor][i]; g.unit_size = 4.0; g.max_distance = 75; g.max_db = 0; g.volume_db = -60; g.bus = "Voertuigen"; g.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP; w.n.add_child(g); g.position.y = .5; g.play(r.randf() * 2.0)
 		if i == 0: w.band_g = g
 		else: w.motor_g = g
+func tot_halt(w: Wagen) -> float:
+	## meters rijden tot de plek waar deze wagen moet stoppen
+	var h: Dictionary = w.halt; if h.is_empty(): return INF
+	var x := -w.s; var l: Array = [w.pad] + w.plan
+	for p in l:
+		if not p.knoop and p.van == h.van and p.d == h.d and x + h.s > -3.0: return x + float(h.s)
+		x += p.L
+	return INF
 func _weg(w: Wagen) -> void: botsen.vergeet(w); w.n.queue_free(); wagens.erase(w); dichtbij.erase(w)
 # ------------------------------------------------------------------ rijden
 func tik(dt: float) -> void:
@@ -184,7 +193,7 @@ func tik(dt: float) -> void:
 	klok += dt; teller += 1; var jp := Vector2(jebbe.position.x, jebbe.position.z); dichtbij.clear()
 	for w in wagens.duplicate():
 		w.af = w.f.distance_to(jp)
-		if w.op_afstand or w.speler: pass
+		if w.op_afstand or w.speler or w.spoed and w.af < 230.0: pass
 		elif w.los and w.af < 215.0: pass      # een auto die geraakt of gebruikt is, blijft staan
 		elif not wereld.vakken.has(Vector2i(roundi(w.f.x / 60.0), roundi(w.f.y / 120.0))) or w.af > 215.0 or (not w.speler and not w.los and w.stil > 30.0 and w.af > 40.0 and not _in_beeld(w)):
 			if w.stil > 30.0: opgeruimd += 1
@@ -200,7 +209,7 @@ func tik(dt: float) -> void:
 		if w.af < 9.0: dichtbij.append(w); _raak(w)
 	botsen.zacht_tik(dt); wereld.palen_tik(dt); var tl := _tel()
 	if tl < ceili(aantal * druk): _nieuw()
-	elif tl > ceili(aantal * druk) + 1 and not wagens[-1].los: _weg(wagens[-1])
+	elif tl > ceili(aantal * druk) + 1 and not wagens[-1].los and not wagens[-1].spoed: _weg(wagens[-1])
 func _vrij_rijden(w: Wagen, dt: float) -> void:
 	if w.zacht and w.zacht.actief: return
 	w.a_v = w.v
@@ -272,6 +281,7 @@ func _denk(w: Wagen) -> void:
 			var gat := x - w.neus - .4; w.voor_jebbe = true; klaar = true; a = minf(a, _stop(w, gat - 1.6))
 			if gat < w.v * w.v / 9.0 + .8: a = -remv
 		x += 1.1
+	if not w.halt.is_empty(): var th := tot_halt(w); if th < 90.0: a = minf(a, _stop(w, th)) if th > .3 else -3.0
 	if w.nood > 0: a = -remv
 	if w.af < 3.4 and w.v < 2.0 and not rijdt and klok < w.schrik: a = -4.0      # er stond net iemand voor de auto: even wachten
 	if w.voor_jebbe and w.v < 2.0: w.schrik = klok + 3.5

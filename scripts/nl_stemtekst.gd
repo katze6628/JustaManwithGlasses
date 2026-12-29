@@ -109,3 +109,24 @@ const BUUR := {
 	"bu_dag": "Nou. Fijne dag nog.",
 	"bu_toet": "Ja! Ik hoor je wel!",
 }
+const AMBU := {
+	"am_hoi": "Ambulance. Hoort u mij? Niet bewegen.",
+	"am_stil": "Geen reactie. Pak de zuurstof.",
+	"am_bot": "Dat is door en door. Ik spalk het zo. Dit gaat even heel veel pijn doen.",
+	"am_bloed": "Te veel bloedverlies. Druk erop. Harder.",
+	"am_licht": "Dit valt mee. Maar we nemen u toch even mee.",
+	"am_dood": "Stop maar. Het is klaar. Noteer jij de tijd?",
+	"am_til": "Op drie. Een, twee, drie.",
+	"am_dank": "Goed dat er gebeld is. Vanaf hier nemen wij het over.",
+	"am_ruimte": "Mensen, een beetje ruimte. En doe die telefoon weg.",
+	"am_af": "Van ons blijf je af! Wij komen hier om te helpen!",
+}
+const PAK := {
+	"pk_bel0": "Pakketje!",
+	"pk_bel1": "Goedendag! Ik heb iets voor u!",
+	"pk_weg0": "Niemand thuis. Dan leg ik het op de stoep. Wat kan er misgaan.",
+	"pk_weg1": "Ik heb nog honderdveertig stops. Ik leg het hier neer.",
+	"pk_hee": "Hé! Dat is niet voor u!",
+	"pk_zie": "Dat pakje is niet van u. Ik zag het.",
+	"pk_open": "O, eindelijk. Dank je wel.",
+}

@@ -14,9 +14,9 @@ func _process(d: float) -> bool:
 			var q := g.jebbe.position + Vector3(2.5, 0, 0) as Vector3; w = g.buurt._maak_loper("anja", 5, ""); w.p = Vector2(q.x, q.z); w.vast = true; g.buurt.lopers.append(w); g.buurt._houding(w, .016); w.n.position = q; var s = g.buurt.omver(w, null, Vector3(1, 0, 0)); s.breek_arm(1); s._zet("been0", 2, "Onderbeen links", "gebroken", "bumper", 5.0); s.set_meta("schuld", true); m.s = s; s.bewust = 1.0; stap = 1; t = 0.0
 		1:
 			if not m.s.klaar_ and t < 14.0: return false
-			g.spel.schuld.let_op(m.s); print(m.s.dood, " ", m.s.klaar_, " ", m.s.letsel.keys()); eis(H.heeft("anja", "arm") and H.heeft("anja", "been") and int(H.l.anja.armk) == 1 and int(H.l.anja.beenk) == 0, "gebroken arm rechts en been links onthouden: %s" % [H.l]); eis(L.stand("anja", 11.0, 2).waar == "thuis" and L.stand("anja", 18.7, 2).waar != "thuis", "ze werkt niet, maar moet wel boodschappen doen"); eis(H.traag("anja") < .5, "op krukken half zo snel")
+			g.spel.schuld.let_op(m.s); eis(not H.heeft("anja", "arm"), "gips komt pas als je er niet bij bent"); H.meteen(); print(m.s.dood, " ", m.s.klaar_, " ", m.s.letsel.keys()); eis(H.heeft("anja", "arm") and H.heeft("anja", "been") and int(H.l.anja.armk) == 1 and int(H.l.anja.beenk) == 0, "gebroken arm rechts en been links onthouden: %s" % [H.l]); eis(L.stand("anja", 11.0, 2).waar == "thuis" and L.stand("anja", 18.7, 2).waar != "thuis", "ze werkt niet, maar moet wel boodschappen doen"); eis(H.traag("anja") < .5, "op krukken half zo snel")
 			g.buurt._slacht_weg(m.s) if g.buurt.has_method("_slacht_weg") else null; for z in g.buurt.slacht.duplicate(): g.buurt.slacht.erase(z); z.queue_free()
-			H.erbij("henk", {"hoofd": 1}); H.erbij("mei", {"romp": 1}); H.erbij("piet", {"arm": 1}); H.erbij("truus", {"arm": 1, "armk": 0}); eis(not H.l.has("piet"), "alleen bewoners"); m.l = []
+			H.erbij("henk", {"hoofd": 1}); H.erbij("mei", {"romp": 1}); H.erbij("piet", {"arm": 1}); H.erbij("truus", {"arm": 1, "armk": 0}); H.meteen(); eis(not H.l.has("piet"), "alleen bewoners"); m.l = []
 			for n in ["anja", "henk", "mei", "truus"]: var x = L._maak(n, {"waar": "voor", "leg": 1}, Vector2(-5.5, 28.0 + m.l.size() * 2)); x.dir = Vector2(1, 0); x.deel["bezoek_t"] = L.klok + 999.0; m.l.append(x)
 			g.jebbe.plaats(Vector3(-3, 0, 31), 0.0); stap = 2; t = 0.0
 		2:
@@ -26,6 +26,6 @@ func _process(d: float) -> bool:
 			var a = m.l[3]; var tr: Transform3D = a.deel.hsn.arm.transform; eis(tr.origin.distance_to(a.mens.loc[6] * a.mens.maat) < .01 and tr.origin.is_finite() and (tr * Vector3(0, .245, 0)).distance_to(a.mens.loc[7] * a.mens.maat) < .02, "het gips loopt van elleboog tot pols")
 			var k: Transform3D = m.l[0].deel.hsn.kruk1.transform; eis(absf((k * Vector3(0, -.80, 0)).y) < .06, "de kruk staat op de grond: %.3f" % (k * Vector3(0, -.80, 0)).y)
 			P.opnieuw(); eis(H.zegt("anja", m.l[0].n) and g.rijder.midden.text.contains("Twaalf treden"), g.rijder.midden.text); var c: Dictionary = H.alles().duplicate(true); H.neem(c); eis(str(H.alles()) == str(c), "de gast en het opslagbestand krijgen hetzelfde"); H.neem({"henk": 3, "x": {}}); H.neem("zz"); eis(H.l.is_empty(), "onzin telt niet"); H.neem(c)
-			g.dag.dag += 15; for i in 4: g.buurt._houding(m.l[i], .016)
+			g.dag.dag += 15; for i in 4: m.l[i].deel.erase("hsv"); g.buurt._houding(m.l[i], .016)
 			eis(not H.heeft("anja", "arm") and H.heeft("anja", "been") and not m.l[0].deel.hsn.has("arm") and m.l[1].deel.hsn.is_empty(), "na twee weken: gips van de arm af, krukken nog niet"); g.dag.dag += 5; eis(not H.gewond("anja") and L.stand("anja", 11.0, 2).waar == "weg", "daarna werkt ze weer"); print("KLAAR  %d goed, %d fout" % [goed, fout]); return true
 	return false

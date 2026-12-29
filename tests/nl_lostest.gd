@@ -41,7 +41,7 @@ func _process(d: float) -> bool:
 			if g.wereld.duw_stil(pr, .3).distance_to(pr) > .05: zz = -zz
 			bij(q.global_position - zz * .9, atan2(-zz.x, -zz.z)); verder()
 		5: if t > .6: eis(S.klik(MOUSE_BUTTON_RIGHT), "schop tegen een fiets"); verder()
-		6: if t > 2.5: eis(q.get_meta("st", 0) == 3 and absf(q.global_basis.orthonormalized().y.y) < .97, "de fiets ligt (%.2f)" % q.global_basis.orthonormalized().y.y); verder()
+		6: if t > 2.5: eis(q.get_meta("st", 0) == 3 and absf(q.global_basis.orthonormalized().y.y) < .97, "de fiets ligt (%.2f st %s mx %s hoek %s)" % [q.global_basis.orthonormalized().y.y, q.get_meta("st",0), q.get_meta("mx",0), q.get_meta("hoek",0)]); verder()
 		7:
 			q = alle("kliko")[2]; w = {"pos": 0}; S.los.gooi(q, Vector2(0, 11.0)); st.p = q.global_position; st.max = 0.0; verder()
 		8:

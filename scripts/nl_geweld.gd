@@ -272,7 +272,7 @@ func _greep(w, dt: float) -> void:
 	w.klok += dt; var v: float = doek.v; var fel := 1.0 - smoothstep(.45, .95, v); w.deel["graai"] = lerpf(w.deel.get("graai", 0.0), fel, 1 - exp(-dt * 8.0)); w.deel["buig"] = .18 + .22 * sin(w.klok * 5.3) * fel + .55 * smoothstep(.7, 1.0, v); w.v = 0.0; w.dir = w.dir.rotated((sin(w.klok * 6.1) + sin(w.klok * 9.7) * .6) * fel * dt * 2.6).normalized()
 	var sj := Vector2(sin(w.klok * 4.3), cos(w.klok * 3.7)) * fel * dt * .55; var np: Vector3 = g.wereld.duw_stil(Vector3(w.p.x + sj.x, 0, w.p.y + sj.y), .3); w.p = Vector2(np.x, np.z); w.h = Wereld.hoogte(np); g.buurt._houding(w, dt); w.n.position = Vector3(w.p.x, w.h - .28 * smoothstep(.75, 1.0, v), w.p.y); w.n.rotation = Vector3(0, atan2(-w.dir.x, -w.dir.y), 0)
 	# de speler staat er strak achter en beweegt mee
-	var j = g.jebbe; var a: Vector2 = w.p - w.dir * .34; j.position.x = a.x; j.position.z = a.y; g.vorig_p = j.position; j.yaw = atan2(-w.dir.x, -w.dir.y); j.rotation.y = j.yaw
+	var j = g.jebbe; var a: Vector2 = w.p - w.dir * .34; a = Vector2(j.position.x, j.position.z).move_toward(a, 7.5 * dt); j.position.x = a.x; j.position.z = a.y; g.vorig_p = j.position; j.yaw = atan2(-w.dir.x, -w.dir.y); j.rotation.y = j.yaw
 	j.walk = Vector3.ZERO; j.vel = Vector3.ZERO
 	for i in 2:      # voeten schuifelen mee, met kleine pasjes
 		var vt: Vector3 = j.to_w(Vector3(-.17 if i == 0 else .19, 0, -.08 if i == 0 else .20)); vt.y = absf(sin(w.klok * 9.0 + i * PI * .5)) * .03 * fel; j.foot[i] = j.foot[i].lerp(vt, 1 - exp(-dt * 14.0)); j.foot_t[i] = 1.0; j.foot_a[i] = j.foot[i]; j.foot_yaw[i] = j.yaw; j.foot_ya[i] = j.yaw

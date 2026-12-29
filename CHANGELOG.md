@@ -1,5 +1,35 @@
 # Wat is er nieuw
 
+## 0.20.0-pre-alpha
+**Leven op straat**
+- Bel je 112, dan komt de ambulance echt: met sirene over de weg naar je toe. Twee mensen stappen uit, helpen wie er ligt en nemen hem mee op de brancard. Je kunt blijven, weglopen, of met de ambulance vandoor gaan. H is dan de sirene
+- Mensen praten met elkaar, zwaaien, bellen, kijken op hun telefoon, vegen de stoep en schuilen voor de regen. Ze praten met hun handen
+- Met E maak je een praatje met een buur. Hij vertelt waar hij heen gaat en hoe het gaat, en dat klopt met wat hij die dag doet. Een compliment kan. Uitschelden ook, en dat onthoudt hij
+- Wie gips of krukken heeft kun je vragen wat er gebeurd is. Sommigen herkennen je. Anderen zijn blij dat eindelijk iemand het vraagt, en vertellen alles
+- Je kunt op bankjes en in bushokjes zitten. Anderen doen dat ook
+- Kliko's en fietsen kunnen om: tegenaan rennen, schoppen of rijden. Een rijtje gaat als dominostenen. Rechtop zetten kan ook, en dat wordt gezien
+- Duiven en kauwen op straat. Ze vliegen op als je te dichtbij komt
+- Mensen lopen met boodschappentassen, honden plassen tegen palen, een voetbal rolt echt
+
+**Verkeer**
+- Rij je iemand aan, dan reageert de bestuurder. Hij stapt boos uit, of zit klem en smeekt of je hem eruit haalt. Heel soms valt hij je aan
+- Instappen gaat nu voor 112 bellen als je naast het portier staat
+
+**Geweld en gevolgen**
+- De röntgenfoto is terug: sla je iemand helemaal in elkaar, dan zie je wat er vanbinnen kapot is
+- Bloed ziet eruit als bloed: donkerrood, nat, met spetters en plassen die langzaam groter worden
+- Gips komt pas als je lang en ver genoeg weg bent geweest
+
+**Gerepareerd**
+- Mensen bleven soms tegen een huis of heg aan lopen. Ze zoeken nu een weg eromheen
+- Een stok of gips verdween als je over iemand heen plaste
+- Wie met krukken werd neergeslagen, gleed weg over de straat
+- Tussen een auto en een bankje of heg kon je vast komen te zitten of verspringen
+- Lantaarns waren te fel en regen was in het licht een rij flikkerende streepjes
+- De zon verblindde je tijdens het rijden
+- Ultra was zwaarder zonder mooier te zijn. Wat je niet zag maar wel voelde, is eruit
+- De eerste seconden na het opstarten haperden. Dat werk gebeurt nu achter het laadscherm
+
 ## 0.19.2-pre-alpha
 **Soepeler**
 - Hard rijden terwijl de wereld inlaadt hapert veel minder: het werk is nu over veel meer beelden verdeeld

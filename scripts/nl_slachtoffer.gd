@@ -14,6 +14,7 @@ func maak(m, van: Transform3D, snelheid: Callable, verkeer, geluid) -> void:
 func tik(dt: float, jp: Vector3) -> void:
 	t += dt; af = Vector2(jp.x, jp.z).distance_to(p); laatst += dt
 	if op_afstand: _volg(dt); return
+	if gedragen: _plas_en_bot(dt); return      # ligt op de brancard: nl_ambulance.gd legt hem neer
 	if gil and is_instance_valid(gil) and (dood or bewust < .5) and t > .9: gil.volume_db -= dt * 60.0      # bewusteloos: de gil breekt af
 	if stijf:
 		if not klaar_: _eindoordeel()
@@ -316,7 +317,7 @@ func breek_vinger(k: int, f: int) -> void:
 func op_rug() -> float: return (mens.B[2] * Vector3(0, 0, -1)).y      # 1 = borst recht omhoog
 # Wie eenmaal ligt, ligt vast. Zou het lijf steeds opnieuw worden doorgerekend, dan kruipt het over straat: de gewrichten blijven elkaar duwen.
 # Alleen een trap of een auto maakt het weer los.
-var stijf := false; var rustP: Array[Vector3] = []; var stuip := {}; var beweegt := 0.0; var traag_t := 0.0; var rol := {}
+var stijf := false; var gedragen := false; var rustP: Array[Vector3] = []; var stuip := {}; var beweegt := 0.0; var traag_t := 0.0; var rol := {}
 func bevries() -> void:
 
 	stijf = true; rustP = mens.P.duplicate(); stuip = {}; for i in 15: mens.Q[i] = mens.P[i]

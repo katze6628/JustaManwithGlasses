@@ -150,6 +150,8 @@ func tik(dt: float) -> void:
 		if w.baas != 0: continue
 		if (w.af > (150.0 if not w.vast else 95.0) or not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)))) and not (_blijft(w.p) and not w.vast): _weg(w); continue
 		_loop(w, dt)
+		if not w.vast and w.af < 50.0 and w.v < .3 and (teller + w.id) % 4 == 0 and stil_auto().size():      # wie stilstaat terwijl er langzaam een auto tegenaan rolt, stapt opzij
+			var u := stap(w.p, w.p, .20, false); if u.distance_to(w.p) > .02: w.p = u; w.n.position.x = u.x; w.n.position.z = u.y
 		if w.af < 6.0: dichtbij.append(w)
 	zoek.tik()
 	_praten(dt)
@@ -549,7 +551,18 @@ func _houding_zit(w: Loper, dt: float) -> void:
 		m.arm(i, h, pl, hb)
 	if w.deel.has("schrik"): w.deel.schrik = maxf(0.0, w.deel.schrik - dt * .55)
 	m.greep(false); m.klaar(); if geb: Gebaar.na(w)
+func _houding_kniel(w: Loper, dt: float) -> void:
+	## op de knieen bij iemand die ligt, met de handen op de wond
+	var kn: float = smoothstep(0.0, 1.0, w.deel.kniel); var m = w.mens; var ma: float = m.maat; m.afstand(w.af); var T_: Transform3D = Transform3D(Basis(Vector3.UP, atan2(-w.dir.x, -w.dir.y)), Vector3(w.p.x, w.h, w.p.y)); var pt: Vector3 = w.deel.get("werk", T_ * Vector3(0, .2, -.6)); var l: Vector3 = T_.affine_inverse() * pt; m.ogen(dt, l)
+	var J: PackedVector3Array = m.J; var druk_ := sin(w.klok * 2.7) * .5 + .5; var bg := kn * lerpf(14.0, 34.0, clampf((-l.z - .25) / .45, 0, 1)); m.romp(Vector3(0, lerpf(J[0].y, .50, kn), .06 * kn) * ma, Vector3(-bg * .45, 0, 0), Vector3(-bg * .5 - druk_ * 1.5 * kn, 0, 0), Vector3(-bg * .5 - druk_ * 1.5 * kn, 0, 0), Vector3(-26.0 * kn, sin(w.klok * .7) * 6.0, 0))
+	var mond: Vector3 = m.loc[4] * ma
+	for i in 2:
+		var s := -1.0 if i == 0 else 1.0; m.been(i, Vector3(s * .10, .085, 0).lerp(Vector3(s * .12, .11, .40), kn) * ma, Vector3(s * .12, .15 - .75 * kn, -1), Basis(Vector3.UP, -s * .1) * Basis(Vector3.RIGHT, -1.25 * kn))
+		var rust: Vector3 = m.schouder(i) + Vector3(s * .05, -.50, -.05) * ma; var doel_: Vector3 = l + Vector3(s * .075, .10 + .02 * druk_ * (1.0 if i else .4), .03 * sin(w.klok * 1.9 + i * 2.0)); var sch: Vector3 = m.schouder(i); if doel_.distance_to(sch) > .54 * ma: doel_ = sch + (doel_ - sch).normalized() * .54 * ma
+		m.arm(i, rust.lerp(doel_, kn), Vector3(s, -.3, .5), Mens.handstand(i, Vector3(-s * .2, -.35, -1), Vector3(0, -1, 0)) if kn > .5 else null)
+	m.greep(false); m.klaar()
 func _houding(w: Loper, dt: float) -> void:
+	if w.deel.get("kniel", 0.0) > .02: _houding_kniel(w, dt); return
 	if w.soort == "zit":
 		if not w.deel.has("gw") and not w.deel.has("spring"): _houding_zit(w, dt); return
 		w.soort = ""; w.vast = false      # opgesprongen
@@ -588,6 +601,9 @@ func _houding(w: Loper, dt: float) -> void:
 				else: h = m.schouder(0) + Vector3(.13, -.36, -.22) * ma; pl = Vector3(-.8, -.8, .2); hb = Mens.handstand(0, Vector3(1, .05, -.15), Vector3(0, 0, 1))
 			"armen":      # armen over elkaar
 				var b2: Vector3 = m.loc[2] * ma; h = b2 + m.B[2] * (Vector3(.115, .055, -.225) if i == 0 else Vector3(-.105, .015, -.255)) * ma; pl = Vector3(s * 1.0, -.75, -.1); hb = Mens.handstand(i, Vector3(-s, .22, .12), Vector3(0, .0, 1))
+		if w.deel.has("draagt"):      # een doos voor de buik
+			h = Vector3(s * .175, 1.02 * ma, -.33 * ma); pl = Vector3(s, -.8, .3); hb = Mens.handstand(i, Vector3(-s * .35, .1, -1), Vector3(-s, .15, .1)); if i == 0: w.deel.draagt.position = Vector3(0, 1.04 * ma, -.40 * ma)
+		if w.deel.has("duwt"): h = Vector3(s * .25, 1.02 * ma, -.47 * ma); pl = Vector3(s, -.6, .4); hb = Mens.handstand(i, Vector3(0, -.2, -1), Vector3(0, -1, 0))      # handen aan de brancard
 		var oml: float = 1.0 - e; var mond: Vector3 = m.loc[4] * ma if m.loc[4] != Vector3.ZERO else m.schouder(1) + Vector3(-.15, .15, 0)
 		if w.soort == "" and w.deel.has("kijkt") and oml > .6 and w.stil < 9999.0:      # iemand ziet wat er ligt: hand voor de mond, bellen, of handen in de zij
 			w.deel["reactie"] = minf(1.0, w.deel.get("reactie", 0.0) + dt * 1.3); var re: float = smoothstep(0.0, 1.0, w.deel.reactie)
@@ -695,7 +711,7 @@ func _slachtoffers(dt: float) -> void:
 		if s.baas != 0: continue
 		if s.gebeld > 0.0 and s.rest > 1.0: s.gebeld += dt
 		elif s.rest > 1.0 and s.t > 26.0 and lopers.any(func(q): return q.deel.get("kijkt") == s): s.gebeld = .1      # een omstander belt
-		if (s.gebeld > 55.0 and s.af > 32.0) or s.af > 170.0 and not _blijft(s.p) or s.meegenomen:
+		if (s.gebeld > 55.0 and s.af > 32.0 and not (leven and leven.spel.ambu.bezig_met(s))) or s.af > 170.0 and not _blijft(s.p) or s.meegenomen:
 			slacht.erase(s); s.queue_free()
 			for q in lopers: if q.deel.get("kijkt") == s: q.deel.erase("kijkt")
 	for k in wrakken.duplicate():

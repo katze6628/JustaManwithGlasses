@@ -172,6 +172,16 @@ func _duwen() -> void:
 		if w.net_id != nid: continue
 		if w == g.rijder.auto or w.op_afstand or (w.zacht and w.zacht.actief): return
 		w.eigen = false; w.pos = p if w.pos.distance_to(p) > 1.5 else w.pos.lerp(p, .4); w.fwd = fwd.normalized(); w.vel = v.limit_length(60.0); w.gw = clampf(gw, -12, 12); w.v = w.vel.dot(w.fwd); V.botsen._na(w); return
+func ambu(w) -> void:
+	if w.net_id == 0: w.net_id = _nieuw_id(w); w.eigen = true; geparkeerd.rpc(w.net_id, w.t, w.kent, w.kleur, w.midden(), w.fwd)
+	stand_los.rpc(w.net_id, w.midden(), w.fwd, w.fwd * w.v, 0.0); var z = w.lijf.get_node_or_null("zwaai"); if z: ambu_stand.rpc(w.net_id, z.aan, z.geluid, z.open_d > .5)
+func ambu_weg(w) -> void: if w.net_id: ambu_klaar.rpc(w.net_id)
+@rpc("any_peer", "call_remote", "unreliable_ordered") func ambu_stand(nid: int, aan_: bool, geluid: bool, open: bool) -> void:
+	if not spelers.has(multiplayer.get_remote_sender_id()): return
+	for w in V.wagens: if w.net_id == nid: var z = w.lijf.get_node_or_null("zwaai"); if z: z.aan = aan_; z.geluid = geluid; z.open_d = 1.0 if open else 0.0
+@rpc("any_peer", "call_remote", "reliable") func ambu_klaar(nid: int) -> void:
+	if not spelers.has(multiplayer.get_remote_sender_id()): return
+	for w in V.wagens.duplicate(): if w.net_id == nid and w != g.rijder.auto and w.lijf.get_node_or_null("zwaai"): V._weg(w)
 func _nieuw_id(w) -> int: return hash([multiplayer.get_unique_id(), w.id, Time.get_ticks_usec()]) & 0x7fffffff | 1
 func _losse_autos(id: int) -> void:
 	## auto's die al van hun plek zijn, voor wie later binnenkomt

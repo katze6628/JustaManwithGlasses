@@ -28,6 +28,11 @@ func toets(k: int) -> bool:
 	match k:
 		KEY_E, KEY_F: return _gebruik()
 		KEY_H:
+			var zw = auto.lijf.get_node_or_null("zwaai") if auto else null
+			if zw:      # een ambulance: zwaailicht en sirene aan of uit
+				zw.aan = not zw.aan; zw.geluid = zw.aan
+				if g.net.aan() and auto.net_id: g.net.ambu_stand.rpc(auto.net_id, zw.aan, zw.geluid, false)
+				return true
 			if auto: V.toet(auto); g.net.toeter_ook(auto); g.spel.buur.toeter(auto.midden(), auto.fwd); return true
 		KEY_C:
 			if auto or mee: stand = (stand + 1) % 3; return true
@@ -140,6 +145,7 @@ func _gebruik() -> bool:
 	var s = q.s
 	if s.gebeld <= 0.0:
 		g.net.mensen.neem(s); s.gebeld = .1; s.hulp = true; g.jebbe._start("oprapen") if g.jebbe.has_method("_start") else null; zeg(("\"112, wie wilt u spreken?\"  Je noemt de straat.\n" + ("Geen ademhaling. Je begint te drukken, midden op de borst, honderd keer per minuut." if s.dood else ("Niet verplaatsen. Je houdt het hoofd stil en telt de ademhaling." if s.bewust < .5 else ("Je drukt je sjaal rond de wond, niet op het bot." if s.bot.size() else "Je zegt dat er hulp komt. Je blijft erbij.")))), 9.0)
+	elif g.spel and g.spel.ambu.bezig_met(s): return false
 	elif s.gebeld > 24.0 and not af_te_halen: af_te_halen = s; fade_doel = 1.0
 	return true
 func instappen(w) -> void:
@@ -253,12 +259,12 @@ func na(dt: float) -> void:
 		elif q.get("wat") == "auto": h = "E   instappen"
 		elif q.get("wat") == "mee": h = "E   instappen bij %s" % q.s.naam
 		elif q.get("wat") == "mens":
-			bij = q.s; paneel.visible = bij.klaar_ and g.spel.rontgen.t < 0.0; tekst.text = bij.rapport(); g.roof._mik(bij); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen\nlinkermuis  slaan     rechtermuis  trappen  (%s)          ophouden kan altijd" % g.roof.deelnaam() if bij.gebeld <= 0 else ("De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
+			bij = q.s; paneel.visible = bij.klaar_ and g.spel.rontgen.t < 0.0; tekst.text = bij.rapport(); g.roof._mik(bij); h = "E   112 bellen en erbij blijven          loop weg: laat hem of haar liggen\nlinkermuis  slaan     rechtermuis  trappen  (%s)          ophouden kan altijd" % g.roof.deelnaam() if bij.gebeld <= 0 else (g.spel.ambu.stand_van(bij) if g.spel and g.spel.ambu.bezig_met(bij) else "De ambulance is onderweg." if bij.gebeld < 24.0 else "E   laat de ambulance het overnemen")
 	if h == "" and g.spel and not auto and not mee and not g.jebbe.ligt(): h = g.spel.hint()
 	if g.spel and g.spel.film.bezig: h = ""
 	hint.text = h; var ge := 0.0
 	for s in U.slacht: ge = maxf(ge, s.gebeld)
-	sirene = lerpf(sirene, clampf((ge - 9.0) / 16.0, 0, 1) * .34 * float(ge > 9.0 and ge < 27.0), 1 - exp(-dt)); g.sfx.zet("sirene", sirene, dt)
+	sirene = lerpf(sirene, clampf((ge - 9.0) / 16.0, 0, 1) * .34 * float(ge > 9.0 and ge < 27.0 and (g.spel == null or g.spel.ambu.r == null)), 1 - exp(-dt)); g.sfx.zet("sirene", sirene, dt)
 	if sirene > .01 and not g.sfx.lus.sirene.playing: g.sfx.lus.sirene.play()
 	g.sfx.zet("piep", duizel * .12, dt)
 	if duizel > .05 and not g.sfx.lus.piep.playing: g.sfx.lus.piep.play()

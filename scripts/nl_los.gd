@@ -16,14 +16,17 @@ func na(dt: float) -> void:
 			for q in v.get("los", []): if is_instance_valid(q) and not q.has_meta("st") and _p(q).distance_to(c) < 26.0: bij.append(q)
 	if bij.size():
 		var jp := _jp(); var jv: Vector2 = spel.straat._jv(); var loopt: bool = not g.verkeer.rijdt and jv.length() > 2.6 and not g.jebbe.ligt()
+		var rijdt_: Array = []
+		for a in g.verkeer.wagens:
+			if a.af < 40.0: var av: Vector2 = a.vel if a.los else a.fwd * a.v; if av.length_squared() > 1.0: rijdt_.append([a, av, a.midden()])
+		if not loopt and rijdt_.is_empty() and bezig.is_empty(): return
 		for q in bij:
 			if not is_instance_valid(q) or q.has_meta("st"): continue
 			var p := _p(q)
 			if loopt and p.distance_to(jp) < .62 and (p - jp).dot(jv) > 0.0: om(q, jv.normalized(), 1.2); continue
-			for a in g.verkeer.wagens:
-				if a.af > 40.0: continue
-				var av: Vector2 = a.vel if a.los else a.fwd * a.v; if av.length() < 1.0: continue
-				var l: Vector2 = g.verkeer._lokaal(a, p); if absf(l.x) < a.M.W + .28 and absf(l.y) < a.M.L + .28: gooi(q, av); if a == g.rijder.auto: g.rijder.schud = maxf(g.rijder.schud, .25)
+			for x in rijdt_:
+				if p.distance_squared_to(x[2]) > 12.0: continue
+				var a = x[0]; var l: Vector2 = g.verkeer._lokaal(a, p); if absf(l.x) < a.M.W + .28 and absf(l.y) < a.M.L + .28: gooi(q, x[1]); if a == g.rijder.auto: g.rijder.schud = maxf(g.rijder.schud, .25)
 	for q in bezig.duplicate(): _tik(q, dt)
 func om(q, ri: Vector2, hv: float, melden := true) -> void:
 	## kantelt om zijn onderkant. Een fiets kan alleen opzij
@@ -56,7 +59,9 @@ func _tik(q, dt: float) -> void:
 				if not o.has_meta("st"): om(o, Vector2(r3.x, r3.z), hv * .55, false)
 		if h >= mx:
 			h = mx
-			if hv > 1.2: hv = -hv * .18; g.sfx.speel("dreun1" if s == "kliko" else "metaal", q.global_position, 1, 1.2 if s == "kliko" else 1.0); if not q.has_meta("leeg"): _rommel(q, Vector2(r3.x, r3.z) * 1.5)
+			if hv > 1.2:
+				hv = -hv * .18; g.sfx.speel("dreun1" if s == "kliko" else "metaal", q.global_position, 1, 1.2 if s == "kliko" else 1.0)
+				if not q.has_meta("leeg"): _rommel(q, Vector2(r3.x, r3.z) * 1.5)
 			else: q.set_meta("st", 3); bezig.erase(q)
 		q.set_meta("hoek", h); q.set_meta("hv", hv); var rand := r3 * (.27 if s == "kliko" else .04); var as_ := Vector3.UP.cross(r3).normalized(); var R := Basis(as_, h); var p0: Vector3 = q.get_meta("p0"); q.global_transform = Transform3D((R * q.get_meta("b0")).scaled_local(q.scale), p0 + rand + R * -rand + Vector3(0, .02 * h, 0))
 		return
