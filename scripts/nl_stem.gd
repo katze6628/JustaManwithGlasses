@@ -38,7 +38,29 @@ static func st(n: String):
 static func speel(n: String, bij: Node3D, h := 1.6, vol := 0.0, toon := 1.0) -> AudioStreamPlayer3D:
 	var s = st(n)
 	if s == null: return null
-	var q := AudioStreamPlayer3D.new(); q.stream = s; q.unit_size = 5.5; q.max_db = 2.0; q.max_distance = 60.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.96, 1.04); q.bus = "Stemmen"; bij.add_child(q); q.position.y = h; q.finished.connect(q.queue_free); q.play(); return q
+	var q := AudioStreamPlayer3D.new(); q.stream = s; q.unit_size = 5.5; q.max_db = 2.0; q.max_distance = 60.0; q.volume_db = vol; q.pitch_scale = toon * randf_range(.96, 1.04); q.bus = "Stemmen"; bij.add_child(q); q.position.y = h; q.finished.connect(q.queue_free); q.play()
+	if not (n.begins_with("scheet") or n.begins_with("vogel") or n == "zaag"): sprekers[bij.get_instance_id()] = [q, _omtrek(n, s)]
+	return q
+## Mondbeweging: hoe hard het geluid op elk moment is, vijftig keer per seconde
+static var sprekers := {}; static var _om := {}
+static func _omtrek(n: String, s) -> PackedFloat32Array:
+	if _om.has(n): return _om[n]
+	var l := PackedFloat32Array()
+	if s is AudioStreamWAV and s.format == AudioStreamWAV.FORMAT_16_BITS:
+		var d: PackedByteArray = s.data; var per: int = int(s.mix_rate / 50.0); var stap: int = maxi(1, per / 24); var top := .001
+		for i in range(0, d.size() / 2 - per, per):
+			var a := 0.0
+			for j in range(0, per, stap): a += absf(d.decode_s16((i + j) * 2) / 32768.0)
+			l.append(a * stap / per); top = maxf(top, l[-1])
+		for i in l.size(): l[i] = pow(clampf(l[i] / top * 1.35, 0, 1), .75)
+	_om[n] = l; return l
+static func mond(bij: Node) -> float:
+	## 0 = dicht, 1 = wijd open
+	if bij == null: return 0.0
+	var q = sprekers.get(bij.get_instance_id())
+	if q == null: return 0.0
+	if not is_instance_valid(q[0]) or not q[0].playing: sprekers.erase(bij.get_instance_id()); return 0.0
+	var x: float = q[0].get_playback_position() * 50.0; var i := int(x); return lerpf(q[1][i], q[1][i + 1], x - i) if i + 1 < q[1].size() else 0.0
 static func praat(naam: String, bij: Node3D, h: float) -> bool:
 	## een willekeurige zin, niet twee keer dezelfde achter elkaar, met de tekst even boven het hoofd
 	if not Z.has(naam): return false

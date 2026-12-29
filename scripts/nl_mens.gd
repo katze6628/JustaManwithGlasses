@@ -20,7 +20,7 @@ static func _materiaal(o: Dictionary, mesh: ArrayMesh, n: String) -> Material:
 	var m := ShaderMaterial.new(); var t = F.tx(o.tex) if o.tex != "-" else null
 	match o.mat:
 		"huid", "hand_open", "hand_greep":
-			m.shader = load("res://shaders/huid.gdshader"); m.set_shader_parameter("aan", 0.0); m.set_shader_parameter("stub", mesh.get_meta("stub")); m.set_shader_parameter("oog", mesh.get_meta("oog")); m.set_shader_parameter("wallen", .55 if n == "jebbe" else .15); m.set_shader_parameter("blos", mesh.get_meta("blos", 0.0)); m.set_shader_parameter("stubkl", mesh.get_meta("stubkl", Vector3(.06, .045, .035))); var j: PackedVector3Array = mesh.get_meta("joints"); m.set_shader_parameter("elb", PackedVector3Array([j[6], j[9]])); m.set_shader_parameter("bloot", Vector2(1, 1)); m.set_shader_parameter("hand", 0.0 if o.mat == "huid" else 1.0)
+			m.shader = load("res://shaders/huid.gdshader"); m.set_shader_parameter("aan", 0.0); m.set_shader_parameter("stub", mesh.get_meta("stub")); m.set_shader_parameter("oog", mesh.get_meta("oog")); m.set_shader_parameter("wallen", .55 if n == "jebbe" else .15); m.set_shader_parameter("blos", mesh.get_meta("blos", 0.0)); m.set_shader_parameter("stubkl", mesh.get_meta("stubkl", Vector3(.06, .045, .035))); var j: PackedVector3Array = mesh.get_meta("joints"); m.set_shader_parameter("elb", PackedVector3Array([j[6], j[9]])); m.set_shader_parameter("bloot", Vector2(1, 1)); m.set_shader_parameter("hand", 0.0 if o.mat == "huid" else 1.0); var mo := _mondy(mesh) if o.mat == "huid" else Vector2.ZERO; m.set_shader_parameter("mondy", mo.x); m.set_shader_parameter("mondz", mo.y)
 		"jas", "muts": m.shader = load("res://shaders/nl_jas.gdshader"); m.set_shader_parameter("muts", 1.0 if o.mat == "muts" else 0.0)
 		"stof", "schoen":
 			m.shader = load("res://shaders/nl_broek.gdshader"); m.set_shader_parameter("schoen", 1.0 if o.mat == "schoen" else 0.0); var nn = F.tx(o.get("norm", "-"))
@@ -28,6 +28,14 @@ static func _materiaal(o: Dictionary, mesh: ArrayMesh, n: String) -> Material:
 		"oog": m.shader = load("res://shaders/oog.gdshader"); var om_: Vector3 = mesh.get_meta("oog"); m.set_shader_parameter("oogp", Vector3(absf(om_.x), om_.y, -.0791)); m.set_shader_parameter("oog_y", mesh.get_meta("oog").y); m.set_shader_parameter("rood", .1)
 		"haar": m.shader = load("res://shaders/haar.gdshader"); var q: Array = o.kl; m.set_shader_parameter("kl", Vector3(q[0], q[1], q[2])); m.set_shader_parameter("grens", .8 if o.has("wimper") else .45); m.set_shader_parameter("kap", 1.0 if o.has("kap") else 0.0); m.set_shader_parameter("kleur", t); preload("res://scripts/nl_haar.gd").erop(m, Vector3(q[0], q[1], q[2]), o)
 	m.set_shader_parameter("kleur", t); _mat[k] = m; return m
+static func _mondy(mesh: ArrayMesh) -> Vector2:
+	## hoogte van de lijn tussen de lippen: daar kijken de huidvlakjes recht omhoog en recht omlaag naar elkaar
+	var a: Array = mesh.surface_get_arrays(0); var P: PackedVector3Array = a[0]; var N: PackedVector3Array = a[1]; var oy: float = mesh.get_meta("oog").y; var s := 0.0; var n := 0
+	for i in P.size(): if absf(P[i].x) < .005 and absf(N[i].y) > .93 and P[i].y > oy - .082 and P[i].y < oy - .058 and P[i].z < -.088: s += P[i].y; n += 1
+	if n < 3: return Vector2.ZERO
+	var y := s / n; var z := 0.0
+	for i in P.size(): if absf(P[i].x) < .006 and absf(P[i].y - y) < .009: z = minf(z, P[i].z)
+	return Vector2(y, z)      # en hoe ver de lippen naar voren steken
 func maak(n: String, jas: Color, soort: float, broek: Color) -> void:
 	naam = n; var mesh := laad(n); J = mesh.get_meta("joints"); maat = mesh.get_meta("maat"); skel = Skeleton3D.new(); add_child(skel); skel.scale = Vector3.ONE * maat; loc.resize(17); F0.resize(17)
 	for i in 17:
@@ -242,6 +250,7 @@ func _scharnier(s: int, rechts: Vector3, zin: float) -> void:
 	var naar: Vector3 = rechts.cross(a).normalized() * -zin * minf(-h * 1.2, .03) / (LICHT[s + 1] + .25 * (LICHT[s] + LICHT[s + 2]))
 	for q in [[s, -.5], [s + 1, 1.0], [s + 2, -.5]]: var d: Vector3 = naar * LICHT[q[0]] * q[1]; P[q[0]] += d; Q[q[0]] += d
 var blik := Vector2.ZERO; var blik_doel := Vector2.ZERO; var blik_t := 0.0; var knip_n := 0
+const Stem := preload("res://scripts/nl_stem.gd"); var mond := 0.0; var schrikt := 0.0      # mond open door praten, gezicht vertrokken van schrik of pijn
 func ogen(dt: float, naar = null) -> void:
 	## knipperen en kijken. Ogen bewegen in sprongetjes, niet vloeiend, en lopen altijd voor op het hoofd. naar = punt in de ruimte van deze node, of niets
 	knip -= dt
@@ -259,5 +268,5 @@ func ogen(dt: float, naar = null) -> void:
 	blik = blik.move_toward(blik_doel, dt * 9.0); var q := B[4].get_rotation_quaternion(); mi.set_instance_shader_parameter("blik", Vector4(blik.x, blik.y, 0, 0)); mi.set_instance_shader_parameter("kopq", Vector4(q.x, q.y, q.z, q.w))
 	var dicht_ := 0.0
 	if knip < .08: dicht_ = smoothstep(.08, .0, knip) if knip > 0 else 1.0 - smoothstep(.0, -.17, knip)      # snel dicht, trager open
-	var lid := clampf(-blik.y * .55, 0.0, .22); mi.set_instance_shader_parameter("uitdr", Vector4(maxf(dicht_, lid), maxf(dicht_, lid), 0, 0))
+	var lid := clampf(-blik.y * .55, 0.0, .22); mond = lerpf(mond, Stem.mond(get_parent()), 1.0 - exp(-dt * 24.0)); schrikt = move_toward(schrikt, 0.0, dt * .5); mi.set_instance_shader_parameter("uitdr", Vector4(maxf(dicht_, lid), maxf(dicht_, lid), clampf(schrikt * .8 + mond * .12, 0, 1), maxf(mond, schrikt * .45)))
 	if knip < -.18: knip_n += 1; knip = .16 if randf() < .12 else randf_range(1.6, 6.5)

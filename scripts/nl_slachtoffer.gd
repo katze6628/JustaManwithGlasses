@@ -51,8 +51,8 @@ func tik(dt: float, jp: Vector3) -> void:
 				if kreun < 0: kreun = randf_range(2.2, 6.5); if af < 35.0: sfx.speel("pers%d" % (randi() % 3) if randf() < .7 else "gil%d" % (randi() % 2), mens.P[2], -12 if randf() < .8 else -6, stem)
 			for i in 15: mens.Q[i] = mens.P[i]      # deze bewegingen zijn geen snelheid: anders schiet het lichaam bij de volgende klap weg over de grond
 			position = mens.uit_punten()
-		if bewust > .5: mens.ogen(dt)
-		else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, 0) if dood else Vector4(1, 1, 0, 0))
+		if bewust > .5: mens.schrikt = maxf(mens.schrikt, .75 if iss >= 9 else (.45 if iss >= 4 else .2)); mens.ogen(dt)
+		else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, .30) if dood else Vector4(1, 1, 0, .18))
 	_plas_en_bot(dt)
 func _plas_en_bot(dt: float) -> void:
 	if plas_doel > 0 and rest > .2:
@@ -68,8 +68,8 @@ func _volg(dt: float) -> void:
 	var k := 1 - exp(-dt * 16.0)
 	for i in 15: mens.P[i] = mens.P[i].lerp(doel_P[i], k); mens.Q[i] = mens.P[i]
 	position = mens.uit_punten(); p = Vector2(mens.P[0].x, mens.P[0].z); _plas_en_bot(dt)
-	if bewust > .5: mens.ogen(dt)
-	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, 0) if dood else Vector4(1, 1, 0, 0))
+	if bewust > .5: mens.schrikt = maxf(mens.schrikt, .75 if iss >= 9 else (.45 if iss >= 4 else .2)); mens.ogen(dt)
+	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, .30) if dood else Vector4(1, 1, 0, .18))
 func _houd(l: Array) -> void:
 	var d: Vector3 = mens.P[l[1]] - mens.P[l[0]]; var L := d.length(); if L > .0001: d *= (L - l[2]) / L * .5; mens.P[l[0]] += d; mens.P[l[1]] -= d
 func _grond(q: Vector3) -> float: return Wereld.hoogte(Vector3(q.x, 0, q.z))
@@ -336,8 +336,8 @@ func _ligt_vast(dt: float) -> void:
 		else:      # losgelaten: terug op straat
 			for q in [a + 1, a + 2]: var gr: float = _grond(rustP[q]) + mens.DIK[q] * mens.maat; if rustP[q].y > gr + .10: rustP[q].y = move_toward(rustP[q].y, gr, dt * 1.6); beweegt = .2
 	position = mens.uit_punten(); p = Vector2(mens.P[0].x, mens.P[0].z)
-	if bewust > .5: mens.ogen(dt)
-	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, 0) if dood else Vector4(1, 1, 0, 0))
+	if bewust > .5: mens.schrikt = maxf(mens.schrikt, .75 if iss >= 9 else (.45 if iss >= 4 else .2)); mens.ogen(dt)
+	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, .30) if dood else Vector4(1, 1, 0, .18))
 	_plas_en_bot(dt)
 func rol_begin() -> void:
 	## op zijn rug draaien: een vaste beweging om de lengteas, met de heup op de grond

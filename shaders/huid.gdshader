@@ -9,7 +9,9 @@ vec3 vinger(vec3 p, int i, float u, float scherp, bool richting){
 	float m=smoothstep(-.12,.16,u); if(!richting) q-=vm[i]; q=om(q,vas,-b.w*m); if(!richting) q+=vm[i]; return q; }
 uniform vec2 kap = vec2(0.);      // 1 = zonder hoofd, 2 = alleen het hoofd; y = hoogte van de snede
 uniform float vkaan = 0.; uniform vec4 vk[2]; uniform mat3 hbs[2]; uniform vec3 pols[2];      // naar achteren gebroken vingers van buurtbewoners
-uniform float hand = 0.0; uniform mat3 hb; varying vec3 vi;      // vinger, plek, -
+uniform float mondy = 0.; uniform float mondz = -.104; instance uniform vec4 kopq : instance_index(6) = vec4(0.,0.,0.,1.);      // mond: hoogte van de liplijn, en de stand van het hoofd
+vec3 qdr(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
+varying float nrz; uniform float hand = 0.0; uniform mat3 hb; varying vec3 vi;      // vinger, plek, -
 void vertex(){
 	rp=CUSTOM0.xyz; onder=CUSTOM0.w; float d=rp.x<0.?uitdr.x:uitdr.y; vi=vec3(-1.,0.,0.); vec3 e=hand>.5?vec3(0.):CUSTOM1.xyz*d+CUSTOM2.xyz*uitdr.z*(1.-.75*d);
 	float z=0.; for(int i=0;i<16;i++){ if(mate[i].x>.01){ float a=distance(rp,wond[i].xyz)/(wond[i].w*1.15); z+=min(mate[i].x,1.3)*exp(-a*a); } }
@@ -26,6 +28,9 @@ void vertex(){
 		z-=0.; VERTEX+=NORMAL*b.w*aan*voor*(-.0085*(1.-smoothstep(.35,1.0,ov))+.0034*exp(-(ov-1.25)*(ov-1.25)*10.)); VERTEX+=NORMAL*b.w*.0065*exp(-l*l/.003025); }
 	float gi=k==0?gips.x:gips.y; if(gi>.5&&af<.09) VERTEX+=NORMAL*.007*smoothstep(.06,.10,ax_)*(1.-smoothstep(1.10,1.16,ax_));
 	VERTEX+=TANGENT*e.x+BINORMAL*e.y+NORMAL*(e.z+min(z,1.6)*.0080*aan);
+	nrz=qdr(vec4(-kopq.xyz,kopq.w),NORMAL).z;
+	if(mondy>.1&&uitdr.w>.004&&hand<.5&&rp.y>mondy-.09&&rp.y<mondy+.03){      // kaak om het scharnier voor het oor; alles onder de liplijn gaat mee, bij de mondhoeken steeds minder
+		float y0=rp.y-mondy, ax=abs(rp.x); vec3 nr=qdr(vec4(-kopq.xyz,kopq.w),NORMAL); float onder_=smoothstep(.0012,-.0012,y0-nr.y*.0045*smoothstep(-.03,-.085,rp.z)); float breed=mix(1.-smoothstep(.008,.027,ax),1.,smoothstep(-.004,-.030,y0)); float voor=smoothstep(.030,-.030,rp.z)*smoothstep(-.088,-.050,y0); float a=uitdr.w*.21*onder_*breed*voor; vec3 q=rp-vec3(rp.x,mondy+.034,.006); vec3 d=vec3(0.,a*q.z,-a*q.y*.5); d.y+=uitdr.w*.0016*(1.-onder_)*(1.-smoothstep(.0,.016,y0))*(1.-smoothstep(.006,.024,ax))*step(rp.z,-.085); d.x-=rp.x*uitdr.w*.10*(1.-smoothstep(.0,.014,abs(y0)))*step(rp.z,-.08); VERTEX+=qdr(kopq,d); }
 }
 float porie(vec3 p){ return vn(p*1900.)*.55+vn(p*620.)*.45; }
 void fragment(){
@@ -46,6 +51,7 @@ void fragment(){
 		c=mix(c,c*vec3(1.12,.66,.62),blos*((1.-smoothstep(0.,.034,length(vec2(ax-.046,y+.036))))*.55+(1.-smoothstep(0.,.020,length(vec2(rp.x,y+.038))))*.45)*(.75+.5*vn(rp*90.)));
 		c=mix(c,c*vec3(.72,.60,.68),(1.-smoothstep(.006,.022,length(vec2((ax-.034)*.75,y+.014))))*wallen);
 	}
+	if(mondy>.1&&uitdr.w>.01){ float ml=abs(rp.y-mondy-.0002); float binnen=max((1.-smoothstep(.0042,.0070,ml))*smoothstep(mondz+.0046,mondz+.0066,rp.z),smoothstep(-.0950,-.0925,rp.z)*(1.-smoothstep(.007,.012,ml)))*(1.-smoothstep(.019,.027,ax))*smoothstep(.02,.12,uitdr.w); float diepin=smoothstep(-.84,-.66,nrz)*smoothstep(mondz+.0070,mondz+.0100,rp.z)*(1.-smoothstep(.020,.028,ax))*(1.-smoothstep(.020,.030,ml))*smoothstep(.02,.12,uitdr.w); c=mix(c,c*vec3(.20,.10,.09),diepin); c=mix(c,vec3(.040,.007,.006),binnen); S*=1.-diepin*.5; S*=1.-binnen*.6; R=mix(R,.25,binnen); }
 	c=pow(c,vec3(1.18))*vec3(.97,.94,.91)*lichter; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.02,1.03,.96),bleek);
 	if(stuw>.01&&rp.y>1.46){ float h=smoothstep(1.47,1.53,rp.y); float lp=smoothstep(.030,.022,ax)*smoothstep(-.090,-.084,y)*(1.-smoothstep(-.062,-.054,y)); vec3 dr=mix(c*vec3(.98,.60,.58),c*vec3(.62,.42,.56),smoothstep(.35,.95,stuw)); c=mix(c,dr,h*stuw*.85); c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.62,.50,.80),lp*stuw*.8);
 		float pt=step(.86,vn(rp*2100.))*(1.-smoothstep(.016,.034,length(vec2(ax-.032,y+.004)))); c=mix(c,vec3(.30,.02,.03),pt*smoothstep(.5,1.,stuw)*.7); }      // stuwing, blauwe lippen, puntbloedingen rond de ogen
