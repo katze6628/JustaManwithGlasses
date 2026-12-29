@@ -8,10 +8,23 @@ var g; var spel; var vast := Callable(); var bezig := false; var blaas := 1.0; v
 func start(m, s) -> void: g = m; spel = s; mouse_filter = MOUSE_FILTER_IGNORE
 func druk() -> void:
 	if bezig or spel.film.bezig or spel.kaart.groot or spel.scheet.pers >= 0.0: return
-	if g.verkeer.rijdt: g.rijder.zeg("Niet in de auto. Stap eerst uit.", 2.0); return
+	if g.verkeer.rijdt or g.rijder.mee:
+		if blaas < .12: g.rijder.zeg("Er komt niks meer. Even wachten.", 2.0); return
+		auto_t = 0.0; g.sfx.speel("scheur", g.jebbe.position + Vector3(0, .8, 0), -16, 1.8); return
 	if g.jebbe.state != Fighter.S.VRIJ or g.roof and g.roof.bezig: return
 	if blaas < .12: g.rijder.zeg("Er komt niks meer. Even wachten.", 2.0); return
 	bezig = true; var j = g.jebbe; j.wil.move = Vector3.ZERO; j.clip = {}; j.zet(Fighter.S.DOET); j.speel("plast"); stuur_t = 0.0
+var auto_t := -1.0
+func _in_auto(dt: float) -> void:
+	## gewoon op de stoel. Warm, en daarna niet meer
+	var in_: bool = vast.call() if vast.is_valid() else Input.is_physical_key_pressed(KEY_P); var w = g.rijder.auto if g.rijder.auto else g.rijder.mee
+	if w == null: auto_t = -1.0; return
+	var was := auto_t; auto_t += dt; blaas = maxf(0.0, blaas - dt / LEEG)
+	if int(was / .55) != int(auto_t / .55): g.sfx.speel("plas", Vector3(w.pos.x, .7, w.pos.y), -9, randf_range(.8, 1.0))
+	if was < .6 and auto_t >= .6: g.rijder.zeg("Ah. Warm.", 2.0)
+	if was < 3.0 and auto_t >= 3.0: g.rijder.zeg("Het loopt langs je kuit naar het gaspedaal.", 3.0)
+	if not in_ or blaas <= 0.0:
+		var veel := auto_t > 2.0; auto_t = -1.0; w.set_meta("nat", true); g.rijder.zeg("De stoel is nat. Jij ook. Niemand hoeft dit te weten." if veel else "Je hield het net op tijd in. Bijna.", 4.0); if veel: spel.meld("plas", {"auto": true, "nid": w.net_id})
 func klaar() -> void:
 	if not bezig: return
 	bezig = false; var j = g.jebbe
@@ -26,14 +39,19 @@ func na(dt: float) -> void:
 		if j.state == Fighter.S.DOET: j.yaw = lerp_angle(j.yaw, g.cy, 1 - exp(-dt * 7.0)); j.rotation.y = j.yaw
 		if not in_ or blaas <= 0.0 or spel.film.bezig or g.verkeer.rijdt or j.ligt() or j.clip_name != "plast": klaar()
 		elif stuur_t <= 0.0: stuur_t = .2; spel.meld("plas", {"aan": true, "ver": _ver()})
+	elif auto_t >= 0.0: _in_auto(dt)
 	else: blaas = minf(1.0, blaas + dt / VOL)
 	for id in stralen.keys(): _straal(id, stralen[id], dt)
 	queue_redraw()
 func _draw() -> void:
-	if not bezig: return
+	if not bezig and auto_t < 0.0: return
 	var b := 200.0; var p := Vector2(size.x * .5 - b * .5, size.y - 150); draw_style_box(O_.vlak(Color(0, 0, 0, .6), 7), Rect2(p - Vector2(5, 5), Vector2(b + 10, 22))); draw_rect(Rect2(p, Vector2(b * blaas, 12)), Color(.88, .74, .22)); draw_string(O_.letter(true), p + Vector2(0, -14), "Blaas", HORIZONTAL_ALIGNMENT_CENTER, b, 17, O_.WIT)
 # ------------------------------------------------------------------ bij iedereen hetzelfde
 func gebeurt(d: Dictionary, wie: int) -> void:
+	if d.has("auto"):      # wie erbij in de auto zit, ruikt het
+		var s = g.net.spelers.get(wie); var mijn_w = g.rijder.auto if g.rijder.auto else g.rijder.mee
+		if s and mijn_w and (s.auto == mijn_w or s.mee == mijn_w): g.rijder.zeg("%s heeft in de auto gepist. Het komt jouw kant op." % s.naam, 4.0); Stem.speel("film_%s_ruik" % g.karakter, g.jebbe, 1.2)
+		return
 	if not stralen.has(wie):
 		if not bool(d.get("aan", false)): return
 		var s := Straal.new(); s.n = spel.overal.buisstraal(Vies.PIS, Vies.PIS, .0046, .8, .16, .25, 34.0, .06); s.klank = AudioStreamPlayer3D.new(); s.klank.stream = g.sfx.st["plas"]; s.klank.bus = "Omgeving"; s.klank.unit_size = 3.0; s.klank.max_distance = 30.0; spel.overal.add_child(s.klank); stralen[wie] = s
@@ -92,6 +110,7 @@ func _mens(s: Straal, w, p: Vector3, dt: float, ik_: bool, _id := 1) -> void:
 		if was < .9 and nu >= .9: _praatje(_id, ik_)
 		if was == 0.0: f.schrik = 1.0; spel.scheet.straks.append([2.2, _kalm.bind(f)]); spel.scheet._straks(.3, f, "film_%s_%s" % [w[1], {"ruby": "stink", "juan": "ruik", "jebbe": "ruik"}.get(w[1], "nat")])
 		return
+	if ik_: g.net.mensen.neem(w)
 	w.deel["schrik"] = 1.0
 	if was < .9 and nu >= .9: _praatje(_id, ik_)
 	if was < .35 and nu >= .35: spel.film._natmaken(w); spel.scheet._straks(.05, w.n, "film_%s_nat" % w.mens.naam)

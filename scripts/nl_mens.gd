@@ -120,6 +120,31 @@ func eigen_huid() -> void:
 			if pad in ["huid.gdshader", "nl_jas.gdshader", "nl_broek.gdshader"]:
 				q = q.duplicate(); m.set_surface_override_material(i, q); eigen["huid" if pad == "huid.gdshader" else "stof"].append(q)
 				if pad == "huid.gdshader": q.set_shader_parameter("aan", 1.0)
+# ------------------------------------------------------------------ zwaar letsel: hoofd eraf, vingers en onderarm gebroken
+const KAP := 1.522; static var _niets: ShaderMaterial
+var vk := [Vector4.ZERO, Vector4.ZERO]; var armknik := [Vector3.ZERO, Vector3.ZERO]
+func kap(alleen_hoofd: bool) -> void:
+	eigen_huid()
+	if not _niets: _niets = ShaderMaterial.new(); _niets.shader = Shader.new(); _niets.shader.code = "shader_type spatial; void fragment(){ discard; }"
+	for q in eigen.huid: q.set_shader_parameter("kap", Vector2(2.0 if alleen_hoofd else 1.0, KAP))
+	for x in [[mi, "delen"], [ver_, "delen_ver"]]:
+		var l: Array = laad(naam).get_meta(x[1])
+		for i in l.size(): if (l[i].mat in ["oog", "haar", "bril", "glas", "muts"]) != alleen_hoofd and l[i].mat != "huid": x[0].set_surface_override_material(i, _niets)
+	if alleen_hoofd: for h in hand: h.scale = Vector3.ZERO
+func breek_vinger(k: int, f: int, hoek: float) -> void:
+	eigen_huid(); vk[k][f] = hoek
+	if not eigen.has("hand"):
+		eigen["hand"] = []
+		for h in hand:
+			for i in h.mesh.get_surface_count():
+				var q = h.get_surface_override_material(i); if q is ShaderMaterial: q = q.duplicate(); h.set_surface_override_material(i, q); eigen.hand.append(q); q.set_shader_parameter("vkaan", 1.0); q.set_shader_parameter("pols", PackedVector3Array([J[7], J[10]]))
+	for q in eigen.hand: q.set_shader_parameter("vk", vk)
+	_handstand_door()
+func _handstand_door() -> void: if eigen.has("hand"): for q in eigen.hand: q.set_shader_parameter("hbs", [B[7], B[10]])
+func breek_arm(k: int, hoek: float) -> void:
+	## de onderarm knikt halverwege: de hand hangt er scheef aan
+	armknik[k] = Vector3(hoek, hoek * .4, 0)
+	for q in links: if q[0] == 4 + k * 3 and q[1] == 5 + k * 3: q[2] = _rest(q[0]).distance_to(_rest(q[1])) * maat * .90
 func huidletsel(wond: Array, mate: Array) -> void:
 	var a := PackedVector4Array(wond); var b := PackedVector4Array(mate); a.resize(16); b.resize(16)
 	for m in eigen.huid: m.set_shader_parameter("wond", a); m.set_shader_parameter("mate", b)
@@ -149,8 +174,8 @@ func uit_punten() -> Vector3:
 		var i: int = q[0]; var a: Vector3 = p[q[1]]; var m: Vector3 = p[q[1] + 1]; var e: Vector3 = p[q[1] + 2]; var u := (m - a).normalized(); var f := (e - m).normalized(); var h: Vector3 = u.cross(f) + q[3].x * q[2] * .12; var h1 := (h - u * h.dot(u)).normalized(); var h2 := (h - f * h.dot(f)).normalized(); B[i] = _frame(u, h1) * F0[i]
 		if i > 10 and breuk[(i - 11) / 3] != Vector3.ZERO:      # been met een extra knik
 			var k: int = (i - 11) / 3; var l := (J[i + 2] - J[i + 1]).length(); var A := l * BREUKPLEK; var C := l - A; var L := clampf((e - m).length(), .05, l * .999); var ca := clampf((A * A + L * L - C * C) / (2 * A * L), -1, 1); var zij: Vector3 = (q[3].x * (1.0 if k == 1 else -1.0) + h2 * .3).normalized(); zij = (zij - f * zij.dot(f)).normalized(); var bp: Vector3 = m + f * A * ca + zij * A * sqrt(1 - ca * ca); var f1: Vector3 = (bp - m).normalized(); var f2: Vector3 = (e - bp).normalized(); B[i + 1] = _frame(f1, (h2 - f1 * h2.dot(f1)).normalized()) * F0[i + 1]; Bb[k] = _frame(f2, (h2 - f2 * h2.dot(f2)).normalized()) * F0[i + 1]; B[i + 2] = Bb[k] * Basis(Vector3.RIGHT, -.5)
-		else: B[i + 1] = _frame(f, h2) * F0[i + 1]; B[i + 2] = B[i + 1] * (Basis(Vector3.RIGHT, -.5) if i > 10 else Basis())
-	klaar(); return o
+		else: B[i + 1] = _frame(f, h2) * F0[i + 1]; B[i + 2] = B[i + 1] * (Basis(Vector3.RIGHT, -.5) if i > 10 else (Basis.from_euler(armknik[(i - 5) / 3]) if i in [5, 8] else Basis()))
+	_handstand_door(); klaar(); return o
 static func _vlak(r: Vector3, up: Vector3) -> Basis: var x := (r - up * r.dot(up)).normalized(); return Basis(x, up, x.cross(up))
 func _buiten(i: int, r: float) -> void:
 	## knieen, voeten en handen kunnen niet door de romp

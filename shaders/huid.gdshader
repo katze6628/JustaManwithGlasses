@@ -7,6 +7,8 @@ vec3 om(vec3 p, vec3 as_, float a){ return p*cos(a)+cross(as_,p)*sin(a)+as_*dot(
 vec3 vinger(vec3 p, int i, float u, float scherp, bool richting){
 	vec4 b=vb[i]; float w=smoothstep(b.y-scherp,b.y+scherp,u); vec3 q=richting?p:p-vj[i]; q=om(q,vas,-b.x*w); q=om(q,vdor,b.z*w); if(!richting) q+=vdor*vx[i].x*w+vj[i];
 	float m=smoothstep(-.12,.16,u); if(!richting) q-=vm[i]; q=om(q,vas,-b.w*m); if(!richting) q+=vm[i]; return q; }
+uniform vec2 kap = vec2(0.);      // 1 = zonder hoofd, 2 = alleen het hoofd; y = hoogte van de snede
+uniform float vkaan = 0.; uniform vec4 vk[2]; uniform mat3 hbs[2]; uniform vec3 pols[2];      // naar achteren gebroken vingers van buurtbewoners
 uniform float hand = 0.0; uniform mat3 hb; varying vec3 vi;      // vinger, plek, -
 void vertex(){
 	rp=CUSTOM0.xyz; onder=CUSTOM0.w; float d=rp.x<0.?uitdr.x:uitdr.y; vi=vec3(-1.,0.,0.); vec3 e=hand>.5?vec3(0.):CUSTOM1.xyz*d+CUSTOM2.xyz*uitdr.z*(1.-.75*d);
@@ -14,6 +16,11 @@ void vertex(){
 	if(hand>.5&&vkant!=0.&&sign(rp.x)==sign(vkant)&&CUSTOM1.x>-.5){
 		int f=int(CUSTOM1.x+.5); vi=vec3(float(f),CUSTOM1.y,1.); vec4 b=vb[f]; float br=vx[f].z; VERTEX+=NORMAL*(.0030*exp(-(vi.y-b.y)*(vi.y-b.y)*5.)*br);
 		vec3 q=vinger(rp,f,vi.y,b.y>.8?.17:.10,false); VERTEX+=hb*(q-rp); vec3 n=transpose(hb)*NORMAL; NORMAL=normalize(hb*vinger(n,f,vi.y,b.y>.8?.17:.10,true)); }
+	if(vkaan>.5&&hand>.5){
+		int kk=rp.x<0.?0:1; float sk=kk==0?-1.:1.; vec3 dd=vec3(sk*.70711,-.70711,0.), dr=vec3(sk*.70711,.70711,0.); vec3 q=rp-pols[kk]; float u=dot(q,dd);
+		int f=q.z<-.014?0:(q.z<.011?1:(q.z<.032?2:3)); float ab=q.z<-.040?0.:vk[kk][f]; float gb=f==3?.074:.086; float w=smoothstep(gb-.006,gb+.008,u)*ab;
+		if(abs(w)>.001){ float d1=u-gb, h=dot(q,dr); float zj=q.z+(u-gb)*w*.22*(f==0?-1.:(f==3?1.:(f==1?-.5:.6))); vec3 nq=dd*(gb+d1*cos(w)-h*sin(w)*.6)+dr*(h*mix(1.,cos(w),.6)+d1*sin(w)); nq.z=zj; VERTEX+=hbs[kk]*(nq-q); }
+	}
 	float af; float ax_=armx(rp,af); int k=rp.x<0.?0:1; vec4 b=breuk[k];
 	if(b.w>0.&&af<.09){ vec3 q=rp-b.xyz; vec3 dd=vec3(k==0?-.70711:.70711,-.70711,0.); vec3 pl=vec3(k==0?.70711:-.70711,-.70711,0.); float l=dot(q,dd), a=q.z, h=dot(q,pl); float ov=length(vec2(l/.022,a/.0125)); float voor=smoothstep(-.030,-.012,h);
 		z-=0.; VERTEX+=NORMAL*b.w*aan*voor*(-.0085*(1.-smoothstep(.35,1.0,ov))+.0034*exp(-(ov-1.25)*(ov-1.25)*10.)); VERTEX+=NORMAL*b.w*.0065*exp(-l*l/.003025); }
@@ -23,6 +30,7 @@ void vertex(){
 float porie(vec3 p){ return vn(p*1900.)*.55+vn(p*620.)*.45; }
 void fragment(){
 	if(onder>.5&&(rp.x<0.?bloot.x:bloot.y)<.5) discard;
+	if(kap.x>.5){ float ky=rp.y+rp.z*.18+(vn(rp*90.)-.5)*.010-kap.y; if(abs(rp.x)<.16&&(kap.x<1.5?ky>0.:ky<0.)) discard; }
 	vec3 c=texture(kleur,UV).rgb; float l=dot(c,vec3(.33)); vec3 N=NORMAL; float R=mix(.54,.38,vn(rp*24.)); float S=.42; float y=rp.y-oog.y, z=rp.z-oog.z, ax=abs(rp.x);
 	float dicht=length(VERTEX);
 	if(dicht<3.2){   // van dichtbij: porien en fijne rimpels

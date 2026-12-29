@@ -385,6 +385,9 @@ static func hoogte(p: Vector3) -> float:
 		return -.07 if ax < 14.26 and 60 - az < rotrand(ax) else 0.0
 	if az > 56.8: return -.07
 	if c == Dijk.VAK and s == "polder": return maxf(Dijk.h(x, z), -.45 if az < 43 else (0.0 if az > 48.4 or ax > 2.2 else lerpf(-.45, 0.0, clampf((az - 43) / 3.0, 0, 1))))
+	if s == "polder" and az < 43:      # weiland, met een sloot in het midden en aan de rand
+		var sl := minf(ax, 30.0 - ax); return -.45 if sl > 2.6 else lerpf(-1.2, -.45, clampf((sl - 1.2) / 1.4, 0, 1))
+	if s == "polder" and ax > 2.2 and az < 48.4: return lerpf(-.45, -1.2, clampf((az - 43.0) / 1.4, 0, 1)) if az < 45.5 else lerpf(-1.2, 0.0, clampf((az - 46.6) / 1.8, 0, 1))
 	if s == "polder": return -.45 if az < 43 else (0.0 if az > 48.4 or ax > 2.2 else lerpf(-.45, 0.0, clampf((az - 43) / 3.0, 0, 1)))
 	var g = 3.0 if s == "bedrijf" else 2.5
 	if az > 53.4:
@@ -550,10 +553,7 @@ func _laan(k: Vector2i, v: Dictionary) -> void:
 	for zz in [-28, 12]: _lamp(v, Vector3(4.0, 0, zz), true, -PI / 2)
 func _polder(k: Vector2i, v: Dictionary) -> void:
 	var q = _rng(k, 1); var y = -.45
-	for x in [-30, 30]: _dicht(v, Vector3(x - 1.9, -1, -44), Vector3(x + 1.9, .5, 44))
-	_dicht(v, Vector3(-1.9, -1, -42), Vector3(1.9, .5, 42))
 	for e in [-1, 1]:
-		for s in [[-30, -2.2], [2.2, 30]]: _dicht(v, Vector3(s[0], -1, e * 44.0), Vector3(s[1], .5, e * 47.4))
 		for i in 90:
 			var x = q.randf_range(-29, 29)
 			if absf(x) < 3:

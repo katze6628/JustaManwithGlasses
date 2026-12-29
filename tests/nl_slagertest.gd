@@ -18,6 +18,7 @@ func kies(tekst: String) -> bool:
 	print("   geen keuze '", tekst, "' in ", H.spel.keuzes.map(func(q): return q[0])); return false
 func gelijk() -> bool: var a = H.spel.slager; var b = G.spel.slager; return a.geld == b.geld and a.vrd == b.vrd and a.up.keys() == b.up.keys() and a.hok.size() == b.hok.size() and a.order == b.order and a.stijl == b.stijl
 func _stil() -> Array: return [0.0, 0.0, true]
+func _ja() -> bool: return true
 func _process(d: float) -> bool:
 	if not H.is_node_ready() or not G.is_node_ready(): return false
 	f += 1; t += d; var S = H.spel.slager; var T = G.spel.slager
@@ -39,8 +40,8 @@ func _process(d: float) -> bool:
 			for q in H.buurt.lopers: if not q.vast and q.n.visible and H.spel.Stem.Z.has(q.mens.naam) and not q in H.net.spelers.values().map(func(x): return x.lijf): w = q; break
 			if w == null: return t > 20.0 and _uit()
 			w.v0 = 0.0; w.v = 0.0; m.wie = w.mens.naam; S.wagen = H.verkeer.uit_parkeervak({"p": Vector3(w.p.x + 5, 0, w.p.y), "yaw": 0.0, "t": 2, "c": Color(.8, .8, .8), "k": 2, "nodes": [], "v": {"d": []}, "box": AABB()}); zet(H, Vector3(w.p.x + 1.1, 0, w.p.y)); verder()
-		6: if t > .4: hint("in het busje trekken"); m.n = H.buurt.lopers.size(); H.spel.e(); verder()
-		7: if t > 1.6: eis(S.lading.size() == 1 and S.lading[0].wie == m.wie and not w in H.buurt.lopers, "%s ligt in het busje" % m.wie); H.jebbe.plaats(Vector3(S.wagen.pos.x + 1.6, 0, S.wagen.pos.y), 0); H.vorig_p = Vector3.INF; H.spel.menu_open(); eis(kies("loslaten"), "loslaten kan"); verder()
+		6: if t > .4: hint("in het busje trekken"); m.n = H.buurt.lopers.size(); H.spel.geweld.vast = _ja; H.spel.e(); verder()
+		7: if t > 14.0 or S.lading.size() and t > 1.6: eis(S.lading.size() == 1 and S.lading[0].wie == m.wie and not w in H.buurt.lopers, "%s ligt in het busje" % m.wie); H.jebbe.plaats(Vector3(S.wagen.pos.x + 1.6, 0, S.wagen.pos.y), 0); H.vorig_p = Vector3.INF; H.spel.menu_open(); eis(kies("loslaten"), "loslaten kan"); verder()
 		8: if t > .3: eis(S.lading.is_empty() and H.buurt.lopers.any(func(q): return q.mens.naam == m.wie and q.v0 > 2.0), "en dan rent hij weg"); verder()
 		9: # uitladen
 			H.verkeer._weg(S.wagen); zet(H, Sl.SLEUTEL); S._bus(); S.lading = [{"wie": "henk", "kl": [Color(.3, .28, .2), 0.0, Color(.4, .4, .4)]}]; zet(H, Vector3(Sl.BUS.x, 0, Sl.BUS.z + 2.0)); verder()

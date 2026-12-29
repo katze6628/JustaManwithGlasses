@@ -9,7 +9,7 @@ func _ready() -> void:
 	var z := ColorRect.new(); z.color = Color(.035, .037, .042); z.set_anchors_preset(PRESET_FULL_RECT); add_child(z)
 	var v := VBoxContainer.new(); v.set_anchors_preset(PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", 14); add_child(v)
 	var b := O.Bril.new(); b.custom_minimum_size = Vector2(150, 70); b.size_flags_horizontal = SIZE_SHRINK_CENTER; v.add_child(b)
-	for q in [["DE MAN MET DE BRIL", 64, O.WIT, true], [ZINNEN.pick_random(), 22, O.ZACHT, false], ["Laden ...", 16, O.ZACHT, false]]: var l := O.tekst(v, q[0], q[1], q[2], q[3]); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for q in [["DE MAN MET DE BRIL", 64, O.WIT, true], ["Je bent niet de held van deze wereld. Je bent gewoon iemand die er is.", 24, O.WIT, false], [ZINNEN.pick_random(), 17, O.ZACHT, false], ["Laden ...", 16, O.ZACHT, false]]: var l := O.tekst(v, q[0], q[1], q[2], q[3]); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 func _process(_d: float) -> void:
 	t += 1      # eerst het scherm tonen, dan pas zwaar laden
 	if t == 4 and get_tree().change_scene_to_file(pad) != OK: push_error("De wereld kon niet laden: " + pad)

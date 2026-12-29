@@ -106,13 +106,14 @@ func _beplak() -> void:
 	if up.has("bus"):
 		var m := Vies.stof(Color(.72, .71, .67), .35); Vies.ding(r, Vies.blok(Vector3(1.72, .62, 3.0)), Vector3(0, wagen.M.h + .28, .75), m); Vies.ding(r, Vies.blok(Vector3(1.76, .10, 3.04)), Vector3(0, wagen.M.h + .10, .75), Vies.stof(Color(.42, .025, .03), .4)); Vies.ding(r, Vies.blok(Vector3(1.1, .34, .5)), Vector3(0, wagen.M.h + .26, -.95), Vies.stof(Color(.2, .2, .21), .5))
 func _pak(w) -> void:
-	if w == null or not w in g.buurt.lopers: return
-	var q := {"wie": w.mens.naam, "kl": w.n.get_meta("kleding")}; bezig = 1.5; w.v0 = 0.0; w.v = 0.0; w.deel["schrik"] = 1.0; w.deel["ziek"] = 1.0; Stem.speel("film_%s_vang" % q.wie, w.n, 1.6, 3.0); spel.scheet._tekst(w.n, "film_%s_vang" % q.wie); g.jebbe._start("oprapen"); g.sfx.speel("scheur", g.jebbe.position + Vector3(0, 1.2, 0), -4, .8)
-	var van: Vector2 = w.p; spel.scheet.straks.append([.9, _weg.bind(w, q, van)]); g.buurt.geweld(w.p)
-func _weg(w, q: Dictionary, van: Vector2) -> void:
+	## van achteren, met een doek. Zolang je de muisknop vasthoudt; laat je los, dan ontsnapt hij
+	if w == null or not w in g.buurt.lopers or not spel.geweld._vrij(): return
+	bezig = 9.0; spel.geweld.doek_op(w, _verdoofd)
+func _verdoofd(s, q: Dictionary) -> void: g.rijder.zeg("Je sleept %s naar de laadklep." % q.wie.capitalize(), 2.5); spel.scheet.straks.append([1.9, _weg.bind(s, q)])
+func _weg(s, q: Dictionary) -> void:
 	bezig = 0.0
-	if not w in g.buurt.lopers or not is_instance_valid(w.n) or not _wagen_ok(): return
-	w.n.queue_free(); g.buurt.lopers.erase(w); lading.append(q); g.sfx.speel("deur", Vector3(wagen.pos.x, 1, wagen.pos.y), 3, .8); g.sfx.speel("blok", Vector3(wagen.pos.x, 1, wagen.pos.y), 0, .7); bons = 5.0
+	if not is_instance_valid(s) or not s in g.buurt.slacht or not _wagen_ok(): return
+	g.buurt.slacht.erase(s); s.queue_free(); lading.append(q); g.sfx.speel("deur", Vector3(wagen.pos.x, 1, wagen.pos.y), 3, .8); g.sfx.speel("blok", Vector3(wagen.pos.x, 1, wagen.pos.y), 0, .7); bons = 5.0
 	g.rijder.zeg("%s ligt in het busje (%d van %d).\nTerug naar de slagerij, of G om los te laten." % [q.wie.capitalize(), lading.size(), ruimte()], 6.0)
 # ------------------------------------------------------------------ slachten, computer
 func _slachtkeus() -> void:

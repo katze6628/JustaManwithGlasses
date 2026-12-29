@@ -87,6 +87,7 @@ func _laatlos(extra: float) -> void:
 	spel.meld("kar", {"a": "los", "i": w.id, "p": w.p, "v": v, "y": w.yaw}); if w.wie and extra > 0.0 and randf() < .7: spel.scheet._straks(.2, g.jebbe, "film_%s_kar" % g.karakter)
 func _erin(w, q) -> void:
 	if q == null or w.wie != null: return
+	g.net.mensen.neem(q)
 	var d := {"a": "erin", "i": w.id, "naam": q.mens.naam, "kl": q.n.get_meta("kleding")}; q.n.queue_free(); g.buurt.lopers.erase(q); g.buurt.geweld(w.p); spel.meld("kar", d)
 func _zit(w) -> void: if w.st == "stil" and w.wie == null: spel.meld("kar", {"a": "erin", "i": w.id, "naam": g.karakter, "kl": [Color.WHITE, 0.0, Color.WHITE], "speler": true})
 # ------------------------------------------------------------------ gebeurtenissen, bij iedereen

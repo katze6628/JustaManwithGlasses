@@ -262,7 +262,9 @@ func gevolgen(w) -> void:
 		var q := Auto.wielplek(w.t, i); var u: Vector3 = z.bij(q); w.wieluit[i] = u; var l := Vector2(u.x, u.z).length()
 		if i < 2: sch += clampf(-u.x * .45 + u.z * .22 * (1 if i == 0 else -1), -.10, .10)
 		if l > .30 and not w.wiel_weg[i] and randf() < (l - .22) * 2.5: wiel_af(w, i)
-	w.scheef = clampf(sch, -.16, .16); w.sleep = 0.0
+	w.scheef = signf(sch) * clampf((absf(sch) - .05) * .12, 0.0, .010)      # een deuk trekt een beetje; pas bij een vernielde wielophanging merk je het echt
+	if w.wiel_weg[0] != w.wiel_weg[1]: w.scheef += .05 * (-1.0 if w.wiel_weg[0] else 1.0)
+	w.scheef = clampf(w.scheef, -.06, .06); w.sleep = 0.0
 	for i in 4: w.sleep += .22 if w.wiel_weg[i] else clampf((Vector2(w.wieluit[i].x, w.wieluit[i].z).length() - .14) * 1.2, 0, .24)
 	verf(w)
 var scherven := Callable()

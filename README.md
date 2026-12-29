@@ -5,6 +5,8 @@
 
 **Een absurde Nederlandse open-worldgame waarin normale dagen niet bestaan.**
 
+> Je bent niet de held van deze wereld. Je bent gewoon iemand die er is.
+
 > Rijd. Bots. Verpest je dag. Begin opnieuw.
 
 ## 💀 Hoe is dit ontstaan?
@@ -24,6 +26,12 @@ Een game waarin een doodgewone Nederlandse woonwijk het decor vormt voor een ver
 Het project is ontstaan uit humor, experimenteren, programmeren met AI en vooral het idee om te kijken hoe ver je een compleet absurd concept kunt uitwerken.
 
 Het hoeft niet allemaal logisch te zijn. Het hoeft niet allemaal serieus te zijn. Maar het moet wel een eigen karakter hebben.
+
+## 🌍 Zonder doel
+
+De Man met de Bril is een open-worldgame zonder opgelegd doel. Je krijgt een wereld, een voertuig en alle vrijheid om zelf te bepalen wat je ermee doet. Je kunt je gedragen als een normale burger, de wereld ontdekken of compleet ontsporen. Er is niets dat je verplicht om verder te komen.
+
+De wereld heeft een eigen leven, ook als je niets doet. Net als in het echte leven ben jij niet het hoofdpersonage. Of je dat wilt worden, kies je zelf.
 
 ## 📖 Het verhaal
 

@@ -178,7 +178,7 @@ func _raak_mij(k: float, v: Vector3, t := "") -> void:
 	naar = p; cor.dir = d.normalized(); cor.v = clampf(v, 0, 5); hp = clampf(h, 0, 100)
 func na(dt: float) -> void:
 	klok += dt; position = Vector2.ZERO; size = get_viewport_rect().size; var hier := _bij(Vector2(PLEK.x, PLEK.z), 110.0); stoel.visible = hier and fase in [F.NIKS, F.KOMT, F.PRAAT, F.VREDE]
-	ik_hp = minf(100.0, ik_hp + dt * (2.0 if bezig() else 12.0)); if gooi_t >= 0.0: gooi_t += dt
+	ik_hp = minf(100.0, ik_hp + dt * (2.0 if bezig() or spel.geweld and spel.geweld.strijd > 0.0 else 12.0)); if gooi_t >= 0.0: gooi_t += dt
 	if slag_t > 0.0:
 		slag_t -= dt
 		if slag_t <= 0.0 and cor and _bij(cp(), 1.55): var d: Vector2 = (cp() - jp()).normalized(); spel.meld("ruzie", {"a": "cor_raak", "k": 11.0, "v": Vector3(d.x, 0, d.y) * 3.0})

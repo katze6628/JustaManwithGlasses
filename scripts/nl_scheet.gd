@@ -100,12 +100,12 @@ func _buurt(p: Vector3, k: int, t0: float, in_auto: bool) -> void:
 	if k >= 2: for w in g.buurt.fietsers: if w.c.distance_to(c) < R and n < 2: _straks(t0 + .4, w.x, "film_%s_stink" % w.x.mens.naam); n += 1
 func _ruikt(w, c: Vector2, k: int, ziek: bool) -> void:
 	if not w in g.buurt.lopers or not is_instance_valid(w.n): return
-	w.deel["schrik"] = 1.0
+	g.net.mensen.neem(w); w.deel["schrik"] = 1.0
 	if k == 0: return
 	if ziek: w.deel["ziek"] = 1.0; zieken.append({"w": w, "t": 0.0, "v0": w.v0, "c": c, "plas": 0, "geluid": false}); w.v0 = 0.0; w.v = 0.0; return
 	_vlucht(w, c, k)
 func _vlucht(w, c: Vector2, k: int) -> void:
-	var weg: Vector2 = (w.p - c).normalized() if w.p.distance_to(c) > .1 else -w.dir; w.deel["spring"] = [weg, .75]
+	g.net.mensen.neem(w); var weg: Vector2 = (w.p - c).normalized() if w.p.distance_to(c) > .1 else -w.dir; w.deel["spring"] = [weg, .75]
 	if w.vast: return
 	var o: float = w.v0; w.v0 = maxf(o * 1.35, 2.0); straks.append([5.0 + k * 2.0, func(): _rustig(w, o)])
 func _rustig(w, o: float) -> void: if w in g.buurt.lopers: w.v0 = o

@@ -129,7 +129,7 @@ func _gebruik() -> bool:
 	if q.wat == "auto": instappen(q.w if q.has("w") else V.uit_parkeervak(q.rec)); return true
 	var s = q.s
 	if s.gebeld <= 0.0:
-		s.gebeld = .1; s.hulp = true; g.jebbe._start("oprapen") if g.jebbe.has_method("_start") else null; zeg(("\"112, wie wilt u spreken?\"  Je noemt de straat.\n" + ("Geen ademhaling. Je begint te drukken, midden op de borst, honderd keer per minuut." if s.dood else ("Niet verplaatsen. Je houdt het hoofd stil en telt de ademhaling." if s.bewust < .5 else ("Je drukt je sjaal rond de wond, niet op het bot." if s.bot.size() else "Je zegt dat er hulp komt. Je blijft erbij.")))), 9.0)
+		g.net.mensen.neem(s); s.gebeld = .1; s.hulp = true; g.jebbe._start("oprapen") if g.jebbe.has_method("_start") else null; zeg(("\"112, wie wilt u spreken?\"  Je noemt de straat.\n" + ("Geen ademhaling. Je begint te drukken, midden op de borst, honderd keer per minuut." if s.dood else ("Niet verplaatsen. Je houdt het hoofd stil en telt de ademhaling." if s.bewust < .5 else ("Je drukt je sjaal rond de wond, niet op het bot." if s.bot.size() else "Je zegt dat er hulp komt. Je blijft erbij.")))), 9.0)
 	elif s.gebeld > 24.0 and not af_te_halen: af_te_halen = s; fade_doel = 1.0
 	return true
 func instappen(w) -> void:
@@ -176,7 +176,7 @@ func voor(dt: float) -> void:
 	elif invoer.is_valid(): var q: Array = invoer.call(); x = q[0]; y = q[1]; hr = q[2]
 	else:
 		x = float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)); y = float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)) - float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)); hr = Input.is_physical_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A); var jx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
-		if absf(jx) > .12: x = signf(jx) * pow(absf(jx), 1.6)
+		if absf(jx) > .12 and Input.is_joy_known(0): x = signf(jx) * pow(absf(jx), 1.6)
 		var jt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT); if absf(jt) > .08: y = jt
 	if opnieuw and start_t <= .25: opnieuw = false; auto.draait = auto.motor > .02; auto.om_e = 95.0 if auto.draait else 0.0; auto.start_na = .6
 	if auto.motor <= .02 and auto.draait: auto.draait = false

@@ -95,12 +95,14 @@ func klik(knop: int) -> bool:
 			if w in V.wagens: w.ruit[0] = 1.0; V.botsen.verf(w); R._scherven(w, Vector3(-w.M.W + .1, w.M.gord + .2, 0)); V.botsen.tik_(w, w.pos, Vector2(1, 0), .6); R.zeg("Glas in je knokkels. De deur gaat van binnen open.", 2.5)); return true
 	var q = _slachtoffer()
 	if not q: return false
-	_mik(q); var soort: String = "grond" if knop == MOUSE_BUTTON_LEFT else ("stamp" if mik in [2, 5, 8, 10, 11, 13, 14] else "schop"); var doel: Vector3 = q.mens.P[mik]; var j = g.jebbe; var d: Vector3 = doel - j.position; d.y = 0
+	if g.spel.geweld.werk or q.rest < .15 and q.t < 1.2: return true
+	g.net.mensen.neem(q); _mik(q); if mik == 2 and q.kop_af: mik = 1
+	var soort: String = "grond" if knop == MOUSE_BUTTON_LEFT else ("stamp" if mik in [2, 5, 8, 10, 11, 13, 14] else "schop"); var doel: Vector3 = q.mens.P[mik]; var j = g.jebbe; var d: Vector3 = doel - j.position; d.y = 0
 	if d.length() > 1.9: return false
 	var af := {"grond": .60, "stamp": .38, "schop": .46}[soort] as float; var ri: Vector3 = d.normalized() if d.length() > .05 else -Basis(Vector3.UP, j.yaw).z; var plek: Vector3 = doel - ri * af; plek.y = 0; j.verplaats(g.wereld.duw_uit(plek, .25), atan2(-ri.x, -ri.z), .16); s = q; j._start(soort); return true
 func _slachtoffer() -> Variant:
 	var b = null; var a := 2.3
-	for q in U.slacht: if not q.op_afstand and q.gebeld <= 0 and q.t > .9 and q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) < a: a = q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); b = q
+	for q in U.slacht: if q.gebeld <= 0 and q.t > .9 and q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) < a: a = q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)); b = q
 	return b
 func _mik(q) -> void:
 	## het lichaamsdeel dat het dichtst bij het midden van het beeld ligt
@@ -115,7 +117,7 @@ func raak(soort: String) -> void:
 	if not s or not s in U.slacht or mik < 0: return
 	var p: Vector3 = s.mens.P[mik]; var j = g.jebbe
 	if Vector2(p.x - j.position.x, p.z - j.position.z).length() > 1.25: g.sfx.speel("zwiep0", p, -6); return
-	klappen += 1; U.geweld(Vector2(p.x, p.z)); var v := {"grond": 7.5, "schop": 10.5, "stamp": 9.0}[soort] as float * randf_range(.85, 1.1); var ri: Vector3 = -Basis(Vector3.UP, j.yaw).z * (1.0 if soort == "schop" else .25) + Vector3(0, .12 if soort == "schop" else -1.0, 0); var u: Dictionary = s.klop(mik, v, soort, ri.normalized()); R.schud = maxf(R.schud, .10 + v * .012); smeek_t = randf_range(.8, 2.0)
+	klappen += 1; U.geweld(Vector2(p.x, p.z)); var v := {"grond": 7.5, "schop": 10.5, "stamp": 9.0}[soort] as float * randf_range(.85, 1.1); var ri: Vector3 = -Basis(Vector3.UP, j.yaw).z * (1.0 if soort == "schop" else .25) + Vector3(0, .12 if soort == "schop" else -1.0, 0); var u: Dictionary = g.spel.geweld.raak_liggend(s, mik) if soort == "grond" and g.spel.geweld.mes_uit else s.klop(mik, v, soort, ri.normalized()); R.schud = maxf(R.schud, .10 + v * .012); smeek_t = randf_range(.8, 2.0)
 	if u.get("bloed", 0) > 0: bloed.global_position = p + Vector3(0, .05, 0); (bloed.process_material as ParticleProcessMaterial).direction = Vector3(ri.x, .8, ri.z); bloed.amount_ratio = clampf(u.bloed, .1, 1); bloed.restart()
 	if u.has("tand"): _tand(p, ri)
 	if u.has("tekst"): R.zeg(u.tekst, 3.5)
@@ -166,7 +168,7 @@ func na(dt: float) -> void:
 		q[1].y -= 9.8 * dt; q[0].position += q[1] * dt; q[0].rotation += Vector3(11, 7, 3) * dt; var h := Wereld.hoogte(q[0].position) + .004
 		if q[0].position.y < h: q[0].position.y = h; q[1] = Vector3(q[1].x * .5, -q[1].y * .35, q[1].z * .5); if q[1].length() < .25: tanden.erase(q); get_tree().create_timer(120).timeout.connect(q[0].queue_free)
 	for q in U.slacht.duplicate():
-		if not q.bestuurder or q.dood or q.bewust < .5: continue
+		if q.baas != 0 or not q.bestuurder or q.kop_af or q.dood or q.bewust < .5: continue
 		var af: float = q.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z))
 		if smeek_t < 0 and af < 5.0 and not bezig and not R.auto and q.t > 2.5: smeek_t = randf_range(5, 9); R.zeg(SMEEK[randi() % SMEEK.size()] if klappen == 0 or randf() < .6 else SMEEK[3], 2.6)
 		if q.iss < 9 and q.klaar_ and q.laatst > 4.0 and q.rest >= 1.2 and (af > 2.6 or R.auto or q.laatst > 9.0) and q.gebeld <= 0 and not bezig: _sta_op(q)
@@ -178,6 +180,7 @@ func _sta_op(q) -> void:
 	for i in 17: oud.append((Ri * m.B[i]).get_rotation_quaternion())
 	L.mens.mi.set_instance_shader_parameter("jas", m.mi.get_instance_shader_parameter("jas")); L.mens.ver_.set_instance_shader_parameter("jas", m.mi.get_instance_shader_parameter("jas")); weg_.append({"L": L, "oud": oud, "h": Vector3(0, m.heup.y - L.n.position.y, 0), "t": 0.0, "a": a}); U.slacht.erase(q); q.queue_free()
 	if q == s: s = null
+	if q.has_meta("straat"): R.zeg("%s krabbelt overeind en rent weg." % m.naam.capitalize() if klappen == 0 else "%s komt overeind en strompelt weg, een hand tegen het gezicht." % m.naam.capitalize(), 3.0); return
 	R.zeg("De bestuurder krabbelt overeind en rent weg." if klappen == 0 else "De bestuurder komt overeind en strompelt weg, een hand tegen zijn gezicht.", 3.0)
 func _vluchters(dt: float) -> void:
 	for x in weg_.duplicate():
