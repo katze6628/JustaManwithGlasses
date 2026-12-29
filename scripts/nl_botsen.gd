@@ -152,6 +152,8 @@ func _vast(w, R: Dictionary, paal: bool) -> void:
 func _samen(w, q, R: Dictionary) -> void:
 	maak_los(q); var n: Vector2 = R.n; var ma: float = w.massa; var mb: float = q.massa; var a: Vector2 = R.p - w.pos; var b: Vector2 = R.p - q.pos; var u := _snel(w, R.p) - _snel(q, R.p); var vn := u.dot(n)
 	for x in [w, q]: if not x.speler and x.bestuurd: x.geschrokken = true
+	if vn < -.9:      # wie door de speler geraakt wordt, laat van zich horen (nl_klap.gd)
+		for x in [[w, q, mb], [q, w, ma]]: if x[1].speler and not x[0].speler: x[0].set_meta("geraakt", maxf(x[0].get_meta("geraakt", 0.0), -vn * x[2] / (ma + mb)))
 	if vn < -DREMPEL:
 		var tr := minf(R.d / -vn, .035); w.pos -= w.vel * tr; q.pos -= q.vel * tr; _na(w); _na(q); zacht(w); zacht(q); paren[_sleutel(w, q)] = {"a": w, "b": q, "n": n, "t": 0.0}; _knal_nu(w, R.p, n, -vn * mb / (ma + mb)); _knal_nu(q, R.p, -n, -vn * ma / (ma + mb), w != null and w.speler); return
 	var d: float = minf(R.d, .02) if w.zacht or q.zacht else R.d; w.pos += n * d * mb / (ma + mb); q.pos -= n * d * ma / (ma + mb); _na(w); _na(q)

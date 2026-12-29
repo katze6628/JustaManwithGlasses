@@ -24,7 +24,7 @@ void sky(){
 			wk=mix(wk,k*.9+.05*dagl,1.-exp(-weg*.075)); float al=1.-exp(-dd*4.2); c=mix(k,wk,al*smoothstep(.0,.05,y)); 
 			mu=mix(mu,-1.,al*al); } }
 	c=mix(gc,c,hel);
-	float sch2=hel*smoothstep(-.03,.0,S.y); if(y>-.01&&!AT_CUBEMAP_PASS) c+=zonlicht(S.y)*(smoothstep(.99988,.99996,mu)*38.+pow(max(mu,0.),900.)*3.0)*sch2;      // de zon zelf, niet in de spiegelkaart: die telt al mee als lamp
+	float sch2=hel*smoothstep(-.03,.0,S.y); if(y>-.01&&!AT_CUBEMAP_PASS) c+=zonlicht(S.y)*(smoothstep(.99988,.99996,mu)*20.+pow(max(mu,0.),900.)*1.5)*sch2;      // de zon zelf, niet in de spiegelkaart: die telt al mee als lamp
 	else if(y>0.) c+=zonlicht(S.y)*pow(max(mu,0.),60.)*.5*sch2;
 	// nacht
 	float el=asin(clamp(yy,0.,1.))/1.5708; float az=atan(R.z,R.x)/6.28318; vec3 n=texture(foto,vec2(az+.6+schuif*.004,clamp(1.-el,.004,.996))).rgb*.010*(.35+.65*wolk); n+=vec3(.105,.060,.030)*exp(-yy*5.)*(.35+.65*d*wolk)*(.6+.8*smoothstep(.0,1.,R.x)); n+=vec3(.006,.010,.020)*(1.-wolk);

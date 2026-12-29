@@ -56,8 +56,8 @@ void letsel(float huid, inout vec3 c, inout float R, inout float S, out float bl
 		}
 	}
 	bl*=aan; vlees*=aan;
-	float stof=1.-huid; vec3 vers=mix(vec3(.30,.006,.005),vec3(.14,.004,.004),n1*.8); vec3 inge=c*vec3(.30,.035,.035)+vec3(.035,.001,.001);
-	c=mix(c,mix(vers,inge,stof*.75),clamp(bl*mix(.93,.86,stof),0.,1.)); R=mix(R,mix(.10,.42,stof),bl); S=mix(S,.65,bl*huid);
+	float stof=1.-huid; vec3 vers=mix(vec3(.40,.012,.010),vec3(.13,.0025,.0025),smoothstep(.25,.85,n1)*.9); vec3 inge=c*vec3(.42,.030,.030)+vec3(.075,.0015,.0015);
+	c=mix(c,mix(vers,inge,stof*.75),clamp(bl*mix(.93,.86,stof),0.,1.)); R=mix(R,mix(.07,.36,stof),bl); S=mix(S,.65,bl*huid);
 	c=mix(c,vec3(.10,.004,.004),vlees); R=mix(R,.08,vlees);
 	if(vies>.01){ vec3 q=rp-vec3(.01,1.60,-.10); float d=length(q*vec3(1.,.62,.8)); float a=(1.-smoothstep(-.02,.02,d-.085*vies+(n3-.5)*.075+(n1-.5)*.03))*vies; a=max(a,vies*smoothstep(.62,.70,vn(rp*31.+9.))*(1.-smoothstep(.12,.42,d))); vec3 k=mix(vec3(.085,.040,.012),vec3(.20,.115,.032),n1); c=mix(c,k*(.7+.6*n2),a*.97); R=mix(R,.28,a); }
 	if(nat>.01&&huid<.5&&rp.y<.93){ float z=length(vec2(abs(rp.x)-.045,(rp.y-.84)*.55)); float a=(1.-smoothstep(.055,.085,z+(n3-.5)*.05))*step(rp.z,.03); a=max(a,(1.-smoothstep(.030,.052,abs(abs(rp.x)-.080+(n1-.5)*.02)))*step(rp.z,.02)*smoothstep(.30,.42,rp.y)*step(rp.y,.84)); c*=1.-.55*a*nat; R=mix(R,.45,a*nat); }

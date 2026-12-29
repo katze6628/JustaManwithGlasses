@@ -70,6 +70,7 @@ func na(dt: float) -> void:
 	if i == S.size() - 1: zwart.color.a = maxf(zwart.color.a, clampf((t - q.d + .5) * 2.2, 0, 1))
 	for l in lenzen: l[1] += dt * l[3] * (.02 + .05 * sin(l[4] + tt * .7)); l[2] = minf(l[2] + dt * .4, l[5])
 	lens.queue_redraw()
+	if m.has("lap") and is_instance_valid(m.lap.n): spel.herstel.leg(m.lap)
 	if t >= q.d: _volgende()
 func toets(k: int) -> bool:
 	if not bezig: return false
@@ -262,7 +263,8 @@ func _vol(kl) -> void:
 # ------------------------------------------------------------------ iemand onderplassen
 func _nat(d: Dictionary) -> void:
 	ruim(Vector3(d.p.x, 0, d.p.y), 5.0)
-	var p := Vector3(d.p.x, 0, d.p.y); p.y = 0; var ri := Vector3(d.dir.x, 0, d.dir.y).normalized(); var zij := Vector3(-ri.z, 0, ri.x); zij = -zij if _bezet(p + ri * 1.6 - zij * 1.7) and not _bezet(p + ri * 1.6 + zij * 1.7) else zij; var f = Vies.Figurant.new(); V.add_child(f); los.append(f); f.start(d.wie, d.kl[0], d.kl[1], d.kl[2]); f.global_position = p; f.rotation.y = atan2(-ri.x, -ri.z); f.tafel = false; m.f = f; m.n = 0
+	var p := Vector3(d.p.x, 0, d.p.y); p.y = 0; var ri := Vector3(d.dir.x, 0, d.dir.y).normalized(); var zij := Vector3(-ri.z, 0, ri.x); zij = -zij if _bezet(p + ri * 1.6 - zij * 1.7) and not _bezet(p + ri * 1.6 + zij * 1.7) else zij; var f = Vies.Figurant.new(); V.add_child(f); los.append(f); f.start(d.wie, d.kl[0], d.kl[1], d.kl[2]); if d.get("hsv") is Array and d.hsv.size(): m["lap"] = spel.herstel.lap(f, f.mens, d.hsv)
+	f.global_position = p; f.rotation.y = atan2(-ri.x, -ri.z); f.tafel = false; m.f = f; m.n = 0
 	var wie: Array = d.kar; var pl_: Array = []; var a1 := acteur(wie[0], p + (ri * .74 + zij * .62), p)
 	if wie.size() > 1: acteur(wie[1], p + (ri * .70 - zij * .68), p)
 	shot(1.8, p + ri * 2.9 + Vector3(0, 1.5, 0) + zij * .2, p + ri * 2.6 + Vector3(0, 1.4, 0) + zij * .1, p + Vector3(0, 1.2, 0), p + Vector3(0, 1.1, 0), 46, func(): f.kijk = 25.0; geluid("scheur", p, -14, 1.8))

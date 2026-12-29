@@ -131,6 +131,9 @@ func _een(n: String) -> void:
 		return
 	var s := nu(n)
 	if w:
+		if w.baas == 0 and w.deel.get("thuis", false):      # onderweg naar huis na een klap of schrik
+			if w.deel.get("aan", false): _binnen(w)
+			return
 		if w.baas != 0 or w.deel.has("stuurt") or w.deel.has("gw") or w.deel.has("film") or w.deel.get("nat_t", 0.0) > klok: return      # iemand is met hem bezig
 		if w.deel.has("bezoek_t"):      # staat aan de deur omdat er gebeld is
 			if klok > w.deel.bezoek_t: _binnen(w)
@@ -182,6 +185,13 @@ func verder(w) -> bool:
 	if not w.deel.has("route"): return false
 	if w.deel.route.is_empty(): w.deel["aan"] = true; w.vast = true; w.v = 0.0; w.i = w.punten.size() - 1; return true
 	var e: Array = w.deel.route.pop_front(); w.plan = {"van": [w.k, w.sx, w.sz]}; w.k = e[0]; w.sx = e[1]; w.sz = e[2]; w.punten = e[3]; w.i = 1; w.over = e[4]; w.stop_t = 0.0; return true
+func bijkomen(w) -> void:
+	## het gevaar is voorbij. Een buurtbewoner gaat naar huis, een voorbijganger zoekt de stoep weer op. Nooit dwars door een heg
+	w.deel.erase("weg"); w.deel.erase("weg_mis"); w.deel.erase("om")
+	if w.deel.has("leven") and deuren.size() and deur(w.deel.leven).p.distance_to(w.p) < 160.0: naar_huis(w)
+	else: g.buurt.aan_de_loop(w)
+func naar_huis(w) -> void:
+	var d := deur(w.deel.leven); w.vast = false; w.deel["route"] = []; w.deel["deur"] = true; w.deel["aan"] = false; w.deel["thuis"] = true; w.punten = PackedVector2Array([w.p, d.s, d.p]); w.i = 1; w.over = false; w.plan = {"van": [STRAAT, d.kant, -1]}; w.k = STRAAT; w.sx = d.kant; w.sz = -1; g.buurt.zoek.vraag(w, d.s)
 func _binnen(w) -> void:
 	if w.p.distance_to(Vector2(g.jebbe.position.x, g.jebbe.position.z)) < 40.0: g.sfx.speel("deur", Vector3(w.p.x, 1.2, w.p.y), -6, .7)
 	g.buurt._weg(w)

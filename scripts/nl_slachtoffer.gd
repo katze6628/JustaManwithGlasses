@@ -22,7 +22,7 @@ func tik(dt: float, jp: Vector3) -> void:
 	if rest < 1.2:
 		bij = V.wagens.filter(func(q): return absf(q.f.x - p.x) < 9.0 and absf(q.f.y - p.y) < 9.0)
 		acc += minf(dt, .05); var n := 0
-		while acc > 1.0 / 120.0 and n < 6: acc -= 1.0 / 120.0; n += 1; _schrap(); mens.stap(_raak, .9995 if snel_ > .9 or laatst < .8 else .95)
+		while acc > 1.0 / 120.0 and n < 6: acc -= 1.0 / 120.0; n += 1; _schrap(); mens.stap(_raak, .9995 if snel_ > .9 or laatst < .8 else .95); _uitglijden()
 		if negeer and trek.is_empty() and t > 1.0:
 			var in_ := 0
 			for i in 15: if absf(V._lokaal(negeer, Vector2(mens.P[i].x, mens.P[i].z)).x) < negeer.M.W + mens.DIK[i] + .02: in_ += 1; mens.P[i] -= Vector3(-negeer.fwd.y, 0, negeer.fwd.x) * dt * .8
@@ -62,7 +62,7 @@ func _plas_en_bot(dt: float) -> void:
 	if plas_doel > 0 and rest > .2:
 		plas_r = move_toward(plas_r, plas_doel, dt * .012)
 		if not plas: _maak_plas()
-		var bron: Vector3 = mens.P[1] if kop_af else (mens.P[0].lerp(mens.P[1], .2) if letsel.has("buik") else mens.P[2]); plas_p = bron if plas_p == Vector3.INF else plas_p.lerp(bron, .02); plas.position = Vector3(plas_p.x, _grond(plas_p) + .008, plas_p.z) - position; (plas.material_override as ShaderMaterial).set_shader_parameter("R", plas_r)
+		var bron: Vector3 = mens.P[1] if kop_af else (mens.P[0].lerp(mens.P[1], .2) if letsel.has("buik") else mens.P[2]); plas_p = bron if plas_p == Vector3.INF else plas_p.lerp(bron, .02); plas.position = Vector3(plas_p.x, _grond(plas_p) + .008, plas_p.z) - position; (plas.material_override as ShaderMaterial).set_shader_parameter("groot", .6 / maxf(plas_r, .02) * .62); (plas.material_override as ShaderMaterial).set_shader_parameter("oud", smoothstep(60.0, 420.0, t))
 	for q in sliert:
 		if q.scale.y < .98: q.scale.y = minf(1.0, q.scale.y + dt * .45)
 	for b in bot: if is_instance_valid(b[0]): b[0].transform = Transform3D(mens.B[12 + b[1] * 3], mens.breukpunt(b[1]) + mens.B[12 + b[1] * 3] * Vector3(0, -.03, -.035))
@@ -74,6 +74,17 @@ func _volg(dt: float) -> void:
 	position = mens.uit_punten(); p = Vector2(mens.P[0].x, mens.P[0].z); _plas_en_bot(dt)
 	if bewust > .5: mens.schrikt = maxf(mens.schrikt, .75 if iss >= 9 else (.45 if iss >= 4 else .2)); mens.ogen(dt)
 	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, .30) if dood else Vector4(1, 1, 0, .18))
+var rem_v := -1.0      # zo snel mag een lijf dat op straat ligt hooguit nog bewegen
+func _uitglijden() -> void:
+	## Wie op straat ligt, raakt alleen snelheid kwijt. Zonder deze grens kon een dubbelgevouwen lijf zichzelf aan de gang houden en meters wegglijden
+	var gr := _grond(mens.P[0]); var hoog := maxf(mens.P[0].y, mens.P[1].y) - gr
+	if hoog > .55 or trek.size() or negeer: rem_v = -1.0; return
+	if hoog > .32 and rem_v < 0.0: return
+	if rem_v < 0.0:      # komt net neer: vanaf nu remt hij af zoals kleding over straat
+		var v := Vector3.ZERO; for i in 15: v += (mens.P[i] - mens.Q[i]) * mens.GEW[i]
+		rem_v = v.length() * 120.0 / 1.022 + 1.6
+	rem_v = maxf(.10, rem_v - 4.2 / 120.0); var mx := rem_v / 120.0
+	for i in 15: var d: Vector3 = mens.P[i] - mens.Q[i]; var l := d.length(); if l > mx: mens.Q[i] = mens.P[i] - d * (mx / l)
 func _houd(l: Array) -> void:
 	var d: Vector3 = mens.P[l[1]] - mens.P[l[0]]; var L := d.length(); if L > .0001: d *= (L - l[2]) / L * .5; mens.P[l[0]] += d; mens.P[l[1]] -= d
 func _grond(q: Vector3) -> float: return Wereld.hoogte(Vector3(q.x, 0, q.z))
@@ -231,7 +242,7 @@ func klop(i: int, v: float, soort: String, ri: Vector3) -> Dictionary:
 	## een klap, trap of stamp op iemand die ligt. Het letsel bouwt per lichaamsdeel op
 	var g_ := "hoofd" if i == 2 else ("romp" if i in [0, 1] else ("arm%d" % (0 if i < 6 else 1) if i in [4, 5, 7, 8] else "been%d" % (0 if i < 12 else 1))); var zw := {"grond": 1.0, "schop": 1.6, "stamp": 2.0}[soort] as float / broos; teller[g_] = teller.get(g_, 0.0) + zw; var c: float = teller[g_]; var u := {"bloed": 0.0}; klaar_ = false; if stijf and soort != "schop": schok(i, .05)
 	elif stijf: ontdooi()
-	if not stijf: rest = 0.0; laatst = 0.0
+	if not stijf: rest = 0.0; laatst = 0.0; rem_v = -1.0
 	var kant := 0 if (i in [3, 4, 5, 9, 10, 11]) else 1; var zijde := ["links", "rechts"][kant] as String
 	if not stijf:
 		mens.Q[i] -= ri * v * .30 / 120.0; for b in 15: if b != i: mens.Q[b] -= ri * v * .035 / 120.0
@@ -316,7 +327,7 @@ func _naast_auto() -> bool:
 	return V.wagens.any(func(w): return range(15).any(func(i): var l: Vector2 = V._lokaal(w, Vector2(mens.P[i].x, mens.P[i].z)); return absf(l.x) < w.M.W + .16 and absf(l.y) < w.M.L + .16))
 func ontdooi() -> void:
 	if not stijf: return
-	stijf = false; traag_t = 0.0; rest = 0.0; laatst = 0.0; klaar_ = false; for i in 15: mens.Q[i] = mens.P[i]
+	stijf = false; traag_t = 0.0; rest = 0.0; laatst = 0.0; klaar_ = false; rem_v = -1.0; for i in 15: mens.Q[i] = mens.P[i]
 func schok(i: int, kracht: float) -> void:
 	## een lijf dat vastligt schokt alleen even op
 	beweegt = .6
@@ -402,7 +413,7 @@ func rapport() -> String:
 	for q in l: u += "%s: %s\n     %s\n" % [q.deel, q.wat, q.door + ("" if q.door in ["vuistslag", "trap", "stamp met de hak", "mes", "met blote handen"] else ", %d km/u" % roundi(q.v * 3.6))]
 	return u + ("\nBotssnelheid %d km/u     " % roundi(auto_v * 3.6) if auto_v > .5 else "\n") + "Letselscore (ISS) %d van 75" % iss
 func _maak_plas() -> void:
-	plas = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.2, 1.2); plas.mesh = q; plas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type spatial; render_mode blend_mix, depth_draw_never;\n#include \"res://shaders/nl_tex.gdshaderinc\"\nuniform float R=.05; void fragment(){ vec2 p=(UV-.5)*1.2; float d=length(p*vec2(1.,1.25))+(fbm(p*7.+3.)-.5)*R*.9; float a=1.-smoothstep(R*.86,R,d); float s=nl_nat*(1.-smoothstep(R,R*2.1,d))*.35; ALBEDO=mix(vec3(.075,.004,.004),vec3(.11,.02,.016),s*(1.-a)); ROUGHNESS=.10; SPECULAR=.6; ALPHA=max(a*.96,s); }"; m.render_priority = 1; plas.material_override = m; add_child(plas)
+	plas = MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1.2, 1.2); plas.mesh = q; plas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := ShaderMaterial.new(); m.shader = load("res://shaders/bloed.gdshader"); m.set_shader_parameter("zaad", randf() * 40.0); m.render_priority = 1; plas.material_override = m; add_child(plas)
 # ------------------------------------------------------------------ de fiets zelf
 class Wrak extends Node3D:
 	var nid := 0; var baas := 0; var net_t := 0.0

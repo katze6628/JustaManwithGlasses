@@ -183,7 +183,7 @@ func _paal(v: Dictionary, p: Vector3, yaw: float, i: int, tweede := -1) -> void:
 	_dicht(v, p - Vector3(.05, 0, .05), p + Vector3(.05, 2.5, .05)); _paal_erbij(v, n0, p, 2.7, 2.2, .35)
 func _lamp(v: Dictionary, p: Vector3, hoog := false, yaw := 0.0) -> void:
 	var n0: int = v.n.get_child_count(); var mast = _z(v, "mast8" if hoog else "lichtmast", p, yaw, {}, 160.0); mast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;      # anders houdt de kap zijn eigen licht tegen
-	_dicht(v, p - Vector3(.08, 0, .08), p + Vector3(.08, 3, .08)); var l = SpotLight3D.new(); l.position = p + (Vector3(0, 8.0, 0) + Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.38) if hoog else Vector3(0, 4.12, 0)); l.rotation.x = -PI / 2; l.spot_angle = 78; l.spot_angle_attenuation = .7; l.spot_range = 24 if hoog else 19; l.spot_attenuation = 1.1; l.light_color = Color(1.0, .80, .55) if not hoog else Color(1, .86, .66); l.light_energy = 0.0; l.set_meta("e", 22.0 if hoog else 15.0); l.shadow_enabled = true; l.shadow_blur = 1.5; l.distance_fade_enabled = true; l.distance_fade_begin = 60; l.distance_fade_length = 20; l.distance_fade_shadow = 22; l.light_volumetric_fog_energy = 1.4; l.visible = avond > .02; l.light_energy = l.get_meta("e") * avond; v.n.add_child(l); l.add_to_group("nl_lamp"); _paal_erbij(v, n0, p, 8.2 if hoog else 4.3, 7.0 if hoog else 5.0, 2.6 if hoog else 1.5)
+	_dicht(v, p - Vector3(.08, 0, .08), p + Vector3(.08, 3, .08)); var l = SpotLight3D.new(); l.position = p + (Vector3(0, 8.0, 0) + Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.38) if hoog else Vector3(0, 4.12, 0)); l.rotation.x = -PI / 2; l.spot_angle = 68; l.spot_angle_attenuation = .7; l.spot_range = 17 if hoog else 12; l.spot_attenuation = .9; l.light_color = Color(1.0, .80, .55) if not hoog else Color(1, .86, .66); l.light_energy = 0.0; l.set_meta("e", 4.8 if hoog else 2.6); l.shadow_enabled = false; l.shadow_blur = 1.2; l.distance_fade_enabled = true; l.distance_fade_begin = 55; l.distance_fade_length = 20; l.distance_fade_shadow = 16; l.light_volumetric_fog_energy = .9; l.visible = avond > .02; l.light_energy = l.get_meta("e") * avond; v.n.add_child(l); l.add_to_group("nl_lamp"); _paal_erbij(v, n0, p, 8.2 if hoog else 4.3, 7.0 if hoog else 5.0, 2.6 if hoog else 1.5)
 func _auto(v: Dictionary, p: Vector3, yaw: float, q: RandomNumberGenerator, soort_ := -1) -> void:
 	var t = soort_ if soort_ >= 0 else Auto.KANS[q.randi() % Auto.KANS.size()]; var n: String = Auto.NAAM[t]; var M: Dictionary = Auto.MAAT[t]; var c: Color = LAK[q.randi() % LAK.size()] if t != 2 else [Color(.66, .66, .64), Color(.62, .62, .60), Color(.20, .22, .24)][q.randi() % 3]
 	for l in 2:
@@ -705,8 +705,16 @@ func straal(a: Vector3, b: Vector3, minst := .10) -> float:
 			f = minf(f, a.distance_to(h) / a.distance_to(b))
 	if verkeer: f = minf(f, verkeer.straal(a, b))
 	return clampf(f, minst, 1.0)
+var lamp_t := 0.0
+func lampschaduw(p: Vector3, dt: float, n: int) -> void:
+	## alleen de paar lantaarns waar je bij staat maken schaduw. Tientallen schaduwbundels over elkaar kostten 's avonds meer dan de hele rest van het beeld
+	lamp_t -= dt; if lamp_t > 0.0 or avond < .02: return
+	lamp_t = .4; var l: Array = []
+	for q in get_tree().get_nodes_in_group("nl_lamp"): var d: float = q.global_position.distance_squared_to(p); if d < 500.0: l.append([d, q])
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	for i in l.size(): var aan := i < n; if l[i][1].shadow_enabled != aan: l[i][1].shadow_enabled = aan
 func zet_avond(a: float) -> void:
-	avond = a; RenderingServer.global_shader_parameter_set("nl_avond", a); licht_m.emission_energy_multiplier = a * .75; (Bw.mat("lamp") as StandardMaterial3D).emission_energy_multiplier = a * 7.0
+	avond = a; RenderingServer.global_shader_parameter_set("nl_avond", a); licht_m.emission_energy_multiplier = a * .75; (Bw.mat("lamp") as StandardMaterial3D).emission_energy_multiplier = a * 3.2
 	for l in get_tree().get_nodes_in_group("nl_lamp"):
 		l.visible = a > .02
 		l.light_energy = l.get_meta("e") * a

@@ -116,11 +116,20 @@ func _dichtste() -> Dictionary:
 			var q: Dictionary = g.wereld.autos[b]; var af: float = Vector2(maxf(0, maxf(b.position.x - jp.x, jp.x - b.end.x)), maxf(0, maxf(b.position.z - jp.y, jp.y - b.end.z))).length()
 			if af < minf(d, 1.1): d = af; best = {"wat": "auto", "rec": q}
 	return best
+func _bij_deur():
+	## een lege auto waarvan je naast het bestuurdersportier staat
+	if not g.jebbe.kan_iets(): return null
+	var jp := Vector2(g.jebbe.position.x, g.jebbe.position.z)
+	for w in V.wagens:
+		if not w.los or w.speler or w.op_afstand or w.bestuurd or w.vel.length() > 1.0: continue
+		var l: Vector2 = V._lokaal(w, jp); if l.x < -w.M.W + .1 and l.x > -w.M.W - .95 and absf(l.y - (w.M.deur[0] + w.M.deur[1]) * .5) < .95: return w
+	return null
 func _gebruik() -> bool:
 	if g.jebbe.ligt() or fade_doel > 0: return true
 	if auto: uitstappen(); return true
 	if mee: mee_uit(); return true
 	if g.roof.bezig: return true
+	if not g.spel or not g.spel.keuzes.size(): var wd = _bij_deur(); if wd: instappen(wd); return true      # sta je bij het portier, dan gaat instappen voor alles
 	if g.spel and g.spel.e(): return true
 	var ad = g.roof.aan_deur()
 	if ad: g.roof.e(ad); return true
@@ -238,6 +247,7 @@ func na(dt: float) -> void:
 	if not auto and not mee and not g.jebbe.ligt():
 		var q := _dichtste(); var ad = g.roof.aan_deur() if g.roof else null
 		if g.roof and g.roof.bezig: pass
+		elif _bij_deur(): h = "E   instappen"
 		elif ad: h = g.roof.hint(ad)
 		elif g.spel and g.spel.hint().begins_with("E"): h = g.spel.hint()
 		elif q.get("wat") == "auto": h = "E   instappen"

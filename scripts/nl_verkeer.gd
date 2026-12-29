@@ -389,13 +389,13 @@ func _zet(w: Wagen, dt: float) -> void:
 func _licht(w: Wagen) -> void:
 	## remlicht, knipperlicht, koplampen en opspattend water
 	if w.los: _licht_los(w); return
-	w.remn.material_override = Auto.mat("remlicht" if w.a_doel < -.9 or w.v < .05 else "achterlicht_aan"); var aan := fmod(w.knip_t, .72) < .40; w.kl[0].visible = w.knip == -1 and aan; w.kl[1].visible = w.knip == 1 and aan; var av: float = wereld.avond; w.lamp.visible = av > .05 and w.af < 95.0; w.lamp.light_energy = av * 9.0; w.nevel.emitting = nat > .3 and w.v > 5.5 and w.af < 55.0; w.nevel.amount_ratio = clampf((w.v - 4.5) / 8.0, .1, 1.0)
+	w.remn.material_override = Auto.mat("remlicht" if w.a_doel < -.9 or w.v < .05 else "achterlicht_aan"); var aan := fmod(w.knip_t, .72) < .40; w.kl[0].visible = w.knip == -1 and aan; w.kl[1].visible = w.knip == 1 and aan; var av: float = wereld.avond; w.lamp.visible = av > .05 and w.af < 95.0; w.lamp.light_energy = av * 5.5; w.nevel.emitting = nat > .3 and w.v > 5.5 and w.af < 55.0; w.nevel.amount_ratio = clampf((w.v - 4.5) / 8.0, .1, 1.0)
 func _licht_los(w: Wagen) -> void:
 	var av: float = wereld.avond; var aan := w.bestuurd or w.speler
 	if w.rood: w.remn.material_override = w.rood; w.rood.set_shader_parameter("gloed_e", (2.6 if w.rem > .1 else .3) if aan else 0.0)
 	else: w.remn.material_override = Auto.mat(("remlicht" if w.rem > .1 else "achterlicht_aan") if aan else "achterlicht")
 	if w.geschrokken or w.knip_e != 0: w.knip_t += get_process_delta_time()
-	var kn := fmod(w.knip_t, .72) < .40; w.kl[0].visible = kn and (w.geschrokken or w.knip_e == -1); w.kl[1].visible = kn and (w.geschrokken or w.knip_e == 1); w.lamp.visible = av > .05 and aan and not (w.licht_kapot[0] and w.licht_kapot[1]) and w.af < 95; w.lamp.light_energy = av * (9.0 if not (w.licht_kapot[0] or w.licht_kapot[1]) else 4.0); w.nevel.emitting = nat > .3 and absf(w.v) > 5.5; w.nevel.amount_ratio = clampf((absf(w.v) - 4.5) / 14.0, .1, 1.0)
+	var kn := fmod(w.knip_t, .72) < .40; w.kl[0].visible = kn and (w.geschrokken or w.knip_e == -1); w.kl[1].visible = kn and (w.geschrokken or w.knip_e == 1); w.lamp.visible = av > .05 and aan and not (w.licht_kapot[0] and w.licht_kapot[1]) and w.af < 95; w.lamp.light_energy = av * (5.5 if not (w.licht_kapot[0] or w.licht_kapot[1]) else 2.5); w.nevel.emitting = nat > .3 and absf(w.v) > 5.5; w.nevel.amount_ratio = clampf((absf(w.v) - 4.5) / 14.0, .1, 1.0)
 	if w.mats.size() and not aan: w.mats[3].set_shader_parameter("gloed_e", 0.0)
 func hobbel(w: Wagen, p: Vector2) -> float:
 	var u := 0.0

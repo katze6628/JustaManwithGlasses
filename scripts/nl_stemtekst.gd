@@ -1,0 +1,78 @@
+extends RefCounted
+## De teksten bij nieuwe stemmen (assets/geluid/stem). vh_<naam>_<plek>_<oorzaak>, vg_<naam>_<plek>, st_a<n>/st_b<n> gesprekjes, en losse zinnen <sleutel>_<naam>
+const VERHAAL := {
+	"arm_slaan": "Hij trapte op mijn arm, en ik hoorde hem breken. Zo'n nat geluid, als een tak die nog groen is. Toen ik keek, stak het bot er aan de onderkant uit. Wit, met een stukje vlees eraan. Mijn vingers deden niks meer. Die hingen er gewoon bij.",
+	"arm_auto": "De bumper kwam op me af en ik stak mijn arm uit. Dat moet je nooit doen. Allebei de botten in mijn onderarm zijn dwars doormidden gegaan. De huid stond eroverheen als een tent. Ik heb ernaar zitten kijken tot de ambulance kwam.",
+	"arm_mes": "Het mes ging er hier in, tot op het bot. Ik voelde het schrapen. Toen hij het eruit trok, krulden mijn vingers vanzelf naar binnen. De pezen waren door. Het bloed liep mijn mouw in, warm, tot aan mijn elleboog.",
+	"been_slaan": "Hij stampte op mijn knie, van opzij. Mijn been boog een kant op die niet bestaat. Ik voelde iets losschieten en omhoog rollen onder mijn huid, als een elastiek. Daarna pas kwam het geluid. Dat was ik zelf, geloof ik.",
+	"been_auto": "Het wiel ging over mijn onderbeen. Dat kraken hoor je door je hele lijf, tot in je tanden. Mijn scheenbeen stak door mijn broek. Er zat grind in het merg. Dat hebben ze er met een borsteltje uitgehaald. Ik was erbij, met een ruggenprik. Ik hoorde het borstelen.",
+	"been_mes": "Hij stak me in mijn bovenbeen. Het spoot, met mijn hartslag mee, tegen een geparkeerde auto aan. Ik heb mijn halve vuist in het gat moeten duwen. Ik voelde mijn eigen spier trekken, om mijn vingers heen.",
+	"hoofd_slaan": "Na de derde klap hoorde ik mijn kaak. Een tik, achter in mijn oor. Mijn tanden pasten niet meer op elkaar. Ik slikte iets door, en dat was een kies. Het laatste wat ik zag was mijn eigen bloed, tussen de stoeptegels. Heel netjes, in de voegen.",
+	"hoofd_auto": "Mijn hoofd ging door de voorruit. Er zat glas onder mijn huid, en dat bewoog als ik fronste. Ze hebben mijn hoofdhuid moeten terugklappen om het schoon te maken. Uit mijn oor kwam iets helders. Dat hoort om je hersenen te zitten, zeiden ze.",
+	"hoofd_mes": "Hij haalde uit, en mijn wang lag open. Ik kon er met mijn tong doorheen. Ik voelde de wind tegen mijn kiezen. Ze hebben het van binnen en van buiten gehecht. Ik proef nog steeds draad.",
+	"romp_slaan": "Hij bleef schoppen toen ik al lag. Vier ribben, een voor een, ik heb ze geteld. De laatste prikte in mijn long. Als ik ademde, borrelde het. Ik hoestte roze schuim in mijn handen. Ik dacht: dat is van binnen. Dat hoort daar niet.",
+	"romp_auto": "De auto drukte me plat. Er scheurde iets, laag, links. Dat was mijn milt. Je voelt je buik volstromen, warm, alsof je in bad zit. Ik werd er rustig van. Dat was het engste. Twee liter hebben ze eruit gezogen.",
+	"romp_mes": "Eerst dacht ik dat hij me stompte. Toen keek ik naar beneden. Er zat een gat in mijn trui, en daar kwam iets uit. Glad en grijs, als een natte worst. Ik heb het teruggeduwd met mijn blote handen. Het was warm, en het bewoog nog.",
+}
+const GEVOLG := {
+	"arm": "Ze hebben er een plaat in gezet. Acht schroeven. Als het koud is, voel ik ze alle acht.",
+	"been": "De chirurg zegt dat het nooit meer recht wordt. Ik tel nu elke trede.",
+	"hoofd": "Ik ruik niks meer. Geen koffie, geen regen. Dat komt niet meer terug.",
+	"romp": "Er zat een rib in mijn long. Ik slaap zittend. Als ik slaap.",
+}
+const LOSZIN := {
+	"vh_fijn": ["O. Wat fijn dat u ernaar vraagt. Ik kan er eindelijk over vertellen.", "Goh. U bent de eerste die het vraagt. Ik wil het zo graag eens vertellen."],
+	"vh_na": ["Zo. Dat is eruit. Dank u wel, voor het luisteren.", "Sorry. Dat was misschien te veel. Maar dank u."],
+	"au_boos0": "Ben je helemaal gek geworden? Kijk uit je doppen!",
+	"au_boos1": "Weet je wel wat dit kost? Kijk dan! Kijk dan wat je gedaan hebt!",
+	"au_boos2": "Uitstappen. Nu. Dit gaan we even netjes op papier zetten.",
+	"au_val": "Nou is het klaar. Kom hier, jij.",
+	"au_klem0": "Help! Ik zit klem. Haal me eruit. Alsjeblieft, haal me eruit!",
+	"au_klem1": "Mijn been. Er steekt iets in mijn been. Niet weggaan. Niet weggaan!",
+	"au_klem2": "Ik krijg geen lucht. Doe de deur open. Alstublieft.",
+	"au_dank": "Dank je. Laat me niet alleen. Blijf bij me.",
+}
+const PRAAT_A := {
+	"0": "Heb je gezien wat een pak koffie nu kost?",
+	"1": "Ze hebben mijn container weer niet geleegd.",
+	"2": "Het zou droog blijven vandaag.",
+	"3": "Heb jij die parkieten ook gehoord, vannacht?",
+	"4": "Er staat al drie dagen een vreemde auto voor mijn deur.",
+	"5": "Hoe is het met je rug?",
+	"6": "De bus kwam gisteren gewoon op tijd.",
+	"7": "Heb je de krant gelezen?",
+	"8": "Ze gaan de straat weer openbreken.",
+	"9": "Ik ruik al de hele ochtend friet.",
+	"10": "Cor heeft weer iemand uitgescholden om een parkeerplek.",
+	"11": "Ik ga dit jaar echt een keer naar zee.",
+}
+const PRAAT_B := {
+	"0": "Ik drink thee. Uit protest.",
+	"1": "De mijne wel. Maar die was leeg.",
+	"2": "Dat zeggen ze altijd. Daarom zeggen ze het.",
+	"3": "Ik dacht dat het mijn tanden waren.",
+	"4": "Dat is mijn auto.",
+	"5": "Die is er nog. Dat is alles wat ik ervan weet.",
+	"6": "Is er iemand ziek dan?",
+	"7": "Alleen het weer. En dat klopte ook niet.",
+	"8": "Ze hebben hem net dicht.",
+	"9": "Dat is geen friet.",
+	"10": "Had hij gelijk?",
+	"11": "Dat zei je vorig jaar ook. Met dezelfde jas.",
+}
+const STRAAT := {
+	"st_doei": "Nou. Ik ga weer. Doei.",
+	"st_iets": "Is er iets?",
+	"st_langs": "Mag ik er even langs?",
+	"st_au": "Hé! Kijk uit waar je loopt!",
+	"st_volg": "Loopt u mij achterna?",
+	"st_volg2": "Ik ga nu de politie bellen.",
+	"st_nat": "Getver. Nat. Nat, nat, nat.",
+	"st_bel0": "Ja, met mij. Nee. Nee, dat heb ik niet gezegd.",
+	"st_bel1": "Ik ben er over vijf minuten. Tien. Ik ben er bijna.",
+	"st_bel2": "Nee mam. Ja mam. Ja, ik heb gegeten.",
+	"st_bloed": "U bloedt. Of is dat van iemand anders?",
+	"st_bal": "Pas op, bal!",
+	"st_help": "Gaat het? Moet ik iemand bellen?",
+	"st_dank": "Dank u wel. Dat ziet u niet vaak meer.",
+}

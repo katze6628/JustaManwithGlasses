@@ -7,7 +7,7 @@ const SMEEK := ["Neem hem maar! Neem die auto maar!", "Alsjeblieft. Ik heb niks 
 var g; var V; var U; var R; var bezig = null; var t := 0.0; var fase := 0; var s = null; var n := 0; var calc; var rook: GPUParticles3D; var tanden: Array = []; var weg_: Array = []; var mik := -1; var smeek_t := 3.0; var klappen := 0; var bloed: GPUParticles3D
 func start(m) -> void:
 	g = m; V = m.verkeer; U = m.buurt; R = m.rijder; calc = Mens.new(); calc.leen(m.jebbe.J, m.jebbe.maat)
-	bloed = GPUParticles3D.new(); bloed.amount = 26; bloed.lifetime = .7; bloed.one_shot = true; bloed.explosiveness = .95; bloed.emitting = false; var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0, 1, 0); pm.spread = 55; pm.initial_velocity_min = .8; pm.initial_velocity_max = 2.6; pm.gravity = Vector3(0, -9.8, 0); pm.scale_min = .4; pm.scale_max = 1.3; bloed.process_material = pm; var q := SphereMesh.new(); q.radius = .006; q.height = .014; q.radial_segments = 6; q.rings = 3; var bm := StandardMaterial3D.new(); bm.albedo_color = Color(.20, .008, .006); bm.roughness = .1; q.material = bm; bloed.draw_pass_1 = q; bloed.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); m.add_child(bloed)
+	bloed = GPUParticles3D.new(); bloed.amount = 26; bloed.lifetime = .7; bloed.one_shot = true; bloed.explosiveness = .95; bloed.emitting = false; var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0, 1, 0); pm.spread = 55; pm.initial_velocity_min = .8; pm.initial_velocity_max = 2.6; pm.gravity = Vector3(0, -9.8, 0); pm.scale_min = .4; pm.scale_max = 1.3; bloed.process_material = pm; var q := SphereMesh.new(); q.radius = .006; q.height = .014; q.radial_segments = 6; q.rings = 3; var bm := StandardMaterial3D.new(); bm.albedo_color = Color(.56, .022, .018); bm.roughness = .08; q.material = bm; bloed.draw_pass_1 = q; bloed.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); m.add_child(bloed)
 # ------------------------------------------------------------------ zitten
 static func zit(m, M: Dictionary, stuur: float, kijk: float, kl: float) -> void:
 	var x: float = M.stoel.x; var hp := Vector3(x, M.stoel.y + .115, M.stoel.z + .13); var a := sin(kl * 1.5) * .5; m.romp(hp, Vector3(15, 0, 0), Vector3(3 + a, 0, 0), Vector3(-5 + a, 0, 0), Vector3(-2, kijk, sin(kl * .4) * .8)); var vl: float = M.stoel.y - .195
@@ -79,7 +79,7 @@ func aan_deur() -> Variant:
 		var l: Vector2 = V._lokaal(w, jp)
 		if l.x < -w.M.W + .1 and l.x > -w.M.W - 1.15 and absf(l.y - (w.M.deur[0] + w.M.deur[1]) * .5) < 1.0: return w
 	return null
-func hint(w) -> String: return "De deur zit op slot.     linkermuis   ruit inslaan" if w.slot and w.ruit[0] < .5 else "E   deur opentrekken"
+func hint(w) -> String: return "E   de deur openwrikken en %s eruit helpen" % str(w.chauf_n).capitalize() if g.spel.klap.klem(w) else "De deur zit op slot.     linkermuis   ruit inslaan" if w.slot and w.ruit[0] < .5 else "E   deur opentrekken"
 func e(w) -> void:
 	if w.slot and w.ruit[0] < .5: g.sfx.speel("blik", g.jebbe.position, -10, 1.4); R.zeg("Op slot. De bestuurder kijkt je aan.", 2.0); _stop(w); w.toeter = 1.0; return
 	# eerst kijken of er naast de auto plek is om te staan
@@ -140,7 +140,10 @@ func voor(dt: float) -> void:
 		1:
 			var c: Vector3 = w.chauf.global_transform * (w.chauf.loc[5] * w.chauf.maat) if w.chauf else bij; var k := smoothstep(.55, .85, t); _hand(0, c + T.basis * Vector3(-.03, -.03, -.09), k); _hand(1, c + T.basis * Vector3(-.02, -.16, .06), k)
 			if t > .92 and w.chauf:
-				fase = 2; g.spel.praatjes.zag("auto", w.midden(), w.chauf.naam); var m = w.chauf; w.chauf = null; w.bestuurd = false; m.greep(false); s = Slacht.new(); U.add_child(s); var van: Transform3D = m.global_transform; s.negeer = w; s.maak(m, van, func(_p): return Vector3.ZERO, V, g.sfx); s.bestuurder = true; U.slacht.append(s); U.Stem.speel("roep_" + s.naam, s, 1.0); R.zeg(SMEEK[0], 2.2)
+				fase = 2; var redding: bool = g.spel.klap.klem(w); if not redding: g.spel.praatjes.zag("auto", w.midden(), w.chauf.naam)
+				var m = w.chauf; w.chauf = null; w.bestuurd = false; m.greep(false); s = Slacht.new(); U.add_child(s); var van: Transform3D = m.global_transform; s.negeer = w; s.maak(m, van, func(_p): return Vector3.ZERO, V, g.sfx); s.bestuurder = true; U.slacht.append(s)
+				if redding: g.spel.klap.bevrijd(w, s)
+				else: U.Stem.speel("roep_" + s.naam, s, 1.0); R.zeg(SMEEK[0], 2.2)
 		2:
 			var u := clampf((t - .92) / 1.15, 0, 1); var e2 := u * u * (3 - 2 * u); var p: Vector3 = bij.lerp(T * Vector3(-M.W - 1.75, 0, M.deur[1] + .15), e2); var np := Vector2(p.x, p.z); var nu := Vector2(j.position.x, j.position.z); nu = nu.move_toward(np, dt * 3.0); var vr: Vector3 = g.wereld.duw_stil(Vector3(nu.x, 0, nu.y), .28)
 			if vr.distance_to(Vector3(nu.x, 0, nu.y)) < .35: j.position = Vector3(vr.x, j.position.y, vr.z)      # loopt achteruit, maar nooit een heg, muur of andere auto in
@@ -184,6 +187,7 @@ func _sta_op(q) -> void:
 	var ja = m.mi.get_instance_shader_parameter("jas"); var br = m.mi.get_instance_shader_parameter("broek"); if ja is Vector4 and br is Vector4: L.n.set_meta("kleding", [Color(ja.x, ja.y, ja.z), ja.w, Color(br.x, br.y, br.z)])
 	if q.wond.size() or q.vlek.size():      # het is dezelfde mens: zijn wonden en vlekken gaan mee overeind
 		L.mens.eigen_huid(); L.mens.huidletsel(q.wond, q.mate); L.mens.vlekken(q.vlek); L.deel["vlek"] = q.vlek.duplicate(); var d: Dictionary = g.spel.geweld._deel(L); d["wond"] = q.wond.duplicate(); d["mate"] = q.mate.duplicate(); d["hp"] = clampf(100.0 - q.iss * 7.0, 35.0, 100.0)
+	L.deel["hsv"] = q.get_meta("hsv", []); for c in q.get_meta("krukken", []): if is_instance_valid(c): c.queue_free()      # nieuw gips krijgt hij pas later, als je er niet meer bij bent
 	if q.has_meta("leven"): L.deel["leven"] = q.get_meta("leven")
 	if q.has_meta("hond") and is_instance_valid(q.get_meta("hond")): var h = q.get_meta("hond"); q.remove_child(h); L.n.add_child(h); h.transform = Transform3D(); L.hond = h; L.soort = "hond"
 	weg_.append({"L": L, "oud": oud, "h": Vector3(0, m.heup.y - L.n.position.y, 0), "t": 0.0, "a": a}); L.deel["stuurt"] = _komt_op; L.h = L.n.position.y; L.deel["schrik"] = 1.0; if q.has_meta("naaste"): L.deel["naaste"] = q.get_meta("naaste")

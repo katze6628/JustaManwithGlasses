@@ -16,7 +16,7 @@ const Stem := preload("res://scripts/nl_stem.gd"); var praat_t := 3.0; const Sla
 var slacht: Array = []; var wrakken: Array = []; var sfx; var gevallen := Callable()
 var fietsers: Array = []; var lopers: Array = []; var wereld; var jebbe; var verkeer; var kijk: Camera3D; var r := RandomNumberGenerator.new(); var paden := {}; var teller := 0; var klok := 0.0; var nat := 0.0; var aantal_f := 8; var aantal_l := 8; var id := 0; var g_bel; var g_tik; var geraakt := Callable(); var dichtbij: Array = []; var volgorde: Array = []
 func start(w, j, c: Camera3D, vk) -> void:
-	wereld = w; jebbe = j; kijk = c; verkeer = vk; vk.buurt = self; w.buurt = self; r.randomize(); g_bel = load("res://assets/geluid/bel.res"); g_tik = load("res://assets/geluid/ratel.res"); volgorde = Mens.NAMEN.duplicate(); volgorde.shuffle(); vul()
+	zoek.start(self); wereld = w; jebbe = j; kijk = c; verkeer = vk; vk.buurt = self; w.buurt = self; r.randomize(); g_bel = load("res://assets/geluid/bel.res"); g_tik = load("res://assets/geluid/ratel.res"); volgorde = Mens.NAMEN.duplicate(); volgorde.shuffle(); vul()
 func vul() -> void:
 	for i in 500:
 		if fietsers.size() < aantal_f: _nieuwe_fietser(true)
@@ -151,6 +151,7 @@ func tik(dt: float) -> void:
 		if (w.af > (150.0 if not w.vast else 95.0) or not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)))) and not (_blijft(w.p) and not w.vast): _weg(w); continue
 		_loop(w, dt)
 		if w.af < 6.0: dichtbij.append(w)
+	zoek.tik()
 	_praten(dt)
 	var nf := 0; var eigen_f = null
 	for w in fietsers: nf += 1 if w.af < 150.0 else 0; if w.baas == 0: eigen_f = w
@@ -375,19 +376,22 @@ func _nieuwe_loper(begin := false) -> bool:
 	var nm := _naam()
 	if nm == "": return false
 	var x := r.randf(); var w := _maak_loper(nm, r.randi(), "hond" if x < .26 else ("paraplu" if x < .62 and nat > .5 else "")); w.p = pl; w.k = q[0]; w.sx = q[1]; w.sz = q[2]; w.punten = q[3]; w.i = i; w.plan = {"van": [k, sx, sz]}; w.dir = (q[3][i] - pl).normalized(); w.v = w.v0; w.loop = 1.0; w.h = Wereld.hoogte(Vector3(pl.x, 0, pl.y)); lopers.append(w); _houding(w, .016); return true
-func aan_de_loop(w) -> void:
+func aan_de_loop(w, ander := false) -> void:
 	## iemand zonder plan (net uit een auto gehaald, net opgestaan): hij loopt naar de dichtstbijzijnde stoephoek en gaat van daar verder
-	var c := Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)); var b := INF; w.vast = false; w.deel.erase("om")
+	var c := Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)); var b := INF; w.vast = false; w.deel.erase("om"); w.deel.erase("weg")
 	for a in 25:
 		for e in 4:
 			var k := c + Vector2i(a % 5 - 2, a / 5 - 2); var sx := 1 if e % 2 else -1; var sz := 1 if e > 1 else -1; var h := hoekpunt(k, sx, sz); var d: float = h.distance_to(w.p) if h != Vector2.INF else INF
+			if ander and d < 12.0: continue
 			if d < b: b = d; w.k = k; w.sx = sx; w.sz = sz; w.punten = PackedVector2Array([w.p, h]); w.i = 1; w.over = false; w.plan = {"van": [k, sx, sz]}
 	if b == INF: w.vast = true
+	else: zoek.vraag(w, w.punten[1])
 const NAT := -.56      # lager dan dit is de slootkant: daar loopt niemand uit zichzelf in
 func stil_auto() -> Array:
 	## auto's die (bijna) stilstaan, ook die waar een speler in zit; een keer per beeld uitgezocht
 	if stil_n != teller: stil_n = teller; stil_l = verkeer.wagens.filter(func(q): return q.af < 60.0 and (q.vel.length() if q.los else q.v) < 1.2)
 	return stil_l
+const Zoekpad := preload("res://scripts/nl_zoekpad.gd"); var zoek := Zoekpad.new()
 var stil_n := -1; var stil_l: Array = []
 func stap(van: Vector2, naar: Vector2, r_ := .24, droog := true) -> Vector2:
 	## een stap van een mens: niet door muren, niet door een stilstaande auto en niet uit zichzelf de sloot in
@@ -406,6 +410,17 @@ func stap(van: Vector2, naar: Vector2, r_ := .24, droog := true) -> Vector2:
 	for a in [.5, -.5, 1.0, -1.0, 1.5, -1.5]:
 		var n := van + d.rotated(a); if Wereld.hoogte(Vector3(n.x, 0, n.y)) >= minf(h0, NAT): return n
 	return van
+func _vast(w: Loper, z: Vector2, dt: float) -> void:
+	## wie wel stapt maar niet vooruitkomt, staat ergens tegenaan. Dan kijkt hij om zich heen en zoekt een andere weg
+	var m: float = w.deel.get("meet_t", 0.0) + dt; w.deel["meet_t"] = m
+	if m < .8: return
+	w.deel["meet_t"] = 0.0; var o: Vector2 = w.deel.get("meet_p", w.p + Vector2(9, 0)); w.deel["meet_p"] = w.p
+	if w.v < .25 or o.distance_to(w.p) > w.v * .8 * .35 or w.deel.get("wacht", false) or w.deel.has("kijkt"): return
+	if w.deel.get("weg_mis", false):      # hier komt hij niet door: iets anders gaan doen
+		w.deel.erase("weg_mis"); w.deel.erase("weg"); w.deel["pech"] = w.deel.get("pech", 0) + 1
+		if not w.deel.has("route") or w.deel.pech > 2: w.deel.erase("route"); w.deel["pech"] = 0; aan_de_loop(w, true)
+		return
+	w.deel.erase("om"); w.deel.erase("weg"); zoek.vraag(w, z)
 func _om_auto(w: Loper, z: Vector2) -> Vector2:
 	## staat er een auto in de weg, dan loopt hij via de hoek die het minst om is
 	if w.deel.has("om"):
@@ -439,6 +454,12 @@ func _loop(w: Loper, dt: float) -> void:
 			if w.i >= w.punten.size(): _kies(w)
 			z = w.punten[w.i]; rest = z - w.p
 		if w.af < 60.0 and (w.deel.has("om") or (teller + w.id) % 7 == 0): rest = _om_auto(w, z) - w.p
+		if w.deel.has("weg"):      # een gezochte route om heg, huis of auto heen
+			var l: Array = w.deel.weg
+			while l.size() and w.p.distance_to(l[0]) < .38: l.pop_front()
+			if l.is_empty(): w.deel.erase("weg")
+			elif not w.deel.has("om"): rest = l[0] - w.p
+		_vast(w, z, dt)
 		naar = rest.normalized()
 		if w.deel.has("kijkt"): naar = (w.deel.kijkt.p - w.p).normalized()
 		if (teller + w.id) % 7 == 0:
@@ -514,7 +535,9 @@ func _aandacht(w: Loper) -> void:
 			if randf() < traag * smoothstep(.35, 1.0, tt) * lerpf(.95, .45, smoothstep(9.0, 24.0, sn)) + .05: w.deel["spring"] = [Vector2(-r_.y, r_.x) * (1.0 if z >= 0 else -1.0), .75]; if sfx: Stem.speel("roep_" + w.mens.naam, w.n, 1.5, -6.0)
 var geweld_t := 0.0; var geweld_p := Vector2.ZERO
 func geweld(p: Vector2) -> void: geweld_t = 9.0; geweld_p = p
+const Gebaar := preload("res://scripts/nl_gebaar.gd")
 func _houding(w: Loper, dt: float) -> void:
+	var geb: bool = w.deel.has("geb"); if geb: Gebaar.tik(w, dt)
 	var m = w.mens; var ma: float = m.maat; m.afstand(w.af); var kp = w.deel.get("let_op"); m.ogen(dt, w.n.transform.affine_inverse() * (kp as Vector3) if kp != null else null); w.loop = move_toward(w.loop, 1.0 if w.v > .12 else 0.0, dt * 3.5); var e := w.loop * w.loop * (3 - 2 * w.loop); var J: PackedVector3Array = m.J
 	var a := F._loopbeeld(w.gang, w.fase); var k := clampf(sqrt(maxf(w.v, .3) / (1.45 if w.gang == "loop" else 1.0)), .62, 1.15); w.fase = fposmod(w.fase + w.v * dt / (a[M.COUNT].z * k * ma), 1.0); var c := []
 	for i in M.COUNT: c.append((M.RELAX[i] as Vector3).lerp(a[i], e))
@@ -532,8 +555,9 @@ func _houding(w: Loper, dt: float) -> void:
 	if kl.length() > .4: kd = -rad_to_deg(w.dir.angle_to(kl)) * .82; kw = clampf(rad_to_deg(atan2(kp.y - 1.5 * ma, kl.length())), -28, 18) * .7      # hoofd draait minder ver dan de ogen
 	elif w.deel.get("wacht", false): kd = 62.0 * sin(w.klok * 1.5)
 	if absf(kd) > 78.0: kd = 0.0 if absf(kd) > 115.0 else signf(kd) * 78.0
-	w.kijk = lerpf(w.kijk, kd, 1 - exp(-dt * (2.2 + (w.id % 4) * .9))); var ho: Vector3 = c[M.HD]; m.romp(hp * ma, c[M.HR] + sw * .7, c[M.SP] + Vector3(sin(w.klok * 1.7) * .5, w.kijk * .06, 0), c[M.CH] + Vector3(sin(w.klok * 1.7) * .9, w.kijk * .12, 0), ho + Vector3(kw, w.kijk, 0))
+	w.kijk = lerpf(w.kijk, kd, 1 - exp(-dt * (2.2 + (w.id % 4) * .9))); var ho: Vector3 = c[M.HD]; m.romp(hp * ma, c[M.HR] + sw * .7, c[M.SP] + Vector3(sin(w.klok * 1.7) * .5, w.kijk * .06, 0), c[M.CH] + Vector3(sin(w.klok * 1.7) * .9, w.kijk * .12, 0), ho + Vector3(kw, w.kijk, 0) + (Gebaar.hoofd(w) if geb else Vector3.ZERO))
 	var hsl := false
+	if not w.deel.has("hsv") and leven and leven.spel.herstel and not leven.spel.herstel.l.has(m.naam): w.deel["hsv"] = []
 	if leven and leven.spel.herstel and (leven.spel.herstel.l.has(m.naam) or w.deel.has("hs")): leven.spel.herstel.kleed(w); hsl = w.deel.hsn.size() > 0 or w.deel.hsw.size() > 0
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; var pt := lerpf(0.0, a[M.COUNT][i], e); var fy := .10 if i == 0 else -.12; m.been(i, (vo[i] + Vector3(0, .085, 0)) * ma, Basis(Vector3.UP, fy * .7) * Vector3(s * .10, .15, -1), Basis(Vector3.UP, fy) * Basis(Vector3.RIGHT, pt)); var h: Vector3 = (c[M.LH + i] + dh) * ma; var pl: Vector3 = m.B[2] * c[M.LE + i]; var hb = null
@@ -560,10 +584,12 @@ func _houding(w: Loper, dt: float) -> void:
 		if i == 1 and w.deel.get("stoot", 0.0) > 0.0: h = h.lerp(m.schouder(1) + Vector3(-.12, .06, -.60) * ma, w.deel.stoot); pl = Vector3(.8, -.5, .3)
 		if w.deel.get("graai", 0.0) > 0.0: h = h.lerp(mond + Vector3(s * .10 + sin(w.klok * 17.0 + i * 2.0) * .07, -.06 + cos(w.klok * 13.0 + i) * .06, -.13) * ma, w.deel.graai); pl = Vector3(s, -.5, .1)
 		if w.deel.get("schrik", 0.0) > 0.0: h = h.lerp(m.schouder(i) + Vector3(s * .06, .02, -.34) * ma, smoothstep(0.0, .5, w.deel.schrik)); hb = Mens.handstand(i, Vector3(0, 1, -.2), Vector3(0, .1, -1)) if w.deel.schrik > .5 else hb
+		if geb: var gz: Array = Gebaar.hand(w, i, h, pl, hb, mond); h = gz[0]; pl = gz[1]; hb = gz[2]
 		if hsl: var hz: Array = leven.spel.herstel.houding(w, i, h, e); if hz.size(): h = hz[0]; pl = hz[1]; hb = hz[2]
 		m.arm(i, h, pl, hb)
 	if w.deel.has("schrik"): w.deel.schrik = maxf(0.0, w.deel.schrik - dt * .55)
 	m.greep(w.soort == "hond" or w.soort == "paraplu"); m.klaar()
+	if geb or w.deel.has("bezem"): Gebaar.na(w)
 	if hsl: leven.spel.herstel.plaats(w)
 	if w.hond: w.hond.volg(w, dt)
 	if w.soort == "rook" and w.deel.has("vuur"): w.deel.vuur.position = m.loc[10] * ma + m.B[10] * Vector3(.062, -.075, -.045) * ma; w.deel.vuur.get_child(0).emitting = w.af < 25
@@ -634,6 +660,7 @@ func omver(w, a, duw := Vector3.ZERO):
 	else:
 		eigen = w.dir * w.v; var v3 := Vector3(eigen.x, 0, eigen.y) + duw; s.maak(w.mens, w.n.transform, func(_p): return v3, verkeer, sfx)
 		if w.hond: var h = w.hond; w.n.remove_child(h); s.add_child(h); s.set_meta("hond", h)
+		if leven: leven.spel.herstel.val(w, s)
 		if w.plu: w.plu.queue_free()
 		w.n.queue_free(); lopers.erase(w)
 	if w is Loper and w.deel.has("leven"): s.set_meta("leven", w.deel.leven)

@@ -56,8 +56,10 @@ static func smeer(at: Node3D, p: Vector3, kijk: Vector3, maat: float, soort: int
 	## `kijk` = de richting waarin de klodder op het lijf wordt gedrukt
 	var d := Decal.new(); var t := _smeer(soort, zaad); d.texture_albedo = t[0]; d.texture_normal = t[1]; d.texture_orm = t[2]; d.size = Vector3(maat, .16, maat); d.normal_fade = .15; d.upper_fade = .05; d.lower_fade = .05
 	var y := -kijk.normalized(); var z := (Vector3.DOWN - y * y.dot(Vector3.DOWN)).normalized(); d.transform = Transform3D(Basis(y.cross(z), y, z).rotated(y, rol), p); d.modulate.a = 0.0; at.add_child(d); return d
+static func is_bloed(k: Color) -> bool: return k.r > .15 and k.g < k.r * .12 and k.b < k.r * .12
 func plas(p: Vector3, k: Color, normaal := Vector3.UP) -> MeshInstance3D:
 	var c := PlaneMesh.new(); c.size = Vector2(2, 2); var m := ShaderMaterial.new(); m.shader = load("res://shaders/plasje.gdshader"); m.set_shader_parameter("kleur", k); m.set_shader_parameter("zaad", randf() * 40.0); m.set_shader_parameter("dik", 1.0 if k.a > .7 else 0.0)
+	if is_bloed(k): m.shader = load("res://shaders/bloed.gdshader")      # bloed is geen brij
 	var n := ding(self, c, p + normaal * (.008 + randf() * .008), m); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.scale = Vector3.ONE * .04
 	if absf(normaal.y) < .9: n.basis = Basis(normaal.cross(Vector3.UP).normalized(), normaal, Vector3.UP).scaled(Vector3.ONE * .04)
 	n.set_meta("b", n.basis.orthonormalized()); n.set_meta("s", .04); n.set_meta("lang", 1.6 if absf(normaal.y) < .9 else randf_range(.75, 1.0)); return n

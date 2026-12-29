@@ -2,7 +2,7 @@ extends Control
 ## Geweld tegen voorbijgangers: slaan, steken, botten breken. Alles is een keuze van de speler. Zwaar letsel gebeurt alleen zolang de muisknop
 ## ingedrukt blijft: loslaten is ophouden. Wie nog kan lopen, vlucht of vecht terug. 112 bellen kan altijd.
 const Vies := preload("res://scripts/nl_vies.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const Fighter := preload("res://scripts/fighter.gd"); const Mens := preload("res://scripts/nl_mens.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const O_ := preload("res://scripts/nl_menudelen.gd"); const Slacht := preload("res://scripts/nl_slachtoffer.gd")
-const BLOED := Color(.24, .008, .006); const PAD := "user://geweld.cfg"; const VINGER := ["wijsvinger", "middelvinger", "ringvinger", "pink"]
+const BLOED := Color(.56, .022, .018); const PAD := "user://geweld.cfg"; const VINGER := ["wijsvinger", "middelvinger", "ringvinger", "pink"]
 const DUUR := {"arm": 2.6, "vingers": 5.2, "buik": 5.0, "hoofd": 6.5}      # seconden vasthouden
 var g; var spel; var klok := 0.0; var mes_heb := false; var mes_uit := false; var mes: Node3D; var lem: StandardMaterial3D; var bebloed := 0.0; var slag = null; var combo := 0; var combo_t := 0.0; var werk = null; var vast := Callable(); var koppen: Array = []; var spuit: Array = []; var bang_t := 0.0; var strijd := 0.0; var doek = null; var kreet_t := 0.0; var doekje: MeshInstance3D; var hang: Node3D
 func start(m, s) -> void:
@@ -94,7 +94,7 @@ func raak_mens(w, zwaar: bool, mes_: bool) -> void:
 	if d.klap == 1: _roep(w)
 func neer(w, duw: Vector3):
 	## van iemand die staat naar iemand die ligt, met alles wat hij al heeft opgelopen
-	if w.mens.loc[0] == Vector3.ZERO: g.buurt._houding(w, .016)      # nog nooit in beeld geweest
+	if w.mens.loc[0] == Vector3.ZERO: g.buurt._houding(w, .016); w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y)      # nog nooit in beeld geweest
 	var d := _deel(w); var vl: Array = w.deel.get("vlek", []); var s = g.buurt.omver(w, null, duw); s.bestuurder = true; s.set_meta("straat", true); s.broos = {"truus": .70, "henk": .74}.get(s.naam, 1.0)
 	for i in d.wond.size(): s._wond(Vector3(d.wond[i].x, d.wond[i].y, d.wond[i].z), d.wond[i].w, d.mate[i].x, d.mate[i].y, d.mate[i].z)
 	for q in vl: s._vlek(q)
@@ -128,15 +128,33 @@ func _stuur(w, dt: float) -> void:
 				d.hp -= dt * 2.2
 				if randf() < dt * 2.0: _druppel(w.p)
 				if d.hp <= 0.0: neer(w, Vector3(d.weg.x, 0, d.weg.y) * .8); g.rijder.zeg("Een stukje verderop zakt iemand in elkaar.", 3.0); return
-			if d.t <= 0.0 and d.steek == 0: w.deel.erase("stuurt"); w.deel["buig"] = 0.0; w.v = 0.0; w.stil = 0.0; return
+			if d.t <= 0.0 and d.steek == 0: w.deel.erase("stuurt"); w.deel["buig"] = 0.0; w.v = 0.0; w.stil = 0.0; spel.leven.bijkomen(w); return
 	d.kb = d.kb * exp(-dt * 6.0); var v: Vector2 = wil + d.kb; var np2: Vector2 = g.buurt.stap(w.p, w.p + v * dt, .26, d.kb.length() < .5)      # een duw kan hem wel de sloot in helpen
 	if d.st == "vlucht" and np2.distance_to(w.p) < wil.length() * dt * .5: d["weg"] = (d.weg as Vector2).rotated(dt * 4.0 * (1.0 if w.id % 2 else -1.0))
 	if d.st == "vecht" and np2.distance_to(jp()) < .55: np2 = jp() - naar * .55
 	w.p = np2; w.v = wil.length(); w.dir = w.dir.slerp(kijk, 1 - exp(-dt * 9.0)).normalized(); w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); g.buurt._houding(w, dt); w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation = Vector3(0, atan2(-w.dir.x, -w.dir.y), 0)
 func _vlucht(w) -> void: var d := _deel(w); d.st = "vlucht"; d.t = 5.0; d["weg"] = (w.p - jp()).normalized(); w.deel["stuurt"] = _stuur
 func _bloed(p: Vector3, ri: Vector2, k: float) -> void:
-	var b = g.roof.bloed; b.global_position = p; (b.process_material as ParticleProcessMaterial).direction = Vector3(ri.x, .6, ri.y); b.amount_ratio = clampf(k, .1, 1); b.restart(); spel.overal.spat(p, BLOED, int(6 + 22 * k), 1.4 + k, .0045)
-	if k > .6: _druppel(Vector2(p.x, p.z) + ri * randf_range(.2, .7))
+	var b = g.roof.bloed; b.global_position = p; (b.process_material as ParticleProcessMaterial).direction = Vector3(ri.x, .6, ri.y); b.amount_ratio = clampf(k, .1, 1); b.restart(); spel.overal.spat(p, BLOED, int(6 + 22 * k), 1.4 + k, .0032)
+	spetters(p, ri, k)
+var spet: MultiMeshInstance3D; var spet_n := 0; var spet_l: Array = []
+func spetters(p: Vector3, ri: Vector2, k: float) -> void:
+	## druppels die echt ergens landen: op straat of tegen de muur. Hoe schuiner ze neerkomen, hoe langer de vlek
+	if spet == null:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var pl := PlaneMesh.new(); pl.size = Vector2(2, 2); mm.mesh = pl; mm.instance_count = 320; for i in 320: mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		spet = MultiMeshInstance3D.new(); spet.multimesh = mm; spet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; spet.custom_aabb = AABB(Vector3(-5000, -20, -5000), Vector3(10000, 60, 10000)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/bloed.gdshader"); m.set_shader_parameter("spet", 1.0); spet.material_override = m; spet.top_level = true; add_child(spet)
+	for i in int(3 + 9 * k):
+		var v := Vector3(ri.x, 0, ri.y).rotated(Vector3.UP, randf_range(-.7, .7)) * randf_range(.4, 2.2 + 1.6 * k) + Vector3(0, randf_range(-.2, 1.6), 0); var gr := Wereld.hoogte(p); var T := (v.y + sqrt(maxf(0.0, v.y * v.y + 19.6 * (p.y - gr)))) / 9.8
+		var q := p + Vector3(v.x, 0, v.z) * T; q.y = Wereld.hoogte(q) + .006 + randf() * .003; var nor := Vector3.UP; var val := v + Vector3(0, -9.8 * T, 0); var tegen: Vector3 = g.wereld.duw_stil(Vector3(q.x, .9, q.z), .02); var opz := Vector3(tegen.x - q.x, 0, tegen.z - q.z)
+		if opz.length() > .025:      # daar staat een muur: de druppel blijft erop zitten en zakt uit
+			nor = opz.normalized(); q = tegen - nor * .012; q.y = maxf(gr + .1, p.y + randf_range(-.5, .25)); val = Vector3(0, -1, 0) + v * .2
+		var as_ := val - nor * val.dot(nor); if as_.length() < .05: as_ = nor.cross(Vector3(.3, .1, .9))
+		as_ = as_.normalized(); var s := randf_range(.007, .020) * (1.0 + k * .8) * (1.9 if randf() < .12 else 1.0); var lang := clampf(1.0 + Vector2(v.x, v.z).length() / maxf(absf(val.y), .5) * 1.5, 1.0, 3.2)
+		spet_l.append([T, Transform3D(Basis(nor.cross(as_) * s, nor, as_ * s * lang), q), randf()])
+func _spet_tik(dt: float) -> void:
+	for q in spet_l.duplicate():
+		q[0] -= dt
+		if q[0] <= 0.0: spet_l.erase(q); spet.multimesh.set_instance_transform(spet_n, q[1]); spet.multimesh.set_instance_custom_data(spet_n, Color(q[2], .0, 0, 0)); spet_n = (spet_n + 1) % 320
 func _druppel(p: Vector2) -> void: var q := Vector3(p.x + randf_range(-.1, .1), 0, p.y + randf_range(-.1, .1)); q.y = Wereld.hoogte(q) + .012; var m = spel.overal.plas(q, BLOED); Vies.groei(m, randf_range(.05, .13), .2); spel.scheet.straks.append([90.0, Vies._op.bind(m.get_instance_id())])
 # ------------------------------------------------------------------ op de grond: alleen zolang je de knop vasthoudt
 func menu(l: Array) -> void:
@@ -287,6 +305,7 @@ func raak_liggend(q, i: int) -> Dictionary:
 	if randf() < .6 and q.bewust > .5: _gil(q, 0.0)
 	return u
 func na(dt: float) -> void:
+	if spet_l.size(): _spet_tik(dt)
 	klok += dt; combo_t += dt; strijd = maxf(0.0, strijd - dt); position = Vector2.ZERO; size = get_viewport_rect().size
 	if slag: slag.t -= dt; if slag.t <= 0.0: var q = slag; slag = null; _raak(q)
 	if werk: _werk_tik(dt)

@@ -54,6 +54,7 @@ static func speel(n: String, bij: Node3D, h := 1.6, vol := 0.0, toon := 1.0) -> 
 static var sprekers := {}; static var _om := {}
 static func _omtrek(n: String, s) -> PackedFloat32Array:
 	if _om.has(n): return _om[n]
+	if s.has_meta("om"): _om[n] = s.get_meta("om"); return _om[n]
 	var l := PackedFloat32Array()
 	if s is AudioStreamWAV and s.format == AudioStreamWAV.FORMAT_16_BITS:
 		var d: PackedByteArray = s.data; var per: int = int(s.mix_rate / 50.0); var stap: int = maxi(1, per / 24); var top := .001
