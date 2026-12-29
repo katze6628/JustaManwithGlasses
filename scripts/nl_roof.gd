@@ -117,7 +117,7 @@ func raak(soort: String) -> void:
 	if not s or not s in U.slacht or mik < 0: return
 	var p: Vector3 = s.mens.P[mik]; var j = g.jebbe
 	if Vector2(p.x - j.position.x, p.z - j.position.z).length() > 1.25: g.sfx.speel("zwiep0", p, -6); return
-	klappen += 1; U.geweld(Vector2(p.x, p.z)); var v := {"grond": 7.5, "schop": 10.5, "stamp": 9.0}[soort] as float * randf_range(.85, 1.1); var ri: Vector3 = -Basis(Vector3.UP, j.yaw).z * (1.0 if soort == "schop" else .25) + Vector3(0, .12 if soort == "schop" else -1.0, 0); var u: Dictionary = g.spel.geweld.raak_liggend(s, mik) if soort == "grond" and g.spel.geweld.mes_uit else s.klop(mik, v, soort, ri.normalized()); R.schud = maxf(R.schud, .10 + v * .012); smeek_t = randf_range(.8, 2.0)
+	klappen += 1; g.spel.praatjes.zag("slaan", Vector2(p.x, p.z), s.naam if s else ""); U.geweld(Vector2(p.x, p.z)); var v := {"grond": 7.5, "schop": 10.5, "stamp": 9.0}[soort] as float * randf_range(.85, 1.1); var ri: Vector3 = -Basis(Vector3.UP, j.yaw).z * (1.0 if soort == "schop" else .25) + Vector3(0, .12 if soort == "schop" else -1.0, 0); var u: Dictionary = g.spel.geweld.raak_liggend(s, mik) if soort == "grond" and g.spel.geweld.mes_uit else s.klop(mik, v, soort, ri.normalized()); R.schud = maxf(R.schud, .10 + v * .012); smeek_t = randf_range(.8, 2.0)
 	if u.get("bloed", 0) > 0: bloed.global_position = p + Vector3(0, .05, 0); (bloed.process_material as ParticleProcessMaterial).direction = Vector3(ri.x, .8, ri.z); bloed.amount_ratio = clampf(u.bloed, .1, 1); bloed.restart()
 	if u.has("tand"): _tand(p, ri)
 	if klappen % 3 == 2 and s.bewust > .5: g.spel.schuld.smeek(s)
@@ -140,7 +140,7 @@ func voor(dt: float) -> void:
 		1:
 			var c: Vector3 = w.chauf.global_transform * (w.chauf.loc[5] * w.chauf.maat) if w.chauf else bij; var k := smoothstep(.55, .85, t); _hand(0, c + T.basis * Vector3(-.03, -.03, -.09), k); _hand(1, c + T.basis * Vector3(-.02, -.16, .06), k)
 			if t > .92 and w.chauf:
-				fase = 2; var m = w.chauf; w.chauf = null; w.bestuurd = false; m.greep(false); s = Slacht.new(); U.add_child(s); var van: Transform3D = m.global_transform; s.negeer = w; s.maak(m, van, func(_p): return Vector3.ZERO, V, g.sfx); s.bestuurder = true; U.slacht.append(s); U.Stem.speel("roep_" + s.naam, s, 1.0); R.zeg(SMEEK[0], 2.2)
+				fase = 2; g.spel.praatjes.zag("auto", w.midden(), w.chauf.naam); var m = w.chauf; w.chauf = null; w.bestuurd = false; m.greep(false); s = Slacht.new(); U.add_child(s); var van: Transform3D = m.global_transform; s.negeer = w; s.maak(m, van, func(_p): return Vector3.ZERO, V, g.sfx); s.bestuurder = true; U.slacht.append(s); U.Stem.speel("roep_" + s.naam, s, 1.0); R.zeg(SMEEK[0], 2.2)
 		2:
 			var u := clampf((t - .92) / 1.15, 0, 1); var e2 := u * u * (3 - 2 * u); var p: Vector3 = bij.lerp(T * Vector3(-M.W - 1.75, 0, M.deur[1] + .15), e2); var np := Vector2(p.x, p.z); var nu := Vector2(j.position.x, j.position.z); nu = nu.move_toward(np, dt * 3.0); var vr: Vector3 = g.wereld.duw_stil(Vector3(nu.x, 0, nu.y), .28)
 			if vr.distance_to(Vector3(nu.x, 0, nu.y)) < .35: j.position = Vector3(vr.x, j.position.y, vr.z)      # loopt achteruit, maar nooit een heg, muur of andere auto in

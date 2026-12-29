@@ -113,6 +113,7 @@ func _mens(s: Straal, w, p: Vector3, dt: float, ik_: bool, _id := 1) -> void:
 	if ik_: g.net.mensen.neem(w)
 	w.deel["schrik"] = 1.0
 	if was < .9 and nu >= .9: _praatje(_id, ik_)
+	if ik_ and was < .35 and nu >= .35: spel.praatjes.zag("plas", w.p, w.mens.naam)
 	if was < .35 and nu >= .35: spel.film._natmaken(w); spel.scheet._straks(.05, w.n, "film_%s_nat" % w.mens.naam)
 	if was < 1.3 and nu >= 1.3 and not w.deel.has("spring") and not w.deel.has("ziek"): spel.scheet._vlucht(w, Vector2(p.x, p.z), 2)
 var praat_t := {}; var laatste := {}

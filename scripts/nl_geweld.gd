@@ -80,7 +80,7 @@ func _deel(w) -> Dictionary:
 	if not w.deel.has("gw"): w.deel["gw"] = {"hp": 100.0, "st": "", "t": 0.0, "kb": Vector2.ZERO, "wond": [], "mate": [], "steek": 0, "buik": 0.0, "sl": 0.0, "moed": randf(), "klap": 0}
 	return w.deel.gw
 func raak_mens(w, zwaar: bool, mes_: bool) -> void:
-	var d := _deel(w); var broos: float = {"truus": .70, "henk": .74}.get(w.mens.naam, 1.0); var ri: Vector2 = (w.p - jp()).normalized(); var kop: Vector3 = w.n.global_position + Vector3(0, 1.58, 0) * w.mens.maat; var buik: Vector3 = w.n.global_position + Vector3(0, 1.08, 0) * w.mens.maat; d.klap += 1; w.mens.eigen_huid(); g.buurt.geweld(w.p); g.rijder.schud = maxf(g.rijder.schud, .30 if zwaar else .17)
+	spel.praatjes.zag("steek" if mes_ else "slaan", w.p, w.mens.naam); var d := _deel(w); var broos: float = {"truus": .70, "henk": .74}.get(w.mens.naam, 1.0); var ri: Vector2 = (w.p - jp()).normalized(); var kop: Vector3 = w.n.global_position + Vector3(0, 1.58, 0) * w.mens.maat; var buik: Vector3 = w.n.global_position + Vector3(0, 1.08, 0) * w.mens.maat; d.klap += 1; w.mens.eigen_huid(); g.buurt.geweld(w.p); g.rijder.schud = maxf(g.rijder.schud, .30 if zwaar else .17)
 	if mes_:
 		d.hp -= (62.0 if zwaar else 44.0) / broos; d.steek += 1; bebloed = 1.0; g.sfx.speel("snij%d" % (randi() % 2), buik, 3, .9); g.sfx.speel("splat", buik, -5, 1.1); _bloed(buik - Vector3(ri.x, 0, ri.y) * .16, ri, 1.0); w.deel["vlek"] = w.deel.get("vlek", []); var x := randf_range(-.07, .07); w.deel.vlek.append(Vector4(x, randf_range(1.02, 1.28), Slacht.buik_z(w.mens.naam), .085)); w.mens.vlekken(w.deel.vlek.slice(0, 8)); d.buik = 1.0
 	else:
@@ -282,7 +282,7 @@ func doek_los() -> void:
 	if w in g.buurt.lopers and is_instance_valid(w.n): _vlucht(w); w.deel["graai"] = 0.0; w.deel["buig"] = 0.0; _roep(w); g.rijder.zeg("%s rukt zich los en rent gillend weg." % w.mens.naam.capitalize(), 3.0)
 # ------------------------------------------------------------------ elk beeld
 func raak_liggend(q, i: int) -> Dictionary: 
-	bebloed = 1.0; var u: Dictionary = q.steek(i)
+	bebloed = 1.0; spel.praatjes.zag("steek", q.p, q.naam); var u: Dictionary = q.steek(i)
 	if randf() < .6 and q.bewust > .5: _gil(q, 0.0)
 	return u
 func na(dt: float) -> void:

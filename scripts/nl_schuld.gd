@@ -24,20 +24,20 @@ func lees() -> void:
 	var c := ConfigFile.new(); dood = {}; gewond = {}; uur = 0.0; proef = get_tree().get_script() != null and not OS.has_environment("BUURT")
 	if proef: return
 	if c.load(PAD) != OK: return
-	uur = maxf(0.0, float(c.get_value("tijd", "uur", 0.0)))
+	uur = maxf(0.0, float(c.get_value("tijd", "uur", 0.0))); g.dag.lees(c.get_value("tijd", "dag", null)); if spel.praatjes: spel.praatjes.neem(c.get_value("praat", "alles", null))
 	for n in WIE:
 		var q = c.get_value("dood", n, null); if q is Dictionary and q.get("p") is Vector2: dood[n] = {"t": float(q.get("t", 0.0)), "p": q.p, "opgebiecht": bool(q.get("opgebiecht", false)), "ik": bool(q.get("ik", true))}
 		var w := float(c.get_value("gewond", n, 0.0)); if w > uur: gewond[n] = w
 func bewaar() -> void:
 	vuil = 0.0; if proef: return
-	var c := ConfigFile.new(); c.set_value("tijd", "uur", uur)
+	var c := ConfigFile.new(); c.set_value("tijd", "uur", uur); c.set_value("tijd", "dag", g.dag.stand()); c.set_value("praat", "alles", spel.praatjes.alles() if spel.praatjes else {})
 	for n in dood: c.set_value("dood", n, dood[n])
 	for n in gewond: c.set_value("gewond", n, gewond[n])
 	c.save(PAD)
 func _exit_tree() -> void: if vuil > 0.0: bewaar()
 func opnieuw() -> void:
 	## alleen via het menu: een nieuwe buurt, alsof er niets gebeurd is
-	dood = {}; gewond = {}; for n in plekken.keys(): plekken[n].queue_free()
+	spel.praatjes.opnieuw(); dood = {}; gewond = {}; for n in plekken.keys(): plekken[n].queue_free()
 	plekken = {}; last = 0.0; grijs = 0.0; stil = 0.0; bewaar()
 # ------------------------------------------------------------------ wie is er nog
 func leeft(n: String) -> bool: return not dood.has(n) and gewond.get(n, 0.0) <= uur
@@ -67,7 +67,7 @@ func let_op(s) -> void:
 	if s.has_meta("geteld") or s.has_meta("doek") or not WIE.has(s.naam): return
 	var door_mij: bool = s.has_meta("straat") or s.has_meta("schuld") or s.steken > 0 or s.teller.size() > 0
 	if not door_mij or not s.klaar_ and not s.kop_af: return
-	if s.dood: s.set_meta("geteld", true); spel.meld("schuld", {"a": "dood", "n": s.naam, "p": s.p})
+	if s.dood: s.set_meta("geteld", true); spel.praatjes.zag("dood", s.p, s.naam); spel.meld("schuld", {"a": "dood", "n": s.naam, "p": s.p})
 	elif s.gebeld > 0.0 and s.iss >= 9 and not s.has_meta("ziekenhuis"): s.set_meta("ziekenhuis", true); spel.meld("schuld", {"a": "gewond", "n": s.naam})
 func gebeurt(d: Dictionary, wie: int) -> void:
 	var n := str(d.get("n", ""))

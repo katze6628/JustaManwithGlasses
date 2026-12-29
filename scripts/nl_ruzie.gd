@@ -28,6 +28,7 @@ func wat() -> Array:
 	if g.verkeer.rijdt or spel.film.bezig or spel.kar.mijn() or spel.kar.rit(): return []
 	if hand: return ["rz_neer", "linkermuis   gooien        E   neerzetten%s" % ("        rechtermuis   opzij duiken" if bezig() else "")]
 	if fase == F.VREDE and cor and _bij(cp(), 2.0): return ["rz_koffie", "E   koffie drinken met Cor"]
+	if spel.praatjes.cor_weg() and _bij(Vector2(PLEK.x, PLEK.z), 1.9) and cor == null: return ["", "De plek van Cor. Hij is er niet. Jij weet waarom."]
 	if fase in [F.NIKS, F.VREDE, F.GEWONNEN] and _bij(Vector2(PLEK.x, PLEK.z), 1.9) and cor == null: return ["rz_bezet", "E   de laatste vrije parkeerplek bezet houden"]
 	var d = _pakbaar()
 	if d and not d in spel.kar.pins: return ["rz_pak", "E   tuinkabouter oppakken"] if d.soort == "kabouter" else ["rz_pak", "E   kliko optillen"]

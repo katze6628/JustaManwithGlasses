@@ -35,7 +35,7 @@ func trap() -> void:
 func _raak() -> void:
 	var w = trap_w; trap_w = null
 	if w == null or not w in g.buurt.fietsers or w.c.distance_to(jp()) > 3.0: g.sfx.speel("zwiep0", g.jebbe.position, -4); return
-	var ri: Vector2 = (w.c - jp()).normalized(); var s = g.buurt.omver(w, null, Vector3(ri.x, .25, ri.y) * 2.6); s.bestuurder = true; s.set_meta("straat", true); g.sfx.speel("dreun1", s.position + Vector3(0, .9, 0), 3, .8); g.sfx.speel("metaal", s.position, 0); g.buurt.geweld(s.p); g.rijder.schud = .3; g.rijder.zeg("De fiets ligt er. De eigenaar ook.\nWat je nu met hem of haar doet, is aan jou.", 4.0)
+	var ri: Vector2 = (w.c - jp()).normalized(); g.spel.praatjes.zag("fiets", w.c, w.x.mens.naam); var s = g.buurt.omver(w, null, Vector3(ri.x, .25, ri.y) * 2.6); s.bestuurder = true; s.set_meta("straat", true); g.sfx.speel("dreun1", s.position + Vector3(0, .9, 0), 3, .8); g.sfx.speel("metaal", s.position, 0); g.buurt.geweld(s.p); g.rijder.schud = .3; g.rijder.zeg("De fiets ligt er. De eigenaar ook.\nWat je nu met hem of haar doet, is aan jou.", 4.0)
 func afgeven(w) -> void:
 	## zonder een klap: hij stapt af en rent weg
 	if not w in g.buurt.fietsers: return

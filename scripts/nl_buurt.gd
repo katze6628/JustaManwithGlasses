@@ -166,7 +166,7 @@ func _praten(dt: float) -> void:
 	for s in slacht: if s.p.distance_to(jp) < 14.0: return
 	if b == null: praat_t = .4; return
 	if schuld and schuld.rouw(b.mens.naam if b is Loper else b.x.mens.naam, b.n if b is Loper else b.x): praat_t = randf_range(9.0, 18.0); return
-	if leven and b is Loper and b.deel.has("leven") and leven.groet(b.deel.leven, b.n): praat_t = randf_range(6.0, 10.0); return
+	if leven and b is Loper and b.deel.has("leven") and (leven.spel.praatjes.gesprek != "" or leven.spel.praatjes.zegt(b.deel.leven, b.n) or leven.groet(b.deel.leven, b.n)): praat_t = randf_range(6.0, 10.0); return
 	var ok: bool = Stem.praat(b.mens.naam, b.n, 1.62) if b is Loper else Stem.praat(b.x.mens.naam, b.x, 1.62)
 	praat_t = randf_range(6.0, 12.0) if ok else 2.0
 func _zuinig(af: float, p: Vector3) -> int:
@@ -559,6 +559,7 @@ func omver(w, a, duw := Vector3.ZERO):
 		w.n.queue_free(); lopers.erase(w)
 	slacht.append(s)
 	if a: s.auto_v = (mv - eigen).length(); a.set_meta("raakte", true)
+	if a and a.speler and leven: leven.spel.praatjes.zag("aanrijden", s.p, s.naam)
 	if sfx: s.gil = Stem.speel(("fiets_" if fiets else "roep_") + s.naam, s, .8, 2.0)      # van de fiets gereden: gillen
 	if a and not a.speler and not a.los: a.nood = 9.0
 	if a and gevallen.is_valid(): gevallen.call(s, a)

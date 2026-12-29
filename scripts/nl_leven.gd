@@ -212,6 +212,7 @@ func doe(_k: String) -> void:
 	if nu(n).waar != "thuis" or figuur(n) != null: _straks(3.5, func(): g.rijder.zeg("Niemand doet open.", 4.0)); return
 	if slaapt(n):
 		_straks(4.0, func(): zeg(n, "nacht", d)); return
+	if spel.praatjes.bang(n): _straks(3.0, func(): var o := Node3D.new(); g.add_child(o); o.position = Vector3(d.p.x, 0, d.p.y); get_tree().create_timer(8.0).timeout.connect(o.queue_free); spel.praatjes.aan_deur(n, o)); return
 	_straks(randf_range(2.0, 4.5), func(): _open(n))
 func _open(n: String) -> void:
 	if nu(n).waar != "thuis" or figuur(n) != null or not spel.schuld.leeft(n): return
