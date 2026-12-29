@@ -2,7 +2,7 @@ extends Node3D
 ## Open Nederlandse wijk. Vakken van 60 x 120 meter worden gemaakt terwijl je loopt en opgeruimd als je weg bent.
 ## Zelfde plek = zelfde huizen: alles volgt uit de coordinaten.
 const Bw := preload("res://scripts/nl_bouw.gd"); const Borden := preload("res://scripts/nl_borden.gd"); const Auto := preload("res://scripts/nl_auto.gd")
-const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const Dijk := preload("res://scripts/nl_dijk.gd"); const Verte := preload("res://scripts/nl_verte.gd"); const Koe := preload("res://scripts/nl_koe.gd"); const CX := 60.0; const CZ := 120.0
+const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const Dijk := preload("res://scripts/nl_dijk.gd"); const Haper := preload("res://scripts/nl_haper.gd"); const Verte := preload("res://scripts/nl_verte.gd"); const Koe := preload("res://scripts/nl_koe.gd"); const CX := 60.0; const CZ := 120.0
 const STEEN := [Color(.30, .165, .115), Color(.36, .255, .165), Color(.40, .33, .22), Color(.255, .150, .125), Color(.33, .215, .155), Color(.44, .40, .33)]      # partijen baksteen: rood, geelbruin, geel, paarsrood, bruin, grijsgeel
 const STEEN30 := [Color(.33, .150, .095), Color(.29, .135, .095), Color(.36, .18, .11)]; const STEENN := [Color(.155, .125, .115), Color(.24, .19, .165), Color(.40, .37, .33)]
 const PAN := [Color(.120, .110, .108), Color(.165, .085, .060), Color(.095, .095, .105), Color(.27, .115, .060)]
@@ -40,11 +40,12 @@ func tik(p: Vector3, alles := false) -> void:
 			if not alles:
 				break
 	var t0 = Time.get_ticks_usec()
+	Haper.merk("vak nieuw/weg")
 	while rij.size() > 0 and (alles or Time.get_ticks_usec() - t0 < 2500):
 		var q: Array = rij.pop_front()
 		if vakken.has(q[0]):
-			q[1].call()
-	verte.tik(p, alles); Koe.tik(p, get_process_delta_time())
+			q[1].call(); Haper.merk("bouw " + q[1].get_method())
+	verte.tik(p, alles); Haper.merk("verte"); Koe.tik(p, get_process_delta_time())
 func _nieuw(k: Vector2i) -> void:
 	var n = Node3D.new(); n.position = Vector3(k.x * CX, 0, k.y * CZ); add_child(n); var s = soort(k.x, k.y); vakken[k] = {"n": n, "s": s, "d": [], "mm": {}}
 	var v: Dictionary = vakken[k]; var gm = _i(n, _grond(s), Vector3.ZERO, 0); gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

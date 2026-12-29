@@ -31,7 +31,7 @@ func _ready() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.0; env.glow_enabled = true; env.glow_intensity = .35; env.glow_bloom = .0; env.glow_hdr_threshold = 1.3; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_sky_affect = .0; env.fog_aerial_perspective = .55; env.adjustment_enabled = true; env.adjustment_saturation = .96; env.adjustment_contrast = 1.14
 	env.sdfgi_use_occlusion = true; env.sdfgi_cascades = 5; env.sdfgi_min_cell_size = .2; env.sdfgi_bounce_feedback = .4; env.sdfgi_read_sky_light = true; env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT; env.volumetric_fog_length = 70; env.volumetric_fog_anisotropy = .5
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we); zon = DirectionalLight3D.new(); zon.rotation = Vector3(-.80, .85, 0); zon.shadow_enabled = true; zon.light_angular_distance = 3.0; zon.light_specular = 0.0; zon.shadow_blur = 2.5; zon.directional_shadow_max_distance = 90; zon.directional_shadow_blend_splits = true; add_child(zon)
-	sfx = load("res://scripts/sfx.gd").new(); add_child(sfx); wereld = Wereld.new(); add_child(wereld); add_child(klank); klank.start(self); houder = Node3D.new(); add_child(houder); cam = Camera3D.new(); cam.fov = 62; cam.near = .06; cam.far = 1500; houder.add_child(cam)
+	sfx = load("res://scripts/sfx.gd").new(); add_child(sfx); wereld = Wereld.new(); add_child(wereld); add_child(klank); klank.start(self); haper = Haper.new(); add_child(haper); haper.start(self); houder = Node3D.new(); add_child(houder); cam = Camera3D.new(); cam.fov = 62; cam.near = .06; cam.far = 1500; houder.add_child(cam)
 	Inst.lees(); karakter = Inst.D.karakter
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--karakter="): karakter = Kar.goed(a.get_slice("=", 1))
 	jebbe = _speler(karakter); jebbe.plaats(Vector3(-3.5, 0, 33), 0); cpos = jebbe.position + Vector3(0, 1.45, 0)
@@ -78,19 +78,21 @@ func _licht(dt: float) -> void:
 func belicht(dag_: float, schemer_: float, nacht_: float) -> float:
 	## het oog went: in de volle zon knijpt het toe
 	return lerpf(dag_, dag_ * lerpf(1.42, 1.04, smoothstep(.04, .45, dag.hoogte())), dag.vrij()) * tw.x + schemer_ * tw.y + nacht_ * tw.z
+var haper
+const Haper := preload("res://scripts/nl_haper.gd")
 func _process(d: float) -> void:
 	var dt := minf(d, .05)
 	klok += dt
 	if gepauzeerd:
 		return
-	dag.tik(dt)
+	Haper.merk("begin"); dag.tik(dt); Haper.merk("dag")
 	if net.paneel.visible or spel.film.bezig: jebbe.wil.move = Vector3.ZERO
 	elif tour == "" and not verkeer.rijdt: _besturing()
 	roof.voor(dt); rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
-	_geen_sprong(dt); wereld.tik(jebbe.position); verkeer.nat = dag.vocht; verkeer.tik(dt); buurt.nat = nat; buurt.tik(dt); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
+	Haper.merk("speler"); _geen_sprong(dt); wereld.tik(jebbe.position); Haper.merk("wereld"); verkeer.nat = dag.vocht; verkeer.tik(dt); Haper.merk("verkeer"); buurt.nat = nat; buurt.tik(dt); Haper.merk("buurt"); _overeind(dt); h = lerpf(h, wereld.hoogte(jebbe.position), 1 - exp(-dt * 14)); houder.position.y = h
 	if not rijder.camera(dt): _camera(dt)
-	rijder.na(dt); roof.na(dt); net.tik(dt); spel.na(dt); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3 and not Spel.Pl.binnen(cam.global_position); _licht(dt)
-	sfx.zet("regen", .20 * nat, dt); sfx.zet("stad", .25 * lerpf(.35, 1.0, clampf(verkeer.druk, 0, 1)) * (.35 if klank.soort() == "polder" else 1.0), dt); klank.tik(dt); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
+	Haper.merk("camera"); rijder.na(dt); roof.na(dt); net.tik(dt); Haper.merk("net"); spel.na(dt); Haper.merk("spel"); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3 and not Spel.Pl.binnen(cam.global_position); _licht(dt); Haper.merk("licht")
+	sfx.zet("regen", .20 * nat, dt); sfx.zet("stad", .25 * lerpf(.35, 1.0, clampf(verkeer.druk, 0, 1)) * (.35 if klank.soort() == "polder" else 1.0), dt); klank.tik(dt); Haper.merk("klank"); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
 	if info: tekst.text = "%d beelden/s   %.1f ms   auto's %d   fietsers %d   mensen %d   vakken %d   objecten %d   driehoeken %.1f mln   plek %d,%d  %s   kwaliteit %d" % [Engine.get_frames_per_second(), 1000.0 / maxf(1, Engine.get_frames_per_second()), verkeer.wagens.size(), buurt.fietsers.size(), buurt.lopers.size(), wereld.vakken.size(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, jebbe.position.x, jebbe.position.z, Wereld.soort(roundi(jebbe.position.x / 60.0), roundi(jebbe.position.z / 120.0)), kwal]
 var vorig_p := Vector3.INF; var vorig_rijdt := false
 func _geen_sprong(dt: float) -> void:

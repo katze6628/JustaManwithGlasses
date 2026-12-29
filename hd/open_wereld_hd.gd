@@ -163,10 +163,11 @@ func _licht(dt: float) -> void:
 	for m in [rm_, sm_]: m.set_shader_parameter("schemer", clampf(b + c, 0, 1))
 	var g: float = wereld.hoogte(cam.global_position); pm_r.set_shader_parameter("grond", g); pm_s.set_shader_parameter("grond", g)
 func _process(d: float) -> void:
-	_verwerk(); super(d); if halmen: halmen.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
+	Haper.begin(); _verwerk(); Haper.merk("materiaal"); super(d); if halmen: halmen.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
+	Haper.merk("gras")
 	if rommel: rommel.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
-	if meting: meting.tik(d)
-	_kaart(minf(d, .05)); _spiegel(minf(d, .05)); regen.position = cam.global_position + Vector3(0, 5.0, 0) - cam.global_basis.z * Vector3(4, 0, 4); spat.global_position = cam.global_position - cam.global_basis.z * Vector3(5, 0, 5); spat.emitting = nat > .3 and not gepauzeerd
+	Haper.merk("rommel"); if meting: meting.tik(d)
+	_kaart(minf(d, .05)); Haper.merk("hoogtekaart"); _spiegel(minf(d, .05)); Haper.merk("spiegel"); regen.position = cam.global_position + Vector3(0, 5.0, 0) - cam.global_basis.z * Vector3(4, 0, 4); spat.global_position = cam.global_position - cam.global_basis.z * Vector3(5, 0, 5); spat.emitting = nat > .3 and not gepauzeerd
 func na_foto(p: Vector3) -> void:
 	## voor vaste beelden: alles in een keer klaarzetten
 	plaatje = true; _verwerk(true)
