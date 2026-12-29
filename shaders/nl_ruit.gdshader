@@ -1,6 +1,6 @@
 shader_type spatial;
 #include "res://shaders/nl_tex.gdshaderinc"
-global uniform vec4 nl_zon;
+global uniform vec4 nl_zon; global uniform float nl_slaap;
 // Ruit met een Nederlandse kamer erachter: open gordijnen, planten in de vensterbank, eettafel onder een lamp.
 // UV = meters vanaf het midden van de ruit, UV2 = halve maat, COLOR.r = kamerzaad, COLOR.g = 1 beneden / 0 boven, COLOR.b = matglas
 instance uniform vec4 ruit_i : instance_index(2) = vec4(0.);   // x = zaad van het huis
@@ -28,7 +28,7 @@ void fragment(){
 		int aantal=ben>.5?17:4; for(int i=0;i<aantal;i++){ vec3 c=ben>.5?MC[i]:BC[i]; vec3 h=ben>.5?MH[i]:BH[i]; if(ben>.5&&i==13&&h1(vec2(zd,45.))<.4) continue; if(ben>.5&&i==16&&h1(vec2(zd,46.))<.5) continue; if(ben>.5&&(i==14||i==15)&&h1(vec2(zd,47.))<.35) continue; float tb=blok(po,irm,c,h,n_); if(tb<t){ t=tb; q=p+r*tb; nm=vec3(n_.x*spg,n_.y,n_.z); vec3 l_=po+vec3(r.x*spg,r.y,r.z)*tb-c; glim=0.; mlicht=0.;
 			if(ben>.5){ if(i<4){ k=bank*(.75+.5*vn(l_.zy*26.+l_.xx*19.)); if(i==0&&n_.y>.5) k*=.65+.5*smoothstep(.0,.03,abs(fract(l_.z/.66)-.5)*.66-.0); } else if(i==4||i==5||i==8||i==9||i==16) k=houtk*(.8+.35*vn(vec2(l_.z*4.,l_.x*40.))); else if(i==6) k=mix(houtk,vec3(.62,.61,.58),step(.6,h1(vec2(zd,48.))))*(.75+.25*step(.02,abs(fract(l_.z/.63)-.5)*.63)); else if(i==7){ k=vec3(.012); glim=1.; } else if(i<13) k=mix(houtk*.8,bank,step(.5,h1(vec2(zd,49.)))); else if(i==13){ float pl_=fract(l_.y/.34); k=pl_<.08||abs(l_.x)>.59?houtk:mix(vec3(.02),vec3(.12)+.5*vec3(h1(vec2(floor(l_.x*28.),floor(l_.y/.34)+zd)),h1(vec2(floor(l_.x*28.)+9.,floor(l_.y/.34)+zd)),h1(vec2(floor(l_.x*28.)+5.,floor(l_.y/.34)+zd)))*vec3(.9,.6,.5),step(pl_,.45+.35*h1(vec2(floor(l_.x*28.),floor(l_.y/.34)+3.)))); } else { k=vec3(.70,.64,.52); mlicht=i==15?1.:0.; if(i==14) k=vec3(.03); } }
 			else k=i==0?mix(vec3(.62,.61,.58),mix(vec3(.20,.27,.36),vec3(.42,.20,.17),h1(vec2(zd,50.))),step(.45,h1(vec2(zd,51.))))*(.8+.3*vn(l_.xz*7.)):(i==2?vec3(.60,.59,.56)*(.8+.2*step(.012,abs(l_.z))):houtk); } } }
-	float aan=step(mix(.62,.36,ben),h1(vec2(zd,12.)))*nl_avond; float tv=step(.80,h1(vec2(zd,13.)))*ben*nl_avond; vec3 lk=mix(vec3(1.,.66,.36),vec3(1.,.80,.58),h1(vec2(zd,14.))); vec3 lm=vec3(mid.x+(h1(vec2(zd,15.))-.5)*1.4,mid.y+hw.y-.62,D*.45);
+	float aan=ruit_i.y>.5?ruit_i.z*nl_avond*step(.25,ben+h1(vec2(zd,12.))):step(mix(.62,.36,ben),h1(vec2(zd,12.)))*step(nl_slaap,h1(vec2(zd,61.))*.98+.01)*nl_avond; float tv=step(.80,h1(vec2(zd,13.)))*ben*nl_avond*step(nl_slaap,h1(vec2(zd,62.))+.1)*(ruit_i.y>.5?ruit_i.z:1.); vec3 lk=mix(vec3(1.,.66,.36),vec3(1.,.80,.58),h1(vec2(zd,14.))); vec3 lm=vec3(mid.x+(h1(vec2(zd,15.))-.5)*1.4,mid.y+hw.y-.62,D*.45);
 	float ld=distance(q,lm); vec3 L=lk*aan*(1.25/(.5+ld*ld)+.16)+vec3(.35,.5,1.)*tv*(.25+.12*vn(vec2(TIME*4.,zd)))/(.4+pow(distance(q,vec3(-hw.x,-.4,2.)),2.)); vec3 dag=(vec3(.55,.62,.70)*(.13+.42*exp(-q.z*.55))*mix(.62,1.35,clamp(-nm.z,0.,1.)*.7+clamp(nm.y,0.,1.)*.45)+nl_zon.rgb*.10*exp(-q.z*.8))*(1.-nl_avond); vec3 nl_=normalize(lm-q); L*=mix(.45,1.15,clamp(dot(nm,nl_),0.,1.)); float hoek=smoothstep(0.,.28,q.y-vl)*.45+.55; vec3 em=k*(L+dag)*hoek; em+=glim*(vec3(.30,.45,.85)*tv*(.55+.5*vn(vec2(TIME*3.,zd)))+vec3(.03)*(1.-nl_avond)); em+=mlicht*lk*aan*1.6;
 	vec3 dl=lm-p; float bol=length(cross(dl,normalize(r))); em+=lk*aan*2.2*smoothstep(.17,.15,bol)*step(0.,lm.z);
 	vec3 dagv=vec3(.55,.62,.70)*(1.-nl_avond)*.50;

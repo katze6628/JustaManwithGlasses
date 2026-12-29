@@ -35,7 +35,7 @@ func tik(dt: float, jp: Vector3) -> void:
 		if traag_t > .15 and hoog_ > .07:      # op zijn knieen gezakt of half rechtop: een slap lijf blijft zo niet staan maar zakt opzij door
 			var as_: Vector3 = mens.P[1] - mens.P[0]; var zij: Vector3 = Vector3(-as_.z, 0, as_.x).normalized(); if zij.dot(mens.P[0] - (mens.P[10] + mens.P[13]) * .5) < 0: zij = -zij
 			for i in [0, 9, 12]: mens.Q[i] -= zij * 2.2 * (1.0 + traag_t * 2.0) * dt / 120.0
-		if traag_t > (.30 if hoog_ < .07 else 5.0): bevries()
+		if traag_t > (.30 if hoog_ < .07 else 1.6): bevries()
 	else:      # stil: alleen nog ademen, en wie bij is beweegt
 		if not klaar_: _eindoordeel()
 		if not dood and af < 60.0:
@@ -316,6 +316,7 @@ func schok(i: int, kracht: float) -> void:
 	beweegt = .6
 	for k in 15: var af_: float = mens.P[k].distance_to(mens.P[i]); stuip[k] = (stuip.get(k, Vector3.ZERO) as Vector3) + Vector3(randf_range(-.4, .4), randf_range(.5, 1.0), randf_range(-.4, .4)) * kracht * exp(-af_ * 3.5)
 func _ligt_vast(dt: float) -> void:
+	if not leunt and rol.is_empty() and trek.is_empty(): _zak(dt)
 	rest = 1.3; beweegt = maxf(0.0, beweegt - dt)
 	if _auto_bij(): ontdooi(); return
 	if leunt and not _naast_auto(): leunt = false; ontdooi(); return      # de auto waar hij tegenaan lag, is weg
@@ -339,6 +340,17 @@ func _ligt_vast(dt: float) -> void:
 	if bewust > .5: mens.schrikt = maxf(mens.schrikt, .75 if iss >= 9 else (.45 if iss >= 4 else .2)); mens.ogen(dt)
 	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, .30) if dood else Vector4(1, 1, 0, .18))
 	_plas_en_bot(dt)
+func _zak(dt: float) -> void:
+	## wie half overeind tot stilstand kwam, zakt alsnog rustig plat. De plek waar het hoofd ligt verandert niet
+	var te_hoog := 0.0
+	for i in [0, 1, 3, 6, 9, 10, 12, 13]: te_hoog = maxf(te_hoog, rustP[i].y - _grond(rustP[i]) - mens.DIK[i] * mens.maat - (.09 if i in [3, 6, 9, 12] else .05))
+	if te_hoog <= 0.0: return
+	beweegt = .3; var d := minf(te_hoog, dt * .55)
+	for i in 15: rustP[i].y = maxf(rustP[i].y - d * clampf((rustP[i].y - _grond(rustP[i])) / (te_hoog + .1), 0, 1), _grond(rustP[i]) + mens.DIK[i] * mens.maat)
+	for n in 6:
+		for l in mens.links:
+			var v: Vector3 = rustP[l[1]] - rustP[l[0]]; var L := v.length(); if L < .0001: continue
+			v *= (L - l[2]) / L * .5; v.y *= .2; rustP[l[0]] += v; rustP[l[1]] -= v
 func rol_begin() -> void:
 	## op zijn rug draaien: een vaste beweging om de lengteas, met de heup op de grond
 	if not stijf: bevries()

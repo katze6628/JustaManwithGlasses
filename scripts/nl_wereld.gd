@@ -8,7 +8,8 @@ const STEEN30 := [Color(.33, .150, .095), Color(.29, .135, .095), Color(.36, .18
 const PAN := [Color(.120, .110, .108), Color(.165, .085, .060), Color(.095, .095, .105), Color(.27, .115, .060)]
 const DEUR := [Color(.055, .115, .085), Color(.27, .035, .035), Color(.045, .075, .16), Color(.72, .71, .67), Color(.10, .10, .105), Color(.30, .33, .33), Color(.42, .27, .05), Color(.17, .10, .06)]
 const LAK := [Color(.42, .43, .44), Color(.025, .025, .028), Color(.62, .62, .60), Color(.07, .085, .11), Color(.16, .165, .17), Color(.045, .09, .20), Color(.32, .035, .035), Color(.30, .28, .23), Color(.10, .16, .13)]
-var vakken = {}; var rij: Array = []; var speler = Vector3.ZERO; var bord_m: StandardMaterial3D; var licht_m: StandardMaterial3D; var avond = 0.0; var lampen: Array = []; var ver = 1; var verkeer = null; var buurt = null; var r = RandomNumberGenerator.new()
+var vakken = {}; var rij: Array = []; var deuren := {}      # vak -> voordeuren, zie nl_leven
+var speler = Vector3.ZERO; var bord_m: StandardMaterial3D; var licht_m: StandardMaterial3D; var avond = 0.0; var lampen: Array = []; var ver = 1; var verkeer = null; var buurt = null; var r = RandomNumberGenerator.new()
 func _ready() -> void:
 	bord_m = StandardMaterial3D.new(); bord_m.albedo_texture = Borden.textuur(self); bord_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; bord_m.alpha_scissor_threshold = .4; bord_m.roughness = .35; bord_m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	licht_m = bord_m.duplicate(); licht_m.emission_enabled = true; licht_m.emission_texture = bord_m.albedo_texture; licht_m.emission = Color.WHITE; licht_m.emission_energy_multiplier = 0.0; licht_m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
@@ -404,7 +405,11 @@ func _huizenrij(k: Vector2i, v: Dictionary, s: String, kant: int, helft: int) ->
 	for i in n:
 		var z = z0 + i * B; var var_ = q.randi() % 4; var o = Vector3(fx, 0, z + (B if kant < 0 else 0.0)); var de: Color = DEUR[q.randi() % DEUR.size()]
 		if s == "70" and qs.randf() < .5: de = DEUR[(k.x * 3 + k.y + 80) % DEUR.size()]      # huurwoningen: allemaal dezelfde deur
-		_z(v, "huis%s:%d" % [s, var_], o, yaw, {"steen": Vector4(st.r, st.g, st.b, fposmod(k.x * .37 + kant * .2, 1.0)), "verf_i": _kl(de), "ruit_i": Vector4(q.randf(), 0, 0, 0), "pan_i": _kl(pn)})
+		var hz = _z(v, "huis%s:%d" % [s, var_], o, yaw, {"steen": Vector4(st.r, st.g, st.b, fposmod(k.x * .37 + kant * .2, 1.0)), "verf_i": _kl(de), "ruit_i": Vector4(q.randf(), 0, 0, 0), "pan_i": _kl(pn)})
+		if k == Vector2i.ZERO:      # hier wonen mensen met een naam: onthoud waar hun deur zit
+			var lx: float = .88 if var_ % 2 == 0 else B - .88; var dz: float = z + (B - lx if kant < 0 else lx); var mid := Vector2(k.x * CX, k.y * CZ)
+			if not deuren.has(k) or deuren[k].size() and not is_instance_valid(deuren[k][0].huis): deuren[k] = []
+			deuren[k].append({"p": mid + Vector2(fx - kant * .42, dz), "s": mid + Vector2(kant * (stoep - .95), dz), "bel": mid + Vector2(fx - kant * .035, dz + (.74 if kant < 0 else -.74) * (1 if var_ % 2 == 0 else -1)), "kant": kant, "recht": absf(dz - z - .88) < .1, "huis": hz})
 		_tuin(v, q, kant, stoep, fx, z, B, s, de); _achtertuin(v, q, kant, fx + kant * D, z, B)
 	_dicht(v, Vector3(fx, 0, z0), Vector3(kant * 28.6, 9, z0 + n * B))
 func _tuin(v: Dictionary, q: RandomNumberGenerator, kant: int, stoep: float, fx: float, z: float, B: float, s: String, de: Color) -> void:

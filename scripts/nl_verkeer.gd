@@ -18,7 +18,7 @@ class Wagen:
 	var zacht = null; var schrik := 0.0; var chauf = null; var chauf_n := ""; var chauf_jas := Color(); var slot := false; var kijk := 0.0; var houd := 0.0; var deur_n = null; var deur_a := 0.0; var deur_d := 0.0; var deur_m := []; var a_v := 0.0; var a_z := 0.0; var weg := 0; var wieluit := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var wiel_weg := [false, false, false, false]; var sleep := 0.0; var bak := 0; var toer_as := 0.0; var stand := 1; var koppel := 1.0; var wisselt := 0.0; var naar := 1; var draait := true; var spin := 0.0; var bloed: Array = []; var binnen = null; var vastp := {}; var rood_t := 0.0; var net_op := 0.0; var knip_e := 0; var knip_bocht := 0.0; var wbloed := [0.0, 0.0, 0.0, 0.0]; var wspoor := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]; var hob := [0.0, 0.0, 0.0, 0.0]; var om_e := 0.0; var om_w := 0.0; var vastk := false; var sinds := 1.0; var afslag := false; var start_na := 0.0
 	var dp: Array = []; var dk: Array = []; var sterren: Array = []; var ruit := [0.0, 0.0, 0.0]; var kort := [0.0, 0.0, 0.0, 0.0]; var mats: Array = []; var rood; var licht_kapot := [false, false]; var kleur := Color.WHITE; var kent := 0; var op_afstand := false; var net_id := 0; var chauf_van := 0; var eigen := false; var los_p := Vector2.INF; var los_n := 0; var mee_m = null; var mee_van := 0
 	func midden() -> Vector2: return pos if los else f + fwd * M.voor
-var botsen; var rijdt = null; var wagens: Array = []; var wereld; var buurt = null; var jebbe; var sfx; var aantal := 20; var nat := 0.0; var klok := 0.0; var teller := 0; var paden := {}; var botst := {}; var dichtbij: Array = []; var r := RandomNumberGenerator.new(); var volg_id := 0; var kijk: Camera3D
+var botsen; var rijdt = null; var wagens: Array = []; var wereld; var buurt = null; var jebbe; var sfx; var aantal := 20; var druk := 1.0; var nat := 0.0; var klok := 0.0; var teller := 0; var paden := {}; var botst := {}; var dichtbij: Array = []; var r := RandomNumberGenerator.new(); var volg_id := 0; var kijk: Camera3D
 var opgeruimd := 0; var geraakt := Callable(); var g_band; var g_motor; var g_toeter; var nevel_mesh: QuadMesh; var nevel_mat: ParticleProcessMaterial; var knip_mesh: SphereMesh
 func start(w, j, c: Camera3D) -> void:
 	wereld = w; jebbe = j; kijk = c; w.verkeer = self; r.randomize(); g_band = load("res://assets/geluid/band.res"); g_motor = load("res://assets/geluid/motor.res"); g_toeter = load("res://assets/geluid/toeter.res")
@@ -197,8 +197,8 @@ func tik(dt: float) -> void:
 		_rij(w, dt); _zet(w, dt)
 		if w.af < 9.0: dichtbij.append(w); _raak(w)
 	botsen.zacht_tik(dt); wereld.palen_tik(dt); var tl := _tel()
-	if tl < aantal: _nieuw()
-	elif tl > aantal + 1 and not wagens[-1].los: _weg(wagens[-1])
+	if tl < ceili(aantal * druk): _nieuw()
+	elif tl > ceili(aantal * druk) + 1 and not wagens[-1].los: _weg(wagens[-1])
 func _vrij_rijden(w: Wagen, dt: float) -> void:
 	if w.zacht and w.zacht.actief: return
 	w.a_v = w.v

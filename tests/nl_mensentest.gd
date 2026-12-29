@@ -53,7 +53,10 @@ func _process(d: float) -> bool:
 							ver = maxf(ver, p.distance_to(z.p if lp else z.c)); pf += 0 if lp else 1; if lp and z.mens.naam != w.mens.naam: mis += 1
 				eis(n > 6 and mis == 0, "%d mensen in de buurt, allemaal bij beiden (%d mist, %d fietsers)" % [n, mis, pf]); eis(ver < 2.6, "op dezelfde plek (hooguit %.2f m verschil)" % ver); eis(H.buurt.fietsers.size() <= 18 and H.buurt.lopers.size() <= 26, "niet dubbel zo druk (%d lopers, %d fietsers)" % [H.buurt.lopers.size(), H.buurt.fietsers.size()]); verder()
 	if stap == 2:
-		for x in [H, G]: x.buurt.aantal_l = 0; x.buurt.aantal_f = 0
+		for x in [H, G]:
+			var nm: Array = x.buurt.lopers.filter(func(q): return q.deel.has("leven")).map(func(q): return q.deel.leven); var uniek := {}; for q in nm: uniek[q] = 1
+			eis(uniek.size() == nm.size(), "elke bewoner hooguit een keer: %s" % [nm])
+			x.buurt.aantal_l = 0; x.buurt.aantal_f = 0; x.spel.leven.t = 1e9; x.buurt.druk = 1.0      # verder zonder bewoners: alleen wie de test neerzet
 		leeg(); m.w = loper(H, "mehmet", Vector2(-3.5, 31.9)); verder(); return false
 	match stap:
 		3: tot(m.w.nid != 0 and bij(G, m.w.nid, "lopers") != null and G.buurt.lopers.filter(func(q): return not q.vast).size() == 1, "nieuwe voorbijganger verschijnt bij de ander")

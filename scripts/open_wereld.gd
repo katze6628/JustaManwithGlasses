@@ -18,6 +18,7 @@ func _enter_tree() -> void:
 	gemeld = true      # een keer per spelstart; aan Godot vragen wat er al is mag alleen in de editor
 	for q in [["nl_nat", 1.0], ["nl_avond", 0.0]]:
 		RenderingServer.global_shader_parameter_add(q[0], RenderingServer.GLOBAL_VAR_TYPE_FLOAT, q[1])
+	RenderingServer.global_shader_parameter_add("nl_slaap", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)      # welk deel van de ramen al donker is
 	RenderingServer.global_shader_parameter_add("nl_zon", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))      # rgb = zonlicht op straat, a = hoe hard het regent
 	RenderingServer.global_shader_parameter_add("nl_zonr", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 0, 0))      # xyz = naar de zon, w = hoeveel zon er valt
 func _ready() -> void:
@@ -71,6 +72,7 @@ func _licht(dt: float) -> void:
 	env.ambient_light_color = Color(.95, .74, .56); env.ambient_light_sky_contribution = 1.0 - .55 * c; env.adjustment_contrast = 1.14 - .12 * c; env.ambient_light_energy = 1.0 * a + 1.05 * b + .16 * c; env.tonemap_exposure = belicht(1.0, 1.55, 2.3)
 	env.volumetric_fog_density = (.004 * a + .010 * b + .014 * c) * (.5 + nat); env.volumetric_fog_albedo = Color(.8, .83, .86); env.volumetric_fog_ambient_inject = .10 * a + .12 * b
 	lucht.set_shader_parameter("schemer", clampf(b * 1.2, 0, 1) * (1.0 - c)); lucht.set_shader_parameter("zon_r", dag.richting()); lucht.set_shader_parameter("wolk", dag.wolk); lucht.set_shader_parameter("vrij", vrij); lucht.set_shader_parameter("nacht", c); lucht.set_shader_parameter("schuif", (dag.dag * 24.0 + dag.uur) * 1.4)
+	RenderingServer.global_shader_parameter_set("nl_slaap", maxf(smoothstep(21.8, 24.6, dag.uur if dag.uur > 12.0 else dag.uur + 24.0) * .93 * float(dag.uur > 12.0 or dag.uur < 5.4), 0.0) if dag.uur > 12.0 or dag.uur < 5.4 else .93 * (1.0 - smoothstep(5.4, 7.4, dag.uur)))
 	var av := .72 * b + c; RenderingServer.global_shader_parameter_set("nl_nat", dag.vocht); RenderingServer.global_shader_parameter_set("nl_zonr", Vector4(r.x, r.y, r.z, vrij)); RenderingServer.global_shader_parameter_set("nl_zon", Vector4(k.r, k.g, k.b, 0) * vrij * (2.3 * clampf(dag.hoogte() * 1.6 + .12, 0, 1)) + Vector4(0, 0, 0, nat))
 	if absf(av - wereld.avond) > .004 or dt >= 1: wereld.zet_avond(av)
 func belicht(dag_: float, schemer_: float, nacht_: float) -> float:

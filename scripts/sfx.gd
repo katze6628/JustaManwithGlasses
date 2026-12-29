@@ -19,7 +19,7 @@ func _ready() -> void:
 		var d := AudioEffectDistortion.new(); d.mode = AudioEffectDistortion.MODE_OVERDRIVE; d.drive = 0.0; AudioServer.add_bus_effect(bus, d)
 		var l := AudioEffectLowPassFilter.new(); l.cutoff_hz = 20000; AudioServer.add_bus_effect(bus, l); AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())     # nooit harder dan veilig
 	Inst.bussen(); Inst.lees(); Inst.geluid(); vervorm = AudioServer.get_bus_effect(bus, 0); dof = AudioServer.get_bus_effect(bus, 1)
-	for n in ["klap0","klap1","klap2","dreun0","dreun1","dreun2","zwiep0","zwiep1","zwiep2","stap0","stap1","stap2","pers0","pers1","pers2","blok","metaal","muur","val","hout","breek","tril","piep","plas","kots","poep","plof","krak","splat","donder","tik","kassa","hart","adem","regen","stad","gevecht","koelkast","klok","gerommel0","gerommel1","fluister","druk","scheur","spanning","knap0","knap1","gil0","gil1","jank","vinger0","vinger1","smoren","happen","snij0","snij1","steek","glij","mesval","messchuif","mespak","sirene","dag","krant"]:
+	for n in ["bel_deur", "klap0","klap1","klap2","dreun0","dreun1","dreun2","zwiep0","zwiep1","zwiep2","stap0","stap1","stap2","pers0","pers1","pers2","blok","metaal","muur","val","hout","breek","tril","piep","plas","kots","poep","plof","krak","splat","donder","tik","kassa","hart","adem","regen","stad","gevecht","koelkast","klok","gerommel0","gerommel1","fluister","druk","scheur","spanning","knap0","knap1","gil0","gil1","jank","vinger0","vinger1","smoren","happen","snij0","snij1","steek","glij","mesval","messchuif","mespak","sirene","dag","krant"]:
 		st[n] = load("res://assets/geluid/%s.res" % n)
 	for k in 20:
 		var p := AudioStreamPlayer3D.new()

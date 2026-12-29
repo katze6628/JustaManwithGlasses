@@ -60,8 +60,8 @@ func _meld(w, d: Dictionary) -> void:
 func _stuur_lopers() -> void:
 	var ids := PackedInt32Array(); var v := PackedFloat32Array()
 	for w in U.lopers:
-		if w.baas != 0 or w.vast and not w.deel.has("gw") or not ander_bij(w.p, BEREIK): continue
-		if not gezonden.has(w.nid) or w.nid == 0: _meld(w, {"s": "loper", "naam": w.mens.naam, "kl": _kl(w.mens), "soort": w.soort if w.soort in ["", "hond", "paraplu"] else "", "p": w.p, "gang": w.gang})
+		if w.baas != 0 or w.vast and not w.deel.has("gw") and not w.deel.has("leven") or not ander_bij(w.p, BEREIK): continue
+		if not gezonden.has(w.nid) or w.nid == 0: _meld(w, {"s": "loper", "naam": w.mens.naam, "kl": _kl(w.mens), "soort": w.soort if w.soort in ["", "hond", "paraplu"] else "", "p": w.p, "gang": w.gang, "lv": w.deel.get("leven", "")})
 		var d: Dictionary = w.deel; ids.append(w.nid); v.append_array([w.p.x, w.p.y, w.dir.x, w.dir.y, w.v if w.n.visible else -9.0, d.get("schrik", 0.0), d.get("buig", 0.0), d.get("buikgreep", 0.0), d.get("graai", 0.0), d.get("stoot", 0.0)])
 		if d.has("gw") and hashes.get(w.nid, 0) != d.gw.klap: hashes[w.nid] = d.gw.klap; wonden.rpc(w.nid, d.gw.wond, d.gw.mate, d.get("vlek", []))
 	for w in U.fietsers:
@@ -105,7 +105,8 @@ static func _punten(q, n: int) -> bool: return q is PackedVector3Array and q.siz
 	match str(d.get("s", "")):
 		"loper":
 			if not d.get("p") is Vector2 or not d.p.is_finite(): return
-			w = U._maak_loper(n, nid, str(d.get("soort", "")) if str(d.get("soort", "")) in ["", "hond", "paraplu"] else ""); w.p = d.p; w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); w.gang = "loop_moe" if str(d.get("gang", "")) == "loop_moe" else "loop"; w.n.set_meta("kleding", [Color(kl[0].x, kl[0].y, kl[0].z), kl[0].w, Color(kl[1].x, kl[1].y, kl[1].z)])
+			w = U._maak_loper(n, nid, str(d.get("soort", "")) if str(d.get("soort", "")) in ["", "hond", "paraplu"] else ""); w.p = d.p; if d.get("lv") == n: w.deel["leven"] = n
+			w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); w.gang = "loop_moe" if str(d.get("gang", "")) == "loop_moe" else "loop"; w.n.set_meta("kleding", [Color(kl[0].x, kl[0].y, kl[0].z), kl[0].w, Color(kl[1].x, kl[1].y, kl[1].z)])
 			for m in [w.mens.mi, w.mens.ver_]: m.set_instance_shader_parameter("jas", kl[0]); m.set_instance_shader_parameter("broek", kl[1])
 			U.lopers.append(w); U._houding(w, .016); w.n.position = Vector3(w.p.x, w.h, w.p.y)
 		"fietser":
