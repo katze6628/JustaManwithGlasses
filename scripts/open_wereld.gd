@@ -98,7 +98,7 @@ var vorig_p := Vector3.INF; var vorig_rijdt := false
 func _geen_sprong(dt: float) -> void:
 	## Jebbe kan zich per beeld nooit meters verplaatsen, behalve bij uitstappen. Zit hij toch ineens ergens anders, dan is hij door een blok heen geduwd: terug naar de laatste goede plek
 	var rijdt: bool = verkeer.rijdt != null
-	if vorig_p != Vector3.INF and not rijdt and not vorig_rijdt and tour == "" and jebbe.position.distance_to(vorig_p) > .9 + 14.0 * dt: push_warning("sprong voorkomen: %s naar %s" % [vorig_p, jebbe.position]); jebbe.position = vorig_p; jebbe.walk = Vector3.ZERO; jebbe.vel = Vector3.ZERO
+	if vorig_p != Vector3.INF and not rijdt and not vorig_rijdt and tour == "" and jebbe.position.distance_to(vorig_p) > .9 + 14.0 * dt: push_warning("sprong voorkomen: %s naar %s, toestand %s %s" % [vorig_p, jebbe.position, jebbe.state, jebbe.clip_name]); jebbe.position = vorig_p; jebbe.walk = Vector3.ZERO; jebbe.vel = Vector3.ZERO
 	vorig_p = jebbe.position; vorig_rijdt = rijdt
 func _besturing() -> void:
 	var x := float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))

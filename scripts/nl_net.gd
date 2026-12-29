@@ -2,7 +2,7 @@ extends Node
 ## Samen spelen. Een speler maakt een kamer en geeft de code door (nl_kamer.gd), of host met een IP-adres (UDP-poort 24565).
 ## Gedeeld: spelers, meerijden, hun auto's met schade, geluid en lichten, geparkeerde auto's die van hun plek zijn, dagdeel en regen. Nog niet gedeeld: verkeer, fietsers en slachtoffers.
 ## Elke speler rekent zijn eigen lijf en auto uit en stuurt de stand 30 keer per seconde, met de tijd erbij; de host geeft alles door.
-const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 13; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
+const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 14; const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
 const Mens := preload("res://scripts/nl_mens.gd")
 const Mensen := preload("res://scripts/nl_buurtnet.gd"); var mensen; const Fiets := preload("res://scripts/nl_fiets.gd"); const Kamer := preload("res://scripts/nl_kamer.gd"); var kamer; var code_l: Label; var veld_code: LineEdit; var extra: VBoxContainer; var kopie: Button
 var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var eigen_id := 0; var schade_h := 0; var bekend := {}; var paneel: PanelContainer; var veld_naam: LineEdit; var veld_ip: LineEdit; var veld_poort: LineEdit; var status: Label; var knoppen := {}; var plekken := PLEKKEN; var klok := 0.0; var poort := POORT; var weer := -9; var weer_t := 0.0
@@ -172,16 +172,16 @@ func _duwen() -> void:
 		if w.net_id != nid: continue
 		if w == g.rijder.auto or w.op_afstand or (w.zacht and w.zacht.actief): return
 		w.eigen = false; w.pos = p if w.pos.distance_to(p) > 1.5 else w.pos.lerp(p, .4); w.fwd = fwd.normalized(); w.vel = v.limit_length(60.0); w.gw = clampf(gw, -12, 12); w.v = w.vel.dot(w.fwd); V.botsen._na(w); return
-func ambu(w) -> void:
+func ambu(w, br = null) -> void:
 	if w.net_id == 0: w.net_id = _nieuw_id(w); w.eigen = true; geparkeerd.rpc(w.net_id, w.t, w.kent, w.kleur, w.midden(), w.fwd)
-	stand_los.rpc(w.net_id, w.midden(), w.fwd, w.fwd * w.v, 0.0); var z = w.lijf.get_node_or_null("zwaai"); if z: ambu_stand.rpc(w.net_id, z.aan, z.geluid, z.open_d > .5)
+	stand_los.rpc(w.net_id, w.midden(), w.fwd, w.fwd * w.v, 0.0); var z = w.lijf.get_node_or_null("zwaai"); if z: ambu_stand.rpc(w.net_id, z.aan, z.geluid, z.open_d > .5, Vector4(br.global_position.x, br.global_position.y, br.global_position.z, br.rotation.y) if br else Vector4.INF)
 func ambu_weg(w) -> void: if w.net_id: ambu_klaar.rpc(w.net_id)
-@rpc("any_peer", "call_remote", "unreliable_ordered") func ambu_stand(nid: int, aan_: bool, geluid: bool, open: bool) -> void:
+@rpc("any_peer", "call_remote", "unreliable_ordered") func ambu_stand(nid: int, aan_: bool, geluid: bool, open: bool, br: Vector4) -> void:
 	if not spelers.has(multiplayer.get_remote_sender_id()): return
-	for w in V.wagens: if w.net_id == nid: var z = w.lijf.get_node_or_null("zwaai"); if z: z.aan = aan_; z.geluid = geluid; z.open_d = 1.0 if open else 0.0
+	for w in V.wagens: if w.net_id == nid: var z = w.lijf.get_node_or_null("zwaai"); if z: z.aan = aan_; z.geluid = geluid; z.open_d = 1.0 if open else 0.0; g.spel.ambu.gast_brancard(w, br)
 @rpc("any_peer", "call_remote", "reliable") func ambu_klaar(nid: int) -> void:
 	if not spelers.has(multiplayer.get_remote_sender_id()): return
-	for w in V.wagens.duplicate(): if w.net_id == nid and w != g.rijder.auto and w.lijf.get_node_or_null("zwaai"): V._weg(w)
+	for w in V.wagens.duplicate(): if w.net_id == nid and w != g.rijder.auto and w.lijf.get_node_or_null("zwaai"): g.spel.ambu.gast_brancard(w, Vector4.INF); V._weg(w)
 func _nieuw_id(w) -> int: return hash([multiplayer.get_unique_id(), w.id, Time.get_ticks_usec()]) & 0x7fffffff | 1
 func _losse_autos(id: int) -> void:
 	## auto's die al van hun plek zijn, voor wie later binnenkomt

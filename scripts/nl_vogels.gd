@@ -83,7 +83,9 @@ func na(dt: float) -> void:
 				if ver_ and (i + Engine.get_process_frames()) % 4: continue
 				q.vl = move_toward(q.vl, 0.0, dt * 6.0); q.t -= dt; var l := Vector2(q.p.x, q.p.z); var d2: Vector2 = q.naar - l
 				if d2.length() > .05:
-					var st := minf(.42 * dt * (4.0 if ver_ else 1.0), d2.length()); l += d2.normalized() * st; q.p = Vector3(l.x, Wereld.hoogte(Vector3(l.x, 0, l.y)), l.y); q.yaw = lerp_angle(q.yaw, atan2(-d2.x, -d2.y), 1 - exp(-dt * 9.0)); q.pik = lerpf(q.pik, .10 + .10 * sin(klok * 15.0 + i), 1 - exp(-dt * 14.0))
+					var st := minf(.42 * dt * (4.0 if ver_ else 1.0), d2.length()); var nl: Vector2 = l + d2.normalized() * st; var du: Vector3 = g.wereld.duw_stil(Vector3(nl.x, 0, nl.y), .12)
+					if absf(du.x - nl.x) + absf(du.z - nl.y) > .005: q.naar = l; nl = Vector2(du.x, du.z)      # een heg of muur: daar loopt hij niet in
+					l = nl; q.p = Vector3(l.x, Wereld.hoogte(Vector3(l.x, 0, l.y)), l.y); q.yaw = lerp_angle(q.yaw, atan2(-d2.x, -d2.y), 1 - exp(-dt * 9.0)); q.pik = lerpf(q.pik, .10 + .10 * sin(klok * 15.0 + i), 1 - exp(-dt * 14.0))
 				else: q.pik = lerpf(q.pik, 1.0 if fmod(klok * 1.7 + q.f * 9.0, 2.6) < .32 else 0.0, 1 - exp(-dt * 20.0))
 				if q.t <= 0.0: q.t = randf_range(.8, 3.5); if randf() < .6: q.naar = _bij(z.p)
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, q.yaw) * Basis(Vector3.RIGHT, kan * .7), q.p - o)); mm.set_instance_custom_data(i, Color(q.vl, q.pik, q.f, 1.0 if z.kauw else 0.0))

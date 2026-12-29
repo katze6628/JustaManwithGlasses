@@ -485,7 +485,7 @@ func _gedrag(dt: float) -> void:
 		S.OPSTAAN:
 			basis_houding = garde if in_gevecht else M.RELAX
 			if st >= opsta_duur():
-				var schuif := Vector3(hips_pos.x, 0, hips_pos.z); var oud := position; position = game.wereld.duw_uit(position + Basis(Vector3.UP, yaw) * schuif * maat, .3)
+				var schuif := Vector3(hips_pos.x, 0, hips_pos.z); var oud := position; position = game.wereld.duw_uit(position + Basis(Vector3.UP, yaw) * schuif * maat, .3); _verhuisd()
 				snap_B = B.duplicate(); snap_pos = hips_pos - Basis(Vector3.UP, -yaw) * (position - oud) / maat; snap_w = 1.0; hip_h = hips_pos.y; base = basis_houding.duplicate(); cur = base.duplicate()
 				for i in 2: foot[i] = to_w(to_l(jp[13 + i * 3]) * Vector3(1, 0, 1)); foot_a[i] = foot[i]; foot_t[i] = 1.0; foot_yaw[i] = yaw
 				pool = [Vector3.ZERO, Vector3.ZERO]; zet(S.VRIJ)
@@ -672,7 +672,7 @@ func sta_op() -> void:
 	var nieuw := atan2(as_.x, as_.z) if not buikzijde else atan2(-as_.x, -as_.z)
 	var old := global_basis
 	yaw = nieuw; rotation.y = yaw
-	position = game.wereld.duw_uit(Vector3(hw.x, 0, hw.z), .33)
+	position = game.wereld.duw_uit(Vector3(hw.x, 0, hw.z), .33); _verhuisd()
 	var conv := Basis(Vector3.UP, -yaw) * old
 	for i in 17: snap_B[i] = conv * B[i]
 	snap_pos = to_l(hw); snap_w = 1.0
@@ -1216,11 +1216,12 @@ func _vrije_arm(sh: Vector3, h_: Vector3, pl: Vector3, i: int, dt: float) -> Arr
 	arm_dr[i] = arm_dr[i] + clampf(angle_difference(arm_dr[i], best), -dt * 7.0, dt * 7.0) if dt > 0 and snap_w <= 0.0 else best
 	arm_du[i] = (arm_du[i] as Vector3).lerp(h - h0, 1.0 - exp(-dt * 17.0)) if dt > 0 else h - h0; h = h0 + arm_du[i]; n = (h - sh).normalized(); p = (pl - n * pl.dot(n)).normalized()
 	return [h, p.rotated(n, arm_dr[i])]
+func _verhuisd() -> void: if game.get("jebbe") == self and "vorig_p" in game: game.vorig_p = position      # het lijf lag hier al: dit is geen sprong
 func verplaats(p: Vector3, y: float, duur := .7) -> void:
 	## naar een andere plek of draai, maar het lijf beweegt er vloeiend heen in plaats van te springen
 	var oud := Basis(Vector3.UP, yaw); var hw := position + oud * hips_pos * maat; for i in 17: snap_B[i] = B[i]
 	for i in 2: snap_h[i] = jp[7 + i * 3]
-	position = p; yaw = y; rotation.y = y; var c := Basis(Vector3.UP, -y) * oud
+	position = p; _verhuisd(); yaw = y; rotation.y = y; var c := Basis(Vector3.UP, -y) * oud
 	for i in 17: snap_B[i] = c * snap_B[i]
 	snap_pos = to_l(hw); snap_w = 1.0; snap_d = duur; vel = Vector3.ZERO; walk = Vector3.ZERO; pool = [Vector3.ZERO, Vector3.ZERO]
 	for i in 2: foot_a[i] = foot[i]

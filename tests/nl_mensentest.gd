@@ -51,7 +51,7 @@ func _process(d: float) -> bool:
 						else:
 							if p.distance_to(z.p if lp else z.c) > 1.4: print("   ver: ", "loper" if lp else "fietser", " v ", w.v, " ", p, z.p if lp else z.c, " bang ", w.deel if lp else "")
 							ver = maxf(ver, p.distance_to(z.p if lp else z.c)); pf += 0 if lp else 1; if lp and z.mens.naam != w.mens.naam: mis += 1
-				eis(n > 6 and mis == 0, "%d mensen in de buurt, allemaal bij beiden (%d mist, %d fietsers)" % [n, mis, pf]); eis(ver < 2.6, "op dezelfde plek (hooguit %.2f m verschil)" % ver); eis(H.buurt.fietsers.size() <= 18 and H.buurt.lopers.size() <= 26, "niet dubbel zo druk (%d lopers, %d fietsers)" % [H.buurt.lopers.size(), H.buurt.fietsers.size()]); verder()
+				eis(n > 6 and mis == 0, "%d mensen in de buurt, allemaal bij beiden (%d mist, %d fietsers)" % [n, mis, pf]); eis(ver < 2.6, "op dezelfde plek (hooguit %.2f m verschil)" % ver); eis(H.buurt.fietsers.size() <= 20 and H.buurt.lopers.size() <= 26, "niet dubbel zo druk (%d lopers, %d fietsers)" % [H.buurt.lopers.size(), H.buurt.fietsers.size()]); verder()
 	if stap == 2:
 		for x in [H, G]:
 			var nm: Array = x.buurt.lopers.filter(func(q): return q.deel.has("leven")).map(func(q): return q.deel.leven); var uniek := {}; for q in nm: uniek[q] = 1

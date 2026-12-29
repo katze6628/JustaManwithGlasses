@@ -33,6 +33,7 @@ func _dichtstbij(p: Vector2) -> Dictionary:
 					i += 2
 	return b
 func _roep(s) -> void:
+	if spel.schuld and Mens.IEDEREEN.filter(spel.schuld.leeft).size() < 3: return      # er is niemand meer om te komen
 	var w = stuur_wagen(s.p, GEEL, 1.3); if w == null: return
 	licht(w, true); r = {"s": s, "w": w, "st": "rijdt", "t": 0.0, "T": 0.0, "h": [], "br": null, "k": 0.0, "van": [], "naar": []}
 func stuur_wagen(doel: Vector2, kleur: Color, factor: float):
@@ -67,7 +68,7 @@ func _tik(dt: float) -> void:
 	if (not is_instance_valid(s) or not s in U.slacht) and not r.st in ["instap", "weg"]: s = null; r.s = null; _naar("instap")
 	if g.net.aan():
 		net_t -= dt
-		if net_t <= 0.0 and (w.v > .02 or net_t < -1.0): net_t = .066; g.net.ambu(w)
+		if net_t <= 0.0 and (w.v > .02 or r.br != null or net_t < -1.0): net_t = .066; g.net.ambu(w, r.br)
 	match r.st:
 		"rijdt":
 			if w.v < .1 and V.tot_halt(w) < 1.6 or w.stil > 9.0 and w.f.distance_to(s.p) < 30.0: licht(w, false); _stap_uit(); return
@@ -118,7 +119,7 @@ func _stap_uit() -> void:
 	for i in 2:
 		var p: Vector2 = w.midden() + ri * (1.0 if i else -1.0) * (w.M.W + .42) - w.fwd * .9; var n: String = U._naam()
 		if n == "" or r.h.any(func(h): return h.mens.naam == n) or n == r.s.naam:      # niemand meer over in de buurt: dan iemand die nu niet te zien is
-			var l: Array = Mens.IEDEREEN.filter(func(x): return x != r.s.naam and not r.h.any(func(h): return h.mens.naam == x)); var vrij: Array = l.filter(func(x): return not U.lopers.any(func(q): return q.mens.naam == x and q.af < 60.0) and (spel.schuld == null or spel.schuld.leeft(x))); n = (vrij if vrij.size() else l)[i % maxi(1, (vrij if vrij.size() else l).size())]
+			var l: Array = Mens.IEDEREEN.filter(func(x): return x != r.s.naam and (spel.schuld == null or spel.schuld.leeft(x)) and not r.h.any(func(h): return h.mens.naam == x)); var vrij: Array = l.filter(func(x): return not U.lopers.any(func(q): return q.mens.naam == x and q.af < 60.0) and (spel.schuld == null or spel.schuld.leeft(x))); n = (vrij if vrij.size() else l)[i % maxi(1, (vrij if vrij.size() else l).size())]
 		var L = U._maak_loper(n, w.id + i, ""); U._weg_kleding(L, JAS, 1.0, BROEK); L.p = U.stap(p, p); L.dir = (r.s.p - p).normalized(); L.vast = false; L.gang = "loop"; L.h = Wereld.hoogte(Vector3(p.x, 0, p.y)); L.deel["nat_t"] = 1e9; L.deel["stuurt"] = _stuur; L.deel["ambu"] = i; L.deel["hsv"] = []; L.punten = PackedVector2Array([L.p, r.s.p]); L.i = 1
 		U.lopers.append(L); U._houding(L, .016); L.n.position = Vector3(L.p.x, L.h, L.p.y); r.h.append(L)
 	_naar("loop")
@@ -181,24 +182,36 @@ func _aangevallen(h) -> void:
 	var s = r.s; if s and is_instance_valid(s) and s.gedragen: s.gedragen = false; s.ontdooi()
 	for x in rest_: x.deel.erase("kniel"); x.deel.erase("duwt"); Stem.speel("am_af_%s" % x.mens.naam, x.n, 1.7, 6.0); g.rijder.zeg("\"%s\"" % T.AMBU.am_af, 4.0); spel.geweld._vlucht(x)
 	r.w.halt = {}; r.w.spoed = false; if r.br: r.br.queue_free()
+	if g.net.aan() and r.w in V.wagens: g.net.ambu(r.w)
 	if h.deel.has("gw") or h not in U.lopers: spel.praatjes.zag("slaan", h.p, h.mens.naam)
 	r = null
 func _klaar_ermee(weg_ := false) -> void:
 	r.w.halt = {}; r.w.spoed = false
 	if weg_ and r.w.speler and r.h.size(): _zeg(0, "am_af"); spel.praatjes.zag("auto", r.w.pos, r.h[0].mens.naam)
 	if r.br and is_instance_valid(r.br): r.br.queue_free()
+	if g.net.aan() and r.w in V.wagens: g.net.ambu(r.w)
 	var s = r.s; if s and is_instance_valid(s): s.gedragen = false; s.ontdooi()
 	for h in r.h: if h in U.lopers and h.deel.get("stuurt") == Callable(self, "_stuur"): h.deel.erase("kniel"); h.deel.erase("duwt"); h.deel.erase("stuurt"); spel.leven.bijkomen(h)
 	r = null
 # ------------------------------------------------------------------ brancard en lichaam
 static var _st: ArrayMesh
 func _brancard() -> void:
-	var w = r.w; var n := Node3D.new(); add_child(n); r.br = n; var alu := StandardMaterial3D.new(); alu.albedo_color = Color(.55, .56, .58); alu.metallic = .8; alu.roughness = .35; var mat_ := StandardMaterial3D.new(); mat_.albedo_color = Color(.70, .30, .02); mat_.roughness = .7; var wit := StandardMaterial3D.new(); wit.albedo_color = Color(.72, .73, .72); wit.roughness = .9; var zw := StandardMaterial3D.new(); zw.albedo_color = Color(.02, .02, .02)
+	var n := _maak_brancard(); add_child(n); r.br = n; var h = r.h[0]; n.global_position = Vector3(h.p.x, h.h, h.p.y); n.rotation.y = atan2(-h.dir.x, -h.dir.y)
+var bij_gast := {}      # wagen -> brancard die de ander duwt
+func gast_brancard(w, q: Vector4) -> void:
+	var n = bij_gast.get(w.net_id)
+	if q == Vector4.INF or not q.is_finite():
+		if n and is_instance_valid(n): n.queue_free()
+		bij_gast.erase(w.net_id); return
+	if n == null or not is_instance_valid(n): n = _maak_brancard(); add_child(n); bij_gast[w.net_id] = n; n.global_position = Vector3(q.x, q.y, q.z); n.rotation.y = q.w
+	var tw: Tween = n.create_tween().set_parallel(); tw.tween_property(n, "global_position", Vector3(q.x, q.y, q.z), .08); tw.tween_property(n, "rotation:y", lerp_angle(n.rotation.y, q.w, 1.0), .08)
+static func _maak_brancard() -> Node3D:
+	var n := Node3D.new(); var alu := StandardMaterial3D.new(); alu.albedo_color = Color(.55, .56, .58); alu.metallic = .8; alu.roughness = .35; var mat_ := StandardMaterial3D.new(); mat_.albedo_color = Color(.70, .30, .02); mat_.roughness = .7; var wit := StandardMaterial3D.new(); wit.albedo_color = Color(.72, .73, .72); wit.roughness = .9; var zw := StandardMaterial3D.new(); zw.albedo_color = Color(.02, .02, .02)
 	for x in [[Vector3(0, .74, 0), Vector3(.52, .07, 1.86), mat_], [Vector3(0, .785, 0), Vector3(.48, .02, 1.80), wit], [Vector3(0, .83, -.76), Vector3(.40, .07, .28), wit], [Vector3(-.27, .69, 0), Vector3(.03, .03, 1.95), alu], [Vector3(.27, .69, 0), Vector3(.03, .03, 1.95), alu], [Vector3(0, .80, .99), Vector3(.54, .03, .03), alu], [Vector3(-.27, .745, .98), Vector3(.03, .13, .03), alu], [Vector3(.27, .745, .98), Vector3(.03, .13, .03), alu], [Vector3(-.23, .24, 0), Vector3(.03, .03, 1.3), alu], [Vector3(.23, .24, 0), Vector3(.03, .03, 1.3), alu]]: _doos(n, x[0], x[1], x[2])
 	for z in [-1.0, 1.0]:
 		for x in [-.23, .23]: var p := _doos(n, Vector3(x, .47, 0), Vector3(.025, .80, .025), alu); p.rotation.x = z * .93
 		for x in [-.23, .23]: var c := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = .095; cy.bottom_radius = .095; cy.height = .035; cy.radial_segments = 14; c.mesh = cy; c.material_override = zw; c.rotation.z = PI / 2; c.position = Vector3(x, .095, z * .62); n.add_child(c); _doos(n, Vector3(x, .17, z * .62), Vector3(.03, .15, .03), alu)
-	var h = r.h[0]; n.global_position = Vector3(h.p.x, h.h, h.p.y); n.rotation.y = atan2(-h.dir.x, -h.dir.y)
+	return n
 static func _doos(n: Node3D, p: Vector3, m: Vector3, mat_: Material) -> MeshInstance3D: var x := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = m; x.mesh = b; x.material_override = mat_; x.position = p; n.add_child(x); return x
 func _draag(s, u: float) -> void:
 	## het lijf gaat van de straat naar de brancard: van zoals hij lag naar plat op zijn rug

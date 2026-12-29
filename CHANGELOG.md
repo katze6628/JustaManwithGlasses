@@ -7,6 +7,9 @@
 - Met E maak je een praatje met een buur. Hij vertelt waar hij heen gaat en hoe het gaat, en dat klopt met wat hij die dag doet. Een compliment kan. Uitschelden ook, en dat onthoudt hij
 - Wie gips of krukken heeft kun je vragen wat er gebeurd is. Sommigen herkennen je. Anderen zijn blij dat eindelijk iemand het vraagt, en vertellen alles
 - Je kunt op bankjes en in bushokjes zitten. Anderen doen dat ook
+- Zes nieuwe gezichten op straat: Els, Lotte, Aisha, Kees, Winston en Bram. Ze wonen niet in de straat, maar hebben een eigen stem, en iemand die op ze wacht. Je ziet dus minder vaak twee keer dezelfde
+- Het is drukker op de stoep waar jij loopt
+- Rommel oprapen en gooien. Raak je iemand, dan onthoudt hij dat. In de kliko doen mag ook
 - Kliko's en fietsen kunnen om: tegenaan rennen, schoppen of rijden. Een rijtje gaat als dominostenen. Rechtop zetten kan ook, en dat wordt gezien
 - Een pakketbezorger brengt overdag dozen rond. Hij belt aan en legt het pakje neer. Jij kunt het openmaken, maar het is niet van jou
 - Bij de winkels staat een draaiorgel. Je kunt de orgelman een euro geven, of tegen het orgel schoppen
@@ -28,6 +31,9 @@
 - Een stok of gips verdween als je over iemand heen plaste
 - Wie met krukken werd neergeslagen, gleed weg over de straat
 - Tussen een auto en een bankje of heg kon je vast komen te zitten of verspringen
+- Buren stonden soms ineens voor hun deur terwijl je keek
+- Mensen maakten soms een praatje terwijl ze in de sloot stonden
+- Koos je een antwoord terwijl de kaart open was, dan nam je per ongeluk een taxi
 - Lantaarns waren te fel en regen was in het licht een rij flikkerende streepjes
 - De zon verblindde je tijdens het rijden
 - Ultra was zwaarder zonder mooier te zijn. Wat je niet zag maar wel voelde, is eruit

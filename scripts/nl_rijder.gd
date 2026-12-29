@@ -31,7 +31,7 @@ func toets(k: int) -> bool:
 			var zw = auto.lijf.get_node_or_null("zwaai") if auto else null
 			if zw:      # een ambulance: zwaailicht en sirene aan of uit
 				zw.aan = not zw.aan; zw.geluid = zw.aan
-				if g.net.aan() and auto.net_id: g.net.ambu_stand.rpc(auto.net_id, zw.aan, zw.geluid, false)
+				if g.net.aan() and auto.net_id: g.net.ambu_stand.rpc(auto.net_id, zw.aan, zw.geluid, false, Vector4.INF)
 				return true
 			if auto: V.toet(auto); g.net.toeter_ook(auto); g.spel.buur.toeter(auto.midden(), auto.fwd); return true
 		KEY_C:
