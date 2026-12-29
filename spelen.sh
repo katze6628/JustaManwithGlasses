@@ -11,6 +11,9 @@ for g in ./Godot_v4*linux.x86_64 ./godot "$HOME"/Downloads/Godot_v4*linux.x86_64
 	if [ -f "$g" ] && file -b "$g" 2>/dev/null | grep -q ELF || { [ -f "$g" ] && [ -x "$g" ]; }; then
 		[ -x "$g" ] || chmod +x "$g"
 		echo "Godot gevonden: $g"
+		# Eerste keer, of na een update: letters en krantenfoto's klaarzetten. Duurt een paar tellen
+		merk=.godot/klaar-$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+		if [ ! -f "$merk" ]; then echo "Even klaarzetten ..."; "$g" --headless --path . --import >/dev/null 2>&1 && touch "$merk"; fi
 		exec "$g" --path . ${1:+--} "$@"
 	fi
 done

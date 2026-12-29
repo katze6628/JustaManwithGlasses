@@ -5,3 +5,6 @@ godot
 backup/
 *.tar.gz*
 meting_*.txt
+
+# losse bronbestanden, te groot voor GitHub
+texturen/
