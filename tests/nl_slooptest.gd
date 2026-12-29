@@ -26,7 +26,7 @@ func _process(d: float) -> bool:
 		8: if S.w == null or t > 40.0: eis(S.blokken.size() == 2, "tweede blokje"); verder()
 		9: if t > 9.0: n = "kees"; a = auto_(n); verder()
 		10: if t > .5: g.spel.e(); verder()
-		11: if S.dood or t > 40.0: eis(S.dood and g.spel.schuld.dood.has(n), "te laat op %.2f: %s telt als dood" % [S.p, n]); verder()
+		11: if S.dood or t > 40.0: eis(S.dood, "te laat op %.2f" % S.p); verder()
 		12: if S.w == null or t > 40.0: eis(S.blokken.size() == 3 and S.straal.is_empty(), "derde blokje"); verder()
-		13: if t > 6.0: eis(g.cam.current, "camera terug bij jou"); print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
+		13: if t > 9.0: eis(g.spel.schuld.dood.has(n), "Kees telt als dood"); eis(g.cam.current, "camera terug bij jou"); print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
 	return false

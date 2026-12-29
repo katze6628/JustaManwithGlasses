@@ -33,7 +33,8 @@ func _naam() -> String:
 		var n: String = volgorde.pop_front(); volgorde.push_back(n)
 		if _kan(n) and not lopers.any(func(q): return q.mens.naam == n and q.af < 70.0): return n
 	return ""
-func _kan(n: String) -> bool: return (schuld == null or schuld.leeft(n)) and (leven == null or not leven.WIE.has(n) or leven.vrij(n) or leven.deuren.is_empty())
+var achterin := {}      # wie er nu ergens in een kofferbak ligt, loopt niet ook op straat
+func _kan(n: String) -> bool: return not achterin.has(n) and (schuld == null or schuld.leeft(n)) and (leven == null or not leven.WIE.has(n) or leven.vrij(n) or leven.deuren.is_empty())
 func _vol() -> float: return schuld.aantal() if schuld else 1.0      # elke dode maakt de straat leger
 # ------------------------------------------------------------------ fietspaden
 static func rechts(d: int) -> Vector2: return D[(d + 1) % 4]
@@ -394,7 +395,7 @@ func aan_de_loop(w, ander := false) -> void:
 const NAT := -.56      # lager dan dit is de slootkant: daar loopt niemand uit zichzelf in
 func stil_auto() -> Array:
 	## auto's die (bijna) stilstaan, ook die waar een speler in zit; een keer per beeld uitgezocht
-	if stil_n != teller: stil_n = teller; stil_l = verkeer.wagens.filter(func(q): return q.af < 60.0 and (q.vel.length() if q.los else q.v) < 1.2)
+	if stil_n != teller: stil_n = teller; stil_l = verkeer.wagens.filter(func(q): return (q.af < 60.0 or q.spoed) and (q.vel.length() if q.los else q.v) < 1.2)
 	return stil_l
 const Zoekpad := preload("res://scripts/nl_zoekpad.gd"); var zoek := Zoekpad.new()
 var stil_n := -1; var stil_l: Array = []

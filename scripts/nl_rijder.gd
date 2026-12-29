@@ -151,6 +151,7 @@ func _gebruik() -> bool:
 	return true
 func instappen(w) -> void:
 	auto = w; if g.spel and g.spel.radio: g.spel.radio.instap(w)
+	if g.spel and g.spel.sloop: g.spel.sloop.instap(w)
 	w.speler = true; w.bestuurd = true; w.geschrokken = false; w.rem_ = 0; w.hand = false; V.rijdt = w; g.jebbe.visible = false; if g.roof: g.roof.deur(w, 0.9 if not w.deur_n else 0.0); get_tree().create_timer(.55).timeout.connect(func(): if w in V.wagens: w.deur_d = 0.0)
 	ky = atan2(-w.fwd.x, -w.fwd.y); kp = -.10; ck = g.cam.global_position; g.sfx.speel("deur", g.jebbe.position, -2); start_t = 1.5; opnieuw = true; w.draait = false; w.om_e = 0.0; w.stand = bakstand; w.bak = 1 if bakstand == 0 else 0; w.naar = w.bak; w.wisselt = 0.0; w.vastk = false; get_tree().create_timer(.6).timeout.connect(func(): if auto: g.sfx.speel("starten", g.jebbe.position, -4 if auto.motor > .02 else -8, 1.0 if auto.motor > .02 else .6))
 	zeg("W A S D  rijden     spatie  handrem     H  toeter     C  camera     B  versnellingsbak     - en +  richtingaanwijzer     Z  vertraagd     E  uitstappen", 7.0)

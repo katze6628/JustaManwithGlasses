@@ -623,6 +623,18 @@ func _laan(k: Vector2i, v: Dictionary) -> void:
 		_boompje(v, Vector3(9.2, 0, -36.0 + i * 13.0), q, 1.35)
 		_boompje(v, Vector3(-9.2, 0, -31.0 + i * 13.0), q, 1.35)
 	for zz in [-28, 12]: _lamp(v, Vector3(4.0, 0, zz), true, -PI / 2)
+	var kom := posmod(k.y + 2, 7); if kom == 6: _kom(v, Vector3(-4.6, 0, 38.0), PI)
+	elif kom == 5: _kom(v, Vector3(4.6, 0, -38.0), 0.0)
+static var _komst: Array = []
+func _kom(v: Dictionary, p: Vector3, yaw: float) -> void:
+	## het plaatsnaambord. Welke kant je ook op rijdt, je komt in Apsurt uit
+	if _komst.is_empty(): for k in [Color(.012, .075, .33), Color(.42, .43, .44), Color(.62, .02, .02), Color(.86, .86, .86)]: var m := StandardMaterial3D.new(); m.albedo_color = k; m.roughness = .38; _komst.append(m)
+	var o := Node3D.new(); o.position = p; o.rotation.y = yaw; v.n.add_child(o); var deel := []
+	for x in [-.82, .82]: deel.append([Vector3(x, 1.05, 0), Vector3(.06, 2.1, .06), 1])
+	deel.append_array([[Vector3(0, 1.86, .045), Vector3(2.06, .60, .02), 3], [Vector3(0, 1.86, .052), Vector3(2.0, .54, .02), 0], [Vector3(0, 1.86, -.045), Vector3(2.0, .54, .02), 0]])
+	for d in deel: var n := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = d[1]; n.mesh = b; n.position = d[0]; n.material_override = _komst[d[2]]; n.visibility_range_end = 150.0; o.add_child(n)
+	var s := MeshInstance3D.new(); var sb := BoxMesh.new(); sb.size = Vector3(2.0, .045, .006); s.mesh = sb; s.position = Vector3(0, 1.86, -.060); s.rotation.z = .24; s.material_override = _komst[2]; s.visibility_range_end = 150.0; o.add_child(s)
+	var w := {"n": o}; Plekken._bord(w, "Apsurt", Vector3(0, 1.91, .066), 0, 62, Color(.95, .95, .95)); Plekken._bord(w, "gemeente Apsurt", Vector3(0, 1.67, .066), 0, 18, Color(.95, .95, .95)); Plekken._bord(w, "Apsurt", Vector3(0, 1.88, -.058), PI, 62, Color(.95, .95, .95))
 static func op_gras(p: Vector3) -> bool:
 	## waar je voetstappen in het gras klinken: weiland en bermen
 	var x := absf(p.x - roundf(p.x / CX) * CX); var z := absf(p.z - roundf(p.z / CZ) * CZ); var s := soort(roundi(p.x / CX), roundi(p.z / CZ))

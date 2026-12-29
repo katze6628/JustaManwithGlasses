@@ -17,6 +17,7 @@ const WIE := {
 	"aisha": {"belt": "School", "man": false, "naast": "man", "model": "mehmet", "zin": "Haar kinderen staan op het schoolplein."},
 	"kees": {"belt": "Thuis", "man": true, "naast": "vrouw", "model": "truus", "zin": "Hij was op weg naar de fysiotherapeut."},
 	"winston": {"belt": "Lief", "man": true, "naast": "vrouw", "model": "naomi", "zin": "Hij had gezegd dat hij later zou zijn."},
+	"vera": {"belt": "Kroeg", "man": false, "naast": "man", "model": "sanne", "zin": "Haar scooter staat nog waar hij lag. Iemand heeft hem op slot gezet."},
 	"corrie": {"belt": "Dochter", "man": false, "naast": "vrouw", "model": "anja", "zin": "Het eten stond nog op."},
 	"nel": {"belt": "Peter", "man": false, "naast": "man", "model": "kees", "zin": "Ze noemde iedereen Peter."},
 	"dina": {"belt": "Kerk", "man": false, "naast": "vrouw", "model": "naomi", "zin": "Ze bad voor iedereen. Ook voor jou."},

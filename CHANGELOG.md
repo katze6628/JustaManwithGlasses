@@ -1,5 +1,28 @@
 # Wat is er nieuw
 
+## 0.21.0-pre-alpha
+**Apsurt**
+- Het stadje heeft een naam: Apsurt, ver in Noord-Friesland. Op de hoofdweg staan plaatsnaamborden
+- In Apsurt lig je als passagier in de kofferbak en staan de boodschappen op de achterbank. Neem je een auto mee, dan ligt er dus soms al iemand
+
+**Autosloperij De Laatste Rit** (op het bedrijventerrein, L op de kaart)
+- Zet een auto in de pers, haal de hendel over en je krijgt een blokje en contant geld
+- Ligt er nog iemand achterin, dan hoor je dat. Je kunt de kofferbak openmaken, of de pers stoppen. Tot het te laat is. Dat is niet leuk om te zien
+- Rinus zit in de keet. Niet kloppen
+
+**Op straat**
+- Vera. Je komt haar één keer tegen. Ze is dronken, ze heeft een scooter, en daarna een probleem met haar been. Ze houdt je vast. Helpen mag, weglopen ook
+- Omaatjes willen oversteken. Je kunt ze helpen, of ze beroven. Ze laten hun tas niet zomaar los
+- Radio in de auto: O is aan of uit, L is de volgende zender. Zes zenders. Ook ander verkeer rijdt ermee rond
+- Het draaiorgel speelt vreemdere muziek
+
+**Opgelost**
+- Auto's houden afstand van de ambulance en gaan erlangs als hij stilstaat
+- Staat er een auto in de weg, dan haalt de ambulance in, of het team gaat verder te voet
+- De brancard gaat niet meer door auto's heen
+- Stemmen praten niet meer door elkaar
+- De kaart ging open als je een cijfer koos in een gesprek
+
 ## 0.20.0-pre-alpha
 **Leven op straat**
 - Bel je 112, dan komt de ambulance echt: met sirene over de weg naar je toe. Twee mensen stappen uit, helpen wie er ligt en nemen hem mee op de brancard. Je kunt blijven, weglopen, of met de ambulance vandoor gaan. H is dan de sirene

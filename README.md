@@ -23,6 +23,8 @@ Het resultaat?
 
 Een game waarin een doodgewone Nederlandse woonwijk het decor vormt voor een verzameling bijzonder slechte beslissingen, bizarre situaties, vreemde personages en gameplay waarvan je jezelf soms afvraagt waarom je dit eigenlijk aan het spelen bent.
 
+Het speelt in **Apsurt**, ergens ver in Noord-Friesland. Mensen van buiten vinden het een rare plek. Wat er precies raar is weten ze niet. In Apsurt zelf snapt niemand waar je het over hebt.
+
 Het project is ontstaan uit humor, experimenteren, programmeren met AI en vooral het idee om te kijken hoe ver je een compleet absurd concept kunt uitwerken.
 
 Het hoeft niet allemaal logisch te zijn. Het hoeft niet allemaal serieus te zijn. Maar het moet wel een eigen karakter hebben.

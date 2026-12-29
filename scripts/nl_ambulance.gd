@@ -183,7 +183,7 @@ func _stuur(L, dt: float) -> void:
 	if duwt and r.st != "in" and r.br: _duw(L, dt)
 func _duw(L, dt: float) -> void:
 	## de brancard is twee meter lang en botst zelf. De voorkant zwenkt om auto's en muren heen
-	var n: Node3D = r.br; var ri: Vector2 = r.get("bri", L.dir); ri = ri.slerp(L.dir, 1.0 - exp(-dt * 3.5)).normalized() if ri.dot(L.dir) > -.98 else ri.rotated(dt * 2.0)
+	var n: Node3D = r.br; var ri: Vector2 = r.get("bri", L.dir); if L.v > .06: ri = ri.slerp(L.dir, 1.0 - exp(-dt * 3.5)).normalized() if ri.dot(L.dir) > -.98 else ri.rotated(dt * 2.0)
 	for k in 3:
 		for a in [2.25, 1.55, .85]:
 			var p: Vector2 = L.p + ri * a; var q: Vector2 = _ruim(p, .36)
@@ -199,7 +199,7 @@ func _ruim(p: Vector2, r_: float) -> Vector2:
 	## deze plek, vrij van muren en van elke auto
 	var u: Vector3 = g.wereld.duw_stil(Vector3(p.x, 0, p.y), r_); var q := Vector2(u.x, u.z)
 	for a in V.wagens:
-		if a.af > 60.0: continue
+		if a.af > 60.0 and a != r.w: continue
 		var l: Vector2 = V._lokaal(a, q); var X: float = a.M.W + r_; var Z: float = a.M.L + r_
 		if absf(l.x) >= X or absf(l.y) >= Z: continue
 		if X - absf(l.x) < Z - absf(l.y): l.x = X * (1.0 if l.x >= 0 else -1.0)
@@ -230,7 +230,14 @@ func _klaar_ermee(weg_ := false) -> void:
 # ------------------------------------------------------------------ brancard en lichaam
 static var _st: ArrayMesh
 func _brancard() -> void:
-	var n := _maak_brancard(); add_child(n); r.br = n; var h = r.h[0]; n.global_position = Vector3(h.p.x, h.h, h.p.y); n.rotation.y = atan2(-h.dir.x, -h.dir.y)
+	var n := _maak_brancard(); add_child(n); r.br = n; var h = r.h[0]; n.global_position = Vector3(h.p.x, h.h, h.p.y)
+	# hij rijdt hem van de wagen af naar buiten: de kant op waar plek is, en niet over de patiënt heen
+	var best: Vector2 = -r.w.fwd; var bs := -INF
+	for k in 13:
+		var ri: Vector2 = (-r.w.fwd as Vector2).rotated((k + 1) / 2 * (.26 if k % 2 else -.26)); var sc := -float(k) * .05
+		for a in [.60, 1.42, 2.25]: var q: Vector2 = h.p + ri * a; sc -= _ruim(q, .36).distance_to(q) * 20.0; sc -= maxf(0.0, .75 - q.distance_to(r.s.p)) * 4.0
+		if sc > bs: bs = sc; best = ri
+	r["bri"] = best; h.dir = best; n.rotation.y = atan2(-best.x, -best.y); n.position += Vector3(best.x, 0, best.y) * 1.42
 var bij_gast := {}      # wagen -> brancard die de ander duwt
 func gast_brancard(w, q: Vector4) -> void:
 	var n = bij_gast.get(w.net_id)
