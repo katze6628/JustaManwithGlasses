@@ -26,7 +26,7 @@ static func _materiaal(o: Dictionary, mesh: ArrayMesh, n: String) -> Material:
 			m.shader = load("res://shaders/nl_broek.gdshader"); m.set_shader_parameter("schoen", 1.0 if o.mat == "schoen" else 0.0); var nn = F.tx(o.get("norm", "-"))
 			if nn: m.set_shader_parameter("reli", nn); m.set_shader_parameter("relief", 1.0)
 		"oog": m.shader = load("res://shaders/oog.gdshader"); var om_: Vector3 = mesh.get_meta("oog"); m.set_shader_parameter("oogp", Vector3(absf(om_.x), om_.y, -.0791)); m.set_shader_parameter("oog_y", mesh.get_meta("oog").y); m.set_shader_parameter("rood", .1)
-		"haar": m.shader = load("res://shaders/haar.gdshader"); var q: Array = o.kl; m.set_shader_parameter("kl", Vector3(q[0], q[1], q[2])); m.set_shader_parameter("grens", .8 if o.has("wimper") else .45); m.set_shader_parameter("kap", 1.0 if o.has("kap") else 0.0)
+		"haar": m.shader = load("res://shaders/haar.gdshader"); var q: Array = o.kl; m.set_shader_parameter("kl", Vector3(q[0], q[1], q[2])); m.set_shader_parameter("grens", .8 if o.has("wimper") else .45); m.set_shader_parameter("kap", 1.0 if o.has("kap") else 0.0); m.set_shader_parameter("kleur", t); preload("res://scripts/nl_haar.gd").erop(m, Vector3(q[0], q[1], q[2]), o)
 	m.set_shader_parameter("kleur", t); _mat[k] = m; return m
 func maak(n: String, jas: Color, soort: float, broek: Color) -> void:
 	naam = n; var mesh := laad(n); J = mesh.get_meta("joints"); maat = mesh.get_meta("maat"); skel = Skeleton3D.new(); add_child(skel); skel.scale = Vector3.ONE * maat; loc.resize(17); F0.resize(17)

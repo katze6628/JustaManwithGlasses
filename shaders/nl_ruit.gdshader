@@ -18,7 +18,7 @@ void fragment(){
 	vec3 wand=mix(vec3(.62,.59,.53),mix(vec3(.45,.50,.50),vec3(.55,.42,.34),h1(vec2(zd,4.))),step(.55,h1(vec2(zd,3.)))); vec3 k;
 	if(t==tm.z){ k=wand; if(ben>.5){ vec2 s=abs(vec2(q.x-mid.x,q.y+.05))-vec2(1.35,1.0); if(max(s.x,s.y)<0.) k=mix(vec3(.55,.60,.62),vec3(.10,.12,.09),smoothstep(-.35,-.1,-q.y-.1))*(1.-nl_avond)*1.6+vec3(.01); }      // doorzon: je kijkt er dwars doorheen naar de achtertuin
 		vec2 s2=abs(vec2(q.x-mid.x-1.7,q.y-.25))-vec2(.35,.28); if(max(s2.x,s2.y)<0.) k=mix(vec3(.3,.12,.08),vec3(.15,.25,.35),vn(q.xy*5.+zd)); }
-	else if(t==tm.y) k=r.y>0.?vec3(.78):mix(vec3(.30,.19,.11),vec3(.36,.34,.31),step(.5,h1(vec2(zd,6.))))*(.85+.25*step(.5,fract(q.x*6.)));
+	else if(t==tm.y) k=r.y>0.?vec3(mix(.42,.78,nl_avond)):mix(vec3(.30,.19,.11),vec3(.36,.34,.31),step(.5,h1(vec2(zd,6.))))*(.85+.25*step(.5,fract(q.x*6.)));
 	else { k=wand*.9; vec2 b=abs(vec2(q.z-D*.6,q.y+.35))-vec2(.55,.95); if(max(b.x,b.y)<0.) k=vec3(.20,.13,.08)*(.5+h1(floor(vec2(q.z*24.,q.y*3.)+zd))); }
 	// kleed, schilderijen, plint
 	float vl=mid.y-hw.y; float spg=h1(vec2(zd,7.))>.5?1.:-1.; vec3 nm=t==tm.z?vec3(0.,0.,-1.):(t==tm.y?vec3(0.,-sign(r.y),0.):vec3(-sign(r.x),0.,0.)); float glim=0.; float mlicht=0.;

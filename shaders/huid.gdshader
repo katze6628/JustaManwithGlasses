@@ -46,7 +46,7 @@ void fragment(){
 		c=mix(c,c*vec3(1.12,.66,.62),blos*((1.-smoothstep(0.,.034,length(vec2(ax-.046,y+.036))))*.55+(1.-smoothstep(0.,.020,length(vec2(rp.x,y+.038))))*.45)*(.75+.5*vn(rp*90.)));
 		c=mix(c,c*vec3(.72,.60,.68),(1.-smoothstep(.006,.022,length(vec2((ax-.034)*.75,y+.014))))*wallen);
 	}
-	c=pow(c,vec3(1.18))*vec3(1.,.94,.90)*lichter; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.02,1.03,.96),bleek);
+	c=pow(c,vec3(1.18))*vec3(.97,.94,.91)*lichter; c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.02,1.03,.96),bleek);
 	if(stuw>.01&&rp.y>1.46){ float h=smoothstep(1.47,1.53,rp.y); float lp=smoothstep(.030,.022,ax)*smoothstep(-.090,-.084,y)*(1.-smoothstep(-.062,-.054,y)); vec3 dr=mix(c*vec3(.98,.60,.58),c*vec3(.62,.42,.56),smoothstep(.35,.95,stuw)); c=mix(c,dr,h*stuw*.85); c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.62,.50,.80),lp*stuw*.8);
 		float pt=step(.86,vn(rp*2100.))*(1.-smoothstep(.016,.034,length(vec2(ax-.032,y+.004)))); c=mix(c,vec3(.30,.02,.03),pt*smoothstep(.5,1.,stuw)*.7); }      // stuwing, blauwe lippen, puntbloedingen rond de ogen
 	float bl,vlees; letsel(1.,c,R,S,bl,vlees); int k=rp.x<0.?0:1; vec4 b=breuk[k]; float sss=1.; float af; float x=armx(rp,af);
@@ -66,5 +66,6 @@ void fragment(){
 		vec3 pr=rp-vj[f]; float pal=-dot(pr,vdor); float wn=smoothstep(.0015,.0045,pal); float e2=abs(du+(vn(rp*420.)-.5)*.16)/.17; float a2=(1.-smoothstep(.85,1.05,e2))*wn*xx.y*aan;      // huid aan de palmzijde opengescheurd: vet, peesschede, bot
 		vec3 ww=mix(vec3(.50,.27,.08),vec3(.30,.03,.025),1.-smoothstep(.45,.75,e2)); ww=mix(ww,vec3(.72,.66,.55),(1.-smoothstep(.0,.0022,abs(rp.z-vj[f].z)))*(1.-smoothstep(.3,.6,e2))); c=mix(c,ww,a2); R=mix(R,.25,a2); S=mix(S,.6,a2); sss-=a2*.6; }
 	float gi=(k==0?gips.x:gips.y)*step(af,.09)*smoothstep(.07,.09,x)*(1.-smoothstep(1.10,1.12,x)); c=mix(c,vec3(.74,.72,.67)*(.86+.18*vn(rp*vec3(60.,240.,60.))),gi); R=mix(R,.85,gi); sss*=1.-gi;
-	EMISSION=vec3(.008,.0001,.0001)*bl*(1.-dicht*0.); ALBEDO=c; ROUGHNESS=clamp(R,.05,1.); SPECULAR=S; SSS_STRENGTH=.30*max(0.,sss)*(1.-bl); NORMAL=N;
+	if(rp.y>1.45){ float tz=(1.-smoothstep(.012,.045,ax))*smoothstep(-.075,-.02,y)*step(z,.03); R=mix(R,R*.72,tz*.8); S=mix(S,.52,tz*.6); float oor=smoothstep(.066,.076,ax)*smoothstep(-.07,-.03,y)*(1.-smoothstep(.02,.05,y)); BACKLIGHT=vec3(.55,.10,.05)*oor*max(0.,sss); c=mix(c,c*vec3(1.10,.86,.82),oor*.5); }
+	EMISSION=vec3(.008,.0001,.0001)*bl*(1.-dicht*0.); ALBEDO=c; ROUGHNESS=clamp(R,.05,1.); SPECULAR=S; SSS_STRENGTH=.26*max(0.,sss)*(1.-bl); NORMAL=N;
 }

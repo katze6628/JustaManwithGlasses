@@ -312,7 +312,7 @@ func _materiaal(o: Dictionary, mesh: ArrayMesh, stijl: Dictionary) -> Material:
 			if nn: m.set_shader_parameter("reli", nn); m.set_shader_parameter("relief", 1.0)
 		"oog": m.shader = load("res://shaders/oog.gdshader"); m.set_shader_parameter("oog_y", mesh.get_meta("oog").y); m.set_shader_parameter("rood", stijl.get("rood", .15))
 		"haar":
-			m.shader = load("res://shaders/haar.gdshader"); var k: Array = o.kl; var kl := Vector3(k[0], k[1], k[2]); m.set_shader_parameter("kl", stijl.get("haar", kl) if not o.has("wimper") else kl); m.set_shader_parameter("grens", .8 if o.has("wimper") else .45); m.set_shader_parameter("kap", 1.0 if o.has("kap") else 0.0)
+			m.shader = load("res://shaders/haar.gdshader"); var k: Array = o.kl; m.set_shader_parameter("kleur", tx(o.tex)); var kl := Vector3(k[0], k[1], k[2]); m.set_shader_parameter("kl", stijl.get("haar", kl) if not o.has("wimper") else kl); m.set_shader_parameter("grens", .8 if o.has("wimper") else .45); m.set_shader_parameter("kap", 1.0 if o.has("kap") else 0.0); preload("res://scripts/nl_haar.gd").erop(m, stijl.get("haar", kl), o)
 		"bril": var b := StandardMaterial3D.new(); b.albedo_color = Color(.012, .012, .014); b.roughness = .24; b.cull_mode = BaseMaterial3D.CULL_DISABLED; return b
 		"glas": var b := StandardMaterial3D.new(); b.albedo_color = Color(.8, .88, .9, .06); b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; b.roughness = .12; b.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; b.cull_mode = BaseMaterial3D.CULL_DISABLED; return b
 		_: var b := StandardMaterial3D.new(); b.albedo_texture = t; b.roughness = .24; b.cull_mode = BaseMaterial3D.CULL_DISABLED; b.albedo_color = Color(.80, .76, .68) if o.mat == "tand" else Color.WHITE; return b

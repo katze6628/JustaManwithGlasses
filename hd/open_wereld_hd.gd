@@ -4,7 +4,7 @@ extends "res://scripts/open_wereld.gd"
 const STAND := ["LAAG", "MIDDEN", "HOOG", "ULTRA"]
 const KR := 18; const KL := 19      # eigen lagen: gebouwen voor de hoogtekaart, en het omzetvlak
 const GEMEEN := ["steen", "wit", "creme", "antraciet", "deur", "plaat", "beton", "betonlicht", "zink", "staal", "mast", "dorpel", "zwart", "rubber", "grijsplastic", "deksel", "schutting", "hout", "potdeksel", "golf", "dakleer", "tas", "rood", "blauw", "pan", "glas", "keper", "elleboog", "tegel", "asfalt", "fietspad", "parkeer", "aarde", "gras", "terras", "water", "bast", "halm", "riet", "haag", "beuk", "helder", "lamp"]
-const LAK_ := ["nl_lak", "nl_deel", "nl_jas", "nl_broek", "huid", "haar"]
+const LAK_ := ["nl_lak", "nl_deel", "nl_jas", "nl_broek", "huid", "haar", "haar_lok"]
 static var hd_gemeld := false
 # wat er per stand aan staat; de meting zet ze los aan en uit
 var o := {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": false, "sdfgi": false, "mist3d": false, "msaa": 1, "smaa": true, "aniso": 4, "schaduw": 1, "occ": true, "ver": 1.0, "gras": 30.0, "regen": 4200, "schaal": 1.0}
@@ -16,6 +16,7 @@ func _enter_tree() -> void:
 	RenderingServer.global_shader_parameter_add("hd_zicht", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, _leeg); RenderingServer.global_shader_parameter_add("hd_vak", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 160, 0))
 static var _leeg: ImageTexture
 func _ready() -> void:
+	Inst.lees(); var kw := int(OS.get_environment("KWAL")) if OS.has_environment("KWAL") else mini(Inst.D.kwal, 3); load("res://scripts/nl_haar.gd").lagen = 0 if DisplayServer.get_name() == "headless" else [0, 8, 14, 20][kw]
 	_stoffen(); super(); _hoogtekaart(); _spiegels(); _regen_hd(); wereld.child_entered_tree.connect(_vak_erbij)
 	for n in wereld.get_children(): _vak_erbij(n)
 	halmen = load("res://hd/hd_gras.gd").new(); add_child(halmen); halmen.start(self)
@@ -127,6 +128,7 @@ func _regen_hd() -> void:
 	pm_s = pm_r.duplicate(); pm_s.set_shader_parameter("spetter", 1); sm_ = ShaderMaterial.new(); sm_.shader = load("res://hd/shaders/hd_spetter.gdshader"); spat = GPUParticles3D.new(); spat.emitting = false; spat.process_material = pm_s; spat.material_override = sm_; spat.draw_pass_1 = q; spat.lifetime = .28; spat.visibility_aabb = AABB(Vector3(-14, -14, -14), Vector3(28, 28, 28)); spat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(spat)
 # ------------------------------------------------------------------ sfeer
 func _basis() -> void:
+	RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_HIGH if kwal > 1 else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM); RenderingServer.sub_surface_scattering_set_scale(.055, .012)
 	env.tonemap_agx_contrast = 1.32; env.adjustment_contrast = 1.0; env.fog_aerial_perspective = .85; env.fog_height = 3.0; env.fog_height_density = .012; env.fog_sky_affect = .12; env.glow_intensity = .5; env.glow_hdr_threshold = 1.15; env.glow_bloom = .02; env.ssr_fade_in = .12; env.ssr_fade_out = 1.5; env.ssr_depth_tolerance = .35
 	var g := Gradient.new(); g.offsets = PackedFloat32Array([0, .22, .55, .85, 1]); g.colors = PackedColorArray([Color(.004, .008, .014), Color(.207, .220, .230), Color(.552, .550, .542), Color(.862, .850, .832), Color(1, .992, .978)]); var t := GradientTexture1D.new(); t.gradient = g; t.width = 256; env.adjustment_color_correction = t      # schaduw iets koeler, licht iets warmer
 	zon.directional_shadow_max_distance = 85; zon.shadow_blur = 1.6; zon.light_angular_distance = 2.5; zon.shadow_normal_bias = 1.2; RenderingServer.screen_space_roughness_limiter_set_active(true, .25, .18)
