@@ -1,7 +1,7 @@
 shader_type sky;
 #include "res://shaders/nl_tex.gdshaderinc"
 // Lucht met een echte zon: strooilicht, wolken die licht vangen aan de zonkant, schemer, sterren. Snachts de gescande wolken met de gloed van de kassen.
-uniform sampler2D foto : filter_linear, repeat_enable; uniform float schemer = 0.0; uniform vec3 zon_r = vec3(.4,.6,-.3); uniform float wolk = .9; uniform float vrij = 0.; uniform float schuif = 0.; uniform int fijnheid = 4;
+uniform sampler2D foto : filter_linear, repeat_enable; uniform float schemer = 0.0; uniform vec3 zon_r = vec3(.4,.6,-.3); uniform float wolk = .9; uniform float vrij = 0.; uniform float nacht = 0.; uniform float schuif = 0.; uniform int fijnheid = 4;
 const vec3 RAY=vec3(.050,.112,.255);
 vec3 zonlicht(float h){ return exp(-RAY*.72/(max(h,-.02)+.045)); }
 float hg(float mu,float g){ return (1.-g*g)/pow(1.+g*g-2.*g*mu,1.5)*.0796; }
@@ -29,7 +29,7 @@ void sky(){
 	// nacht
 	float el=asin(clamp(yy,0.,1.))/1.5708; float az=atan(R.z,R.x)/6.28318; vec3 n=texture(foto,vec2(az+.6+schuif*.004,clamp(1.-el,.004,.996))).rgb*.010*(.35+.65*wolk); n+=vec3(.105,.060,.030)*exp(-yy*5.)*(.35+.65*d*wolk)*(.6+.8*smoothstep(.0,1.,R.x)); n+=vec3(.006,.010,.020)*(1.-wolk);
 	if(!AT_CUBEMAP_PASS&&y>.02){ vec3 sg=R*210.; vec3 si=floor(sg); float sh=fract(sin(dot(si,vec3(127.1,311.7,74.7)))*43758.5); float ster=step(.9965,sh)*smoothstep(.55,.0,length(fract(sg)-.5))*(.6+.4*sin(TIME*3.+sh*900.)); n+=vec3(.8,.88,1.)*ster*.55*(1.-smoothstep(.2,.7,wolk))*smoothstep(.02,.35,y); }
-	c=mix(c,n,nl_avond);
-	if(y<=0.){ vec3 horiz=c; vec3 grond=mix(mix(vec3(.62,.64,.64),vec3(.16,.16,.18),schemer),vec3(.030,.022,.018),nl_avond); grond=mix(grond,(zonlicht(S.y)*max(S.y,0.)*1.5+vec3(.26,.32,.42)*dagl)*vec3(1.05,1.,.92)*(1.-nl_avond)+vec3(.03,.022,.018)*nl_avond,hel); c=mix(horiz,grond*.20,smoothstep(.0,-.10,y)); }      // de grond kaatst veel minder licht terug dan de lucht geeft
+	c=mix(c,n,nacht);
+	if(y<=0.){ vec3 horiz=c; vec3 grond=mix(mix(vec3(.62,.64,.64),vec3(.16,.16,.18),schemer),vec3(.030,.022,.018),nacht); grond=mix(grond,(zonlicht(S.y)*max(S.y,0.)*1.5+vec3(.26,.32,.42)*dagl)*vec3(1.05,1.,.92)*(1.-nacht)+vec3(.03,.022,.018)*nacht,hel); c=mix(horiz,grond*.20,smoothstep(.0,-.10,y)); }      // de grond kaatst veel minder licht terug dan de lucht geeft
 	COLOR=c;
 }

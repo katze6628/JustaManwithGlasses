@@ -66,11 +66,11 @@ func _licht(dt: float) -> void:
 	if r.y < -.06: r = Vector3(-r.x, .75, -r.z * .6 - .2).normalized()      # snachts de maan, hoog aan de andere kant
 	else: r.y = maxf(r.y, .012); r = r.normalized()
 	zon.basis = Basis.looking_at(-r, Vector3.UP); var diffuus := (.62 * a + .16 * b) * grijs + .035 * c * (1.0 - dag.wolk * .7)
-	var e := 2.3 * vrij + diffuus; zon.light_energy = e; zon.light_color = (k * (2.3 * vrij / maxf(e, .001)) + (Color(1.0, .97, .93) * a + Color(.85, .82, .95) * b + Color(.55, .65, 1.0) * c) * (diffuus / maxf(e, .001))); zon.light_specular = .55 * vrij
+	var e := 2.7 * vrij + diffuus; zon.light_energy = e; zon.light_color = (k * (2.7 * vrij / maxf(e, .001)) + (Color(1.0, .97, .93) * a + Color(.85, .82, .95) * b + Color(.55, .65, 1.0) * c) * (diffuus / maxf(e, .001))); zon.light_specular = .55 * vrij
 	zon.light_angular_distance = lerpf(5.0, .6, vrij) if kwal > 1 else 0.0; zon.shadow_blur = lerpf(2.6, 1.0, vrij); zon.light_volumetric_fog_energy = 1.0 + 1.2 * vrij
 	env.ambient_light_color = Color(.95, .74, .56); env.ambient_light_sky_contribution = 1.0 - .55 * c; env.adjustment_contrast = 1.14 - .12 * c; env.ambient_light_energy = 1.0 * a + 1.05 * b + .16 * c; env.tonemap_exposure = belicht(1.0, 1.55, 2.3)
 	env.volumetric_fog_density = (.004 * a + .010 * b + .014 * c) * (.5 + nat); env.volumetric_fog_albedo = Color(.8, .83, .86); env.volumetric_fog_ambient_inject = .10 * a + .12 * b
-	lucht.set_shader_parameter("schemer", clampf(b * 1.2, 0, 1) * (1.0 - c)); lucht.set_shader_parameter("zon_r", dag.richting()); lucht.set_shader_parameter("wolk", dag.wolk); lucht.set_shader_parameter("vrij", vrij); lucht.set_shader_parameter("schuif", (dag.dag * 24.0 + dag.uur) * 1.4)
+	lucht.set_shader_parameter("schemer", clampf(b * 1.2, 0, 1) * (1.0 - c)); lucht.set_shader_parameter("zon_r", dag.richting()); lucht.set_shader_parameter("wolk", dag.wolk); lucht.set_shader_parameter("vrij", vrij); lucht.set_shader_parameter("nacht", c); lucht.set_shader_parameter("schuif", (dag.dag * 24.0 + dag.uur) * 1.4)
 	var av := .72 * b + c; RenderingServer.global_shader_parameter_set("nl_nat", dag.vocht); RenderingServer.global_shader_parameter_set("nl_zonr", Vector4(r.x, r.y, r.z, vrij)); RenderingServer.global_shader_parameter_set("nl_zon", Vector4(k.r, k.g, k.b, 0) * vrij * (2.3 * clampf(dag.hoogte() * 1.6 + .12, 0, 1)) + Vector4(0, 0, 0, nat))
 	if absf(av - wereld.avond) > .004 or dt >= 1: wereld.zet_avond(av)
 func belicht(dag_: float, schemer_: float, nacht_: float) -> float:
