@@ -14,6 +14,10 @@ static func _pol() -> ArrayMesh:
 		for q in [[p - x * w, 0.0], [p + x * w, 0.0], [p - x * w * .8 + d * b * .28 + Vector3(0, h * .55, 0), .55], [p + x * w * .8 + d * b * .28 + Vector3(0, h * .55, 0), .55], [p + d * b + Vector3(0, h * .93, 0), 1.0]]: P.append(q[0]); N.append((d * -.5 + Vector3(0, .8, 0)).normalized()); C.append(Color(q[1], z, 0))
 		I.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4])
 	var m := ArrayMesh.new(); var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[0] = P; ar[1] = N; ar[Mesh.ARRAY_COLOR] = C; ar[Mesh.ARRAY_INDEX] = I; m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); return m
+static func _uit(d: Dictionary, k: Vector2i, id: int) -> void:
+	if not d.has(k): return
+	d[k].erase(id)
+	if d[k].is_empty(): d.erase(k)
 var wacht: Array = []
 func grond(n: MeshInstance3D) -> void: if n.mesh is ArrayMesh: wacht.append([n, null, 0, null])
 func _roosters(us: int) -> void:
@@ -25,8 +29,8 @@ func _roosters(us: int) -> void:
 			wacht.pop_front()
 			if w[2] > 0 and is_instance_valid(w[0]):
 				for k in w[3]:
-					if vlak.has(k): vlak[k].erase(w[0].get_instance_id())
-					if hard.has(k): hard[k].erase(w[0].get_instance_id())
+					_uit(vlak, k, w[0].get_instance_id())
+					_uit(hard, k, w[0].get_instance_id())
 			continue
 		var n: MeshInstance3D = w[0]; var m: Mesh = n.mesh
 		if not meshen.has(m):
@@ -56,8 +60,8 @@ func _roosters(us: int) -> void:
 		var van: Array = w[3]; wacht.pop_front(); klaar_ = true
 		if van.size(): n.tree_exiting.connect(func():
 			for k in van:
-				if vlak.has(k): vlak[k].erase(id)
-				if hard.has(k): hard[k].erase(id))
+				_uit(vlak, k, id)
+				_uit(hard, k, id))
 	if klaar_: nu = Vector2i(99999, 0)      # er is nieuw gras bij: opnieuw kijken wat er nog mist
 static func _raakt(k: Vector2i, t: Array) -> bool:
 	var h := [Vector2(k) * V, Vector2(k + Vector2i(1, 0)) * V, Vector2(k + Vector2i(1, 1)) * V, Vector2(k + Vector2i(0, 1)) * V]
@@ -77,7 +81,10 @@ func tik(p: Vector3, tempo := 1) -> void:
 	stof.set_shader_parameter("voet", Vector4(p.x, p.y, p.z, straal)); var c := Vector2i(floori(p.x / V), floori(p.z / V)); var R := ceili(straal / V)
 	if c != nu and dicht > 0.0:
 		nu = c; rij.clear()
-		for k in vak.keys(): if (Vector2(k) - Vector2(c)).length() > R + 1.5: if vak[k]: vak[k].queue_free(); vak.erase(k)
+		for k in vak.keys():
+			if (Vector2(k) - Vector2(c)).length() <= R + 1.5: continue
+			if vak[k]: vak[k].queue_free()
+			vak.erase(k)      # ook een leeg vak: anders groeit daar nooit meer gras
 		for d in range(0, R + 1): for x in range(-d, d + 1): for z in range(-d, d + 1): if maxi(absi(x), absi(z)) == d and Vector2(x, z).length() <= R + .5 and not vak.has(c + Vector2i(x, z)) and vlak.has(c + Vector2i(x, z)): rij.append(c + Vector2i(x, z))
 		for k in vak: if vak[k]: _uitdun(k, p)
 	if tempo > 1:
