@@ -75,7 +75,7 @@ func _licht(dt: float) -> void:
 	if absf(av - wereld.avond) > .004 or dt >= 1: wereld.zet_avond(av)
 func belicht(dag_: float, schemer_: float, nacht_: float) -> float:
 	## het oog went: in de volle zon knijpt het toe
-	return lerpf(dag_, dag_ * lerpf(1.30, .92, smoothstep(.04, .45, dag.hoogte())), dag.vrij()) * tw.x + schemer_ * tw.y + nacht_ * tw.z
+	return lerpf(dag_, dag_ * lerpf(1.42, 1.04, smoothstep(.04, .45, dag.hoogte())), dag.vrij()) * tw.x + schemer_ * tw.y + nacht_ * tw.z
 func _process(d: float) -> void:
 	var dt := minf(d, .05)
 	klok += dt
@@ -126,7 +126,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not verkeer.rijdt and (spel and spel.klik(e.button_index) or roof.klik(e.button_index)): return
 	elif (e is InputEventKey or e is InputEventJoypadButton) and rijder and rijder.actie(e): return
 	elif e is InputEventJoypadButton and e.pressed and rijder.knop(e.button_index): return
-	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y: if not net.aan() or net.is_host(): dag.spoel = 2.0
+	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y:
+		if not net.aan() or net.is_host(): dag.spoel = 2.0
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if rijder.toets(e.physical_keycode): return
 		match e.physical_keycode:

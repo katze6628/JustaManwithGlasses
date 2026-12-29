@@ -8,7 +8,7 @@ const LAK_ := ["nl_lak", "nl_deel", "nl_jas", "nl_broek", "huid", "haar"]
 static var hd_gemeld := false
 # wat er per stand aan staat; de meting zet ze los aan en uit
 var o := {"zicht": true, "probe": true, "ssao": true, "ssr": true, "ssil": false, "sdfgi": false, "mist3d": false, "msaa": 1, "smaa": true, "aniso": 4, "schaduw": 1, "occ": true, "ver": 1.0, "gras": 30.0, "regen": 4200, "schaal": 1.0}
-var _vast := []; var hk: SubViewport; var hz: SubViewport; var hcam: Camera3D; var hplek := Vector2(1e6, 0); var hvuil := true; var hklok := 0.0; var probes: Array = []; var pi_ := 0; var pplek := Vector3(1e6, 0, 0); var pfase := 0.0; var wacht: Array = []; var zicht_k := 0.0; var spat: GPUParticles3D; var pm_r: ShaderMaterial; var pm_s: ShaderMaterial; var rm_: ShaderMaterial; var sm_: ShaderMaterial; var naam_van := {}; var occ := {}; var meting = null; var plaatje := false
+var rommel: Node3D; var halmen: Node3D; var _vast := []; var hk: SubViewport; var hz: SubViewport; var hcam: Camera3D; var hplek := Vector2(1e6, 0); var hvuil := true; var hklok := 0.0; var probes: Array = []; var pi_ := 0; var pplek := Vector3(1e6, 0, 0); var pfase := 0.0; var wacht: Array = []; var zicht_k := 0.0; var spat: GPUParticles3D; var pm_r: ShaderMaterial; var pm_s: ShaderMaterial; var rm_: ShaderMaterial; var sm_: ShaderMaterial; var naam_van := {}; var occ := {}; var meting = null; var plaatje := false
 func _enter_tree() -> void:
 	super()
 	if hd_gemeld: return
@@ -18,6 +18,8 @@ static var _leeg: ImageTexture
 func _ready() -> void:
 	_stoffen(); super(); _hoogtekaart(); _spiegels(); _regen_hd(); wereld.child_entered_tree.connect(_vak_erbij)
 	for n in wereld.get_children(): _vak_erbij(n)
+	halmen = load("res://hd/hd_gras.gd").new(); add_child(halmen); halmen.start(self)
+	rommel = load("res://hd/hd_rommel.gd").new(); add_child(rommel); rommel.start(self); _verwerk(true)
 	lucht.shader = load("res://hd/shaders/hd_lucht.gdshader"); _basis(); _kwaliteit(); _licht(1.0)
 	if tour == "" and not OS.has_environment("KWAL"): Inst.beeld(self)
 	# lens: heel lichte vignet en filmkorrel, zoals een echte camera
@@ -80,6 +82,8 @@ func _verwerk(alles := false) -> void:
 		if n is MultiMeshInstance3D: n.set_meta("soort", "gras" if n.visibility_range_end == 34.0 else ("riet" if n.visibility_range_end == 90.0 else "")); n.visibility_range_end_margin = 0.0; _afstand(n); continue
 		if n is MeshInstance3D:
 			var s: String = naam_van.get(n.mesh, "")
+			if halmen and n.mesh is ArrayMesh and not s.begins_with("boom") and not s.begins_with("huis"): halmen.grond(n)
+			if s.begins_with("boom") and rommel: rommel.boom(n)
 			if s != "" and not s.begins_with("boom"):
 				var b: AABB = n.mesh.get_aabb()
 				if b.end.y > .7 and maxf(b.size.x, b.size.z) > .5: n.layers |= 1 << KR; hvuil = true
@@ -91,7 +95,7 @@ func _afstand(n: GeometryInstance3D) -> void:
 	if n is MultiMeshInstance3D:
 		n.add_to_group("hd_ver")
 		match n.get_meta("soort", ""):
-			"gras": n.visibility_range_end = o.gras + 11.0
+			"gras": n.visibility_range_end = o.gras + 11.0; n.visible = kwal == 0      # vanaf Midden groeit er echt gras
 			"riet": n.visibility_range_end = 91.0
 		return
 	var v: Vector2 = n.get_meta("ver0", Vector2.ZERO)
@@ -132,6 +136,8 @@ func _kwaliteit() -> void:
 	kwal = clampi(kwal, 0, 3); var k := kwal
 	o = STANDEN[k].duplicate(); toepassen()
 func toepassen() -> void:
+	if halmen: halmen.straal = [0.0, 16.0, 26.0, 38.0][kwal]; halmen.dicht = [.0, .55, 1.0, 1.5][kwal]; halmen.opnieuw()
+	if rommel: rommel.r_ = [1, 2, 3, 4][kwal]; rommel.dichtheid = [.0, .6, 1.0, 1.35][kwal]; rommel.leeg()
 	lucht.set_shader_parameter("fijnheid", [2, 3, 4, 5][kwal])
 	## alle keuzes uit o doorvoeren; geldt alleen voor dit venster
 	var v := get_viewport(); var s: int = o.schaduw; v.msaa_3d = o.msaa; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if o.smaa else Viewport.SCREEN_SPACE_AA_DISABLED; v.anisotropic_filtering_level = o.aniso; v.use_occlusion_culling = o.occ; v.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if o.schaal < 1 else Viewport.SCALING_3D_MODE_BILINEAR; v.scaling_3d_scale = o.schaal; v.fsr_sharpness = 1.0; v.mesh_lod_threshold = [2.0, 1.2, 1.0, .5][s]; v.positional_shadow_atlas_size = [2048, 4096, 4096, 8192][s]
@@ -154,11 +160,17 @@ func _licht(dt: float) -> void:
 	for m in [rm_, sm_]: m.set_shader_parameter("schemer", clampf(b + c, 0, 1))
 	var g: float = wereld.hoogte(cam.global_position); pm_r.set_shader_parameter("grond", g); pm_s.set_shader_parameter("grond", g)
 func _process(d: float) -> void:
-	_verwerk(); super(d); if meting: meting.tik(d)
+	_verwerk(); super(d); if halmen: halmen.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
+	if rommel: rommel.tik(jebbe.position if not verkeer.rijdt else cam.global_position)
+	if meting: meting.tik(d)
 	_kaart(minf(d, .05)); _spiegel(minf(d, .05)); regen.position = cam.global_position + Vector3(0, 5.0, 0) - cam.global_basis.z * Vector3(4, 0, 4); spat.global_position = cam.global_position - cam.global_basis.z * Vector3(5, 0, 5); spat.emitting = nat > .3 and not gepauzeerd
 func na_foto(p: Vector3) -> void:
 	## voor vaste beelden: alles in een keer klaarzetten
-	plaatje = true; _verwerk(true); hvuil = true; hklok = 9; pplek = Vector3(1e6, 0, 0); pfase = 0; hplek = Vector2(1e6, 0)
+	plaatje = true; _verwerk(true)
+	if rommel:
+		rommel.tik(p); halmen.tik(p, 999)
+		while rommel.rij.size(): rommel._vul(rommel.rij.pop_front())
+	hvuil = true; hklok = 9; pplek = Vector3(1e6, 0, 0); pfase = 0; hplek = Vector2(1e6, 0)
 func _uitleg() -> void:
 	super(); pass
 func _input(e: InputEvent) -> void:
