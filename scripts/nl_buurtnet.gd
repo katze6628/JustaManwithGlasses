@@ -62,7 +62,7 @@ func _stuur_lopers() -> void:
 	for w in U.lopers:
 		if w.baas != 0 or w.vast and not w.deel.has("gw") and not w.deel.has("leven") or not ander_bij(w.p, BEREIK): continue
 		if not gezonden.has(w.nid) or w.nid == 0: _meld(w, {"s": "loper", "naam": w.mens.naam, "kl": _kl(w.mens), "soort": w.soort if w.soort in ["", "hond", "paraplu"] else "", "p": w.p, "gang": w.gang, "lv": w.deel.get("leven", "")})
-		var d: Dictionary = w.deel; ids.append(w.nid); v.append_array([w.p.x, w.p.y, w.dir.x, w.dir.y, w.v if w.n.visible else -9.0, d.get("schrik", 0.0), d.get("buig", 0.0), d.get("buikgreep", 0.0), d.get("graai", 0.0), d.get("stoot", 0.0)])
+		var d: Dictionary = w.deel; ids.append(w.nid); v.append_array([w.p.x, w.p.y, w.dir.x, w.dir.y, w.v if w.n.visible else -9.0, d.get("schrik", 0.0) if d.get("kniel", 0.0) < .02 else -float(d.kniel), -1.0 if d.has("duwt") else d.get("buig", 0.0), d.get("buikgreep", 0.0), d.get("graai", 0.0), d.get("stoot", 0.0)])
 		if d.has("gw") and hashes.get(w.nid, 0) != d.gw.klap: hashes[w.nid] = d.gw.klap; wonden.rpc(w.nid, d.gw.wond, d.gw.mate, d.get("vlek", []))
 	for w in U.fietsers:
 		if w.baas != 0 or not ander_bij(w.c, BEREIK): continue
@@ -183,6 +183,9 @@ func loper(w, dt: float) -> void:
 	w.klok += dt; w.deel.erase("wacht")
 	if w.doel.is_empty(): U._houding(w, dt); return
 	var d: Dictionary = w.doel; w.n.visible = d.v > -8.0; var v: float = maxf(0.0, d.v); d.p += d.d * v * dt; w.p = d.p if w.p.distance_to(d.p) > 4.0 else w.p.lerp(d.p, 1 - exp(-dt * 9.0)); w.v = lerpf(w.v, v, 1 - exp(-dt * 8.0)); w.dir = w.dir.slerp(d.d, 1 - exp(-dt * 9.0)).normalized() if w.dir.dot(d.d) > -.99 else d.d; w.h = lerpf(w.h, Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)), 1 - exp(-dt * 12)); var nm := ["schrik", "buig", "buikgreep", "graai", "stoot"]
+	if d.x[0] < -.01 or w.deel.has("kniel"): w.deel["kniel"] = lerpf(w.deel.get("kniel", 0.0), clampf(-d.x[0], 0, 1), 1 - exp(-dt * 12.0)); if w.deel.kniel < .02: w.deel.erase("kniel")      # hulpverlener op de knieen
+	if d.x[1] < -.5: w.deel["duwt"] = 1.0
+	else: w.deel.erase("duwt")
 	for i in 5: if d.x[i] > .01 or w.deel.has(nm[i]): w.deel[nm[i]] = lerpf(w.deel.get(nm[i], 0.0), clampf(d.x[i], 0, 1.2), 1 - exp(-dt * 14.0))
 	w.dt_ += dt; var n: int = U._zuinig(w.af, Vector3(w.p.x, 1, w.p.y)); w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); if (U.teller + w.teller) % n == 0: U._houding(w, w.dt_); w.dt_ = 0.0
 func fietser(w, dt: float) -> void:
