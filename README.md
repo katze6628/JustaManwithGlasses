@@ -150,6 +150,12 @@ Geeft Cor op, dan bepaal jij of het klaar is.
 
 Je kunt voorbijgangers slaan, en sommigen slaan terug. In de keuken van De Uitbuiter ligt een koksmes. Wat je daarmee doet is grof, bloederig en helemaal jouw keuze: zwaar letsel gebeurt alleen zolang je de knop ingedrukt houdt. Loslaten is ophouden, en 112 bellen kan altijd.
 
+### 🕯️ Wat er daarna gebeurt
+
+De bewoners hebben een naam, en er is er maar één van. Sterft iemand, dan is die plek in de straat voortaan leeg. Zijn telefoon gaat nog wel. Later liggen er bloemen, en soms staat er iemand naast die vraagt of je hem gekend hebt.
+
+![Bloemen op de stoep](docs/bloemen.jpg)
+
 ### 🚲 Fietsen en sloten
 
 Trap iemand van zijn fiets, of zeg dat hij moet afstappen, en rijd er zelf op weg. In de polder liggen sloten. Daar rijd je vroeg of laat in.
@@ -297,6 +303,8 @@ Het botsings- en letselmodel is gebaseerd op verschillende wetenschappelijke ond
 - **K. Campbell (1974):** relatie tussen energieabsorptie bij vervorming (crush energy) en de impactsnelheid, volgens de formule `b0 + b1 × crush`.
 - **Otte & Haasper:** onderzoek naar onderbeenfracturen veroorzaakt door autobumpers. [Publicatie](https://pmc.ncbi.nlm.nih.gov/articles/PMC3217507/)
 - **AAA Foundation for Traffic Safety (2011)** en **Rosén & Sander (2009):** onderzoek naar het risico op letsel bij verschillende botssnelheden.
+- **De Leva (1996):** verdeling van het lichaamsgewicht over de lichaamsdelen, vereenvoudigd tot vijftien punten.
+- **Searle (1993):** hoe ver iemand wordt weggeworpen bij een aanrijding, gebruikt om de val en het glijden te controleren.
 - **Injury Severity Score (ISS), Baker (1974):** gebruikt als basis voor de benadering van de ernst van letsel.
 
 Dit model is vereenvoudigd en aangepast voor gebruik in een videogame. Het is uitsluitend bedoeld voor simulatie en entertainment en is nadrukkelijk geen forensisch, medisch of wetenschappelijk beoordelingsinstrument.

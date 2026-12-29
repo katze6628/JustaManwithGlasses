@@ -1,5 +1,22 @@
 # Wat is er nieuw
 
+## 0.16.0-test
+**Opgelost**
+- Wie was neergestoken, gleed over de grond. Lichamen blijven nu liggen waar ze liggen
+- Bij snijden en omdraaien kon iemand omhoog schieten. Dat gebeurt niet meer
+
+**Natuurkunde van het lichaam**
+- Elk lichaamsdeel weegt wat het echt weegt. Een klap tegen een hand duwt niet meer het hele lijf weg
+- Glijden over straat en weggeworpen worden gaat zo ver als volgens de formules hoort
+- Nek, heupen, knieën en ellebogen buigen niet verder dan bij een mens
+- Wie bij bewustzijn is, vangt zichzelf op: kin op de borst, handen vooruit. Wie bewusteloos is, valt slap en hard
+
+**Wat geweld aanricht**
+- Bewoners hebben een naam. Wie dood is, komt niet meer terug, ook niet na opnieuw opstarten
+- Er wordt naar ze gebeld. Er komen bloemen, en iemand die ernaast staat
+- De buurt praat erover en de straat wordt leger
+- Aangeven kan. In het menu kun je een nieuwe buurt beginnen
+
 ## 0.15.0-test
 **Samen spelen**
 - Jullie zien nu dezelfde voorbijgangers en fietsers, op dezelfde plek

@@ -41,7 +41,7 @@ func _chauffeurs(dt: float) -> void:
 		if w.los and (w.op_afstand or w.chauf_van or w.mee_m or w == R.auto or w == R.mee): _spelers_in(w, dt)
 		if w.chauf and (w.af > (46.0 if w.chauf_van == 0 else 65.0) or not w.bestuurd or w.speler): w.chauf.queue_free(); w.chauf = null
 		if not w.chauf and w.bestuurd and not w.speler and not w.op_afstand and w.af < 38.0:
-			var h := absi(hash(w.id * 7919 + 13)); w.chauf_n = Mens.NAMEN[h % 8]; w.chauf_jas = JAS[(h / 8) % JAS.size()]; w.slot = (h / 64) % 100 < 35; var m = Mens.new(); w.lijf.add_child(m); m.maak(w.chauf_n, w.chauf_jas, 0.0, Color(1, 1, 1)); m.greep(true); w.chauf = m; zit(m, w.M, w.stuur, 0.0, w.id)
+			var h := absi(hash(w.id * 7919 + 13)); var lv: Array = g.spel.schuld.levenden() if g.spel and g.spel.schuld else Mens.NAMEN; w.chauf_n = lv[h % lv.size()] if lv.size() else "henk"; w.chauf_jas = JAS[(h / 8) % JAS.size()]; w.slot = (h / 64) % 100 < 35; var m = Mens.new(); w.lijf.add_child(m); m.maak(w.chauf_n, w.chauf_jas, 0.0, Color(1, 1, 1)); m.greep(true); w.chauf = m; zit(m, w.M, w.stuur, 0.0, w.id)
 		if w.chauf and w.af < 38.0 and (n + w.id) % (2 if w.af < 9.0 else 6) == 0:
 			var kijk := sin(g.klok * .37 + w.id) * 9.0
 			if w.af < 4.5: var l: Vector2 = V._lokaal(w, Vector2(g.jebbe.position.x, g.jebbe.position.z)); kijk = clampf(rad_to_deg(atan2(-(l.x + .37), -(l.y - w.M.stoel.z))), -78, 78)
@@ -120,7 +120,9 @@ func raak(soort: String) -> void:
 	klappen += 1; U.geweld(Vector2(p.x, p.z)); var v := {"grond": 7.5, "schop": 10.5, "stamp": 9.0}[soort] as float * randf_range(.85, 1.1); var ri: Vector3 = -Basis(Vector3.UP, j.yaw).z * (1.0 if soort == "schop" else .25) + Vector3(0, .12 if soort == "schop" else -1.0, 0); var u: Dictionary = g.spel.geweld.raak_liggend(s, mik) if soort == "grond" and g.spel.geweld.mes_uit else s.klop(mik, v, soort, ri.normalized()); R.schud = maxf(R.schud, .10 + v * .012); smeek_t = randf_range(.8, 2.0)
 	if u.get("bloed", 0) > 0: bloed.global_position = p + Vector3(0, .05, 0); (bloed.process_material as ParticleProcessMaterial).direction = Vector3(ri.x, .8, ri.z); bloed.amount_ratio = clampf(u.bloed, .1, 1); bloed.restart()
 	if u.has("tand"): _tand(p, ri)
-	if u.has("tekst"): R.zeg(u.tekst, 3.5)
+	if klappen % 3 == 2 and s.bewust > .5: g.spel.schuld.smeek(s)
+	if klappen % 5 == 4: g.spel.schuld.telefoon(s)
+	if u.get("tekst", "") != "": R.zeg(u.tekst, 3.5)
 func _tand(p: Vector3, ri: Vector3) -> void:
 	for i in 1 + randi() % 2: var m := MeshInstance3D.new(); var q := CapsuleMesh.new(); q.radius = .0042; q.height = .013; var k := StandardMaterial3D.new(); k.albedo_color = Color(.80, .74, .60); k.roughness = .25; q.material = k; m.mesh = q; g.add_child(m); m.position = p; tanden.append([m, (ri + Vector3(randf_range(-.6, .6), randf_range(.8, 1.6), randf_range(-.6, .6))) * 1.3])
 # ------------------------------------------------------------------ elk beeld

@@ -284,5 +284,5 @@ func _nasleep(dt: float) -> void:
 				if gemeld.has(s) or s.af > 60.0: continue
 				gemeld[s] = 1; zeg("Achter je ligt iemand op straat." if auto and auto.vel.length() > 4.0 else ("Er beweegt niets op de weg." if s.bewust < .5 else "Je hoort iemand kermen."), 5.0); break
 func _gevallen(s, a) -> void:
-	if a == auto: schok = 1.0; schok_zeg = 1.8
+	if a == auto: schok = 1.0; schok_zeg = 1.8; s.set_meta("schuld", true)
 	if a == auto: schud = maxf(schud, clampf(s.auto_v * .05, .2, .8))

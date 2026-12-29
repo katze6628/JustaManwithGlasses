@@ -65,7 +65,7 @@ func _process(d: float) -> bool:
 		9: if t > .5: in_ = true; G.spel.geweld.mes_uit = true; g.begin(m.b, "buik", 0); eis(H.net.spelers.values()[0].doel.hc in [0, 4], "houding wordt doorgegeven"); verder()
 		10: tot(m.a.buik_open >= .95, "Jebbe ziet de buik opengaan", 9.0)
 		11: if t > 1.0: g.begin(m.b, "hoofd", 0); verder()
-		12: tot(m.a.kop_af and h.koppen.size() == 1 and g.koppen.size() == 1, "hoofd eraf, bij allebei", 11.0)
+		12: tot(m.a.kop_af and H.spel.schuld.dood.has("mehmet") and G.spel.schuld.dood.has("mehmet") and h.koppen.size() == 1 and g.koppen.size() == 1, "hoofd eraf en dood, bij allebei", 11.0)
 		13: in_ = false; leeg(); m.w = loper(H, "daan", Vector2(m.b.p.x if is_instance_valid(m.b) else 0.0, 25)); verder()
 		14:
 			if t > 1.0: m.z = bij(G, m.w.nid, "lopers"); eis(m.z != null, "volgende voorbijganger is er bij beiden"); g.raak_mens(m.z, false, false); eis(m.z.baas == 0, "Juan slaat de voorbijganger van Jebbe"); verder()

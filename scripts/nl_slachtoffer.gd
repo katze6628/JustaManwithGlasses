@@ -15,17 +15,27 @@ func tik(dt: float, jp: Vector3) -> void:
 	t += dt; af = Vector2(jp.x, jp.z).distance_to(p); laatst += dt
 	if op_afstand: _volg(dt); return
 	if gil and is_instance_valid(gil) and (dood or bewust < .5) and t > .9: gil.volume_db -= dt * 60.0      # bewusteloos: de gil breekt af
+	if stijf:
+		if not klaar_: _eindoordeel()
+		_ligt_vast(dt); return
 	if rest >= .3 and _auto_bij(): rest = 0.0; laatst = minf(laatst, .5); klaar_ = false      # een auto komt eraan of rijdt eroverheen: het lichaam is weer vast en beweeglijk
 	if rest < 1.2:
 		acc += minf(dt, .05); var n := 0
-		while acc > 1.0 / 120.0 and n < 6: acc -= 1.0 / 120.0; n += 1; mens.stap(_raak, .9985 if laatst < .8 else (.992 if laatst < 1.8 else .93))
+		while acc > 1.0 / 120.0 and n < 6: acc -= 1.0 / 120.0; n += 1; _schrap(); mens.stap(_raak, .9995 if snel_ > .9 or laatst < .8 else .95)
 		if negeer and trek.is_empty() and t > 1.0:
 			var in_ := 0
 			for i in 15: if absf(V._lokaal(negeer, Vector2(mens.P[i].x, mens.P[i].z)).x) < negeer.M.W + mens.DIK[i] + .02: in_ += 1; mens.P[i] -= Vector3(-negeer.fwd.y, 0, negeer.fwd.x) * dt * .8
 			if in_ == 0: negeer = null
-		var snel := 0.0
+		var snel := 0.0; snel_ = 0.0; for i in [0, 1, 2]: snel_ = maxf(snel_, mens.P[i].distance_to(mens.Q[i]) * 120.0)
 		for i in 15: snel = maxf(snel, mens.P[i].distance_to(mens.Q[i]) * 120.0)
 		rest = rest + dt if (snel < .32 or (laatst > 3.0 and snel < 1.6) or laatst > 5.0) and t > 1.0 else 0.0; position = mens.uit_punten(); p = Vector2(mens.P[0].x, mens.P[0].z)
+		var gem := 0.0; for i in 3: gem = maxf(gem, mens.P[i].distance_to(mens.Q[i]) * 120.0)
+		traag_t = traag_t + dt if gem < .55 and t > 1.0 and trek.is_empty() and negeer == null and mens.P[0].y < _grond(mens.P[0]) + .45 else 0.0
+		var hoog_: float = mens.P[0].y - _grond(mens.P[0]) - mens.DIK[0] * mens.maat
+		if traag_t > .15 and hoog_ > .07:      # op zijn knieen gezakt of half rechtop: een slap lijf blijft zo niet staan maar zakt opzij door
+			var as_: Vector3 = mens.P[1] - mens.P[0]; var zij: Vector3 = Vector3(-as_.z, 0, as_.x).normalized(); if zij.dot(mens.P[0] - (mens.P[10] + mens.P[13]) * .5) < 0: zij = -zij
+			for i in [0, 9, 12]: mens.Q[i] -= zij * 2.2 * (1.0 + traag_t * 2.0) * dt / 120.0
+		if traag_t > (.30 if hoog_ < .07 else 5.0): bevries()
 	else:      # stil: alleen nog ademen, en wie bij is beweegt
 		if not klaar_: _eindoordeel()
 		if not dood and af < 60.0:
@@ -103,6 +113,12 @@ func _overreden(i: int, w, k: int, sn: float) -> void:
 	w.wbloed[k] = maxf(w.wbloed[k], bl)
 	if w.speler and gevoeld.is_valid(): gevoeld.call(self, i, sn)
 var over_t := {}; static var gevoeld := Callable()
+func _schrap() -> void:
+	## wie bij bewustzijn is, vangt zichzelf op: de nek spant na een tiende seconde, de armen komen na een kwart. Ouderen zijn trager en zwakker
+	if bewust < .5 or dood or t < .10 or snel_ < .5 or trek.size() or teller.size(): return
+	var val: Vector3 = (mens.P[1] - mens.Q[1]) * 120.0; val.y = 0.0; var arm := smoothstep(.16, .30, t * lerpf(.6, 1.0, clampf((broos - .7) / .3, 0, 1)))
+	mens.schrap(val.normalized() if val.length() > .3 else Vector3.ZERO, arm * broos, broos * smoothstep(.08, .16, t))
+const WRIJF := .56      # kleding en huid over droog asfalt. Met het stuiteren en rollen erbij remt een lijf zo met ongeveer twee derde van zijn gewicht, zoals gemeten
 func _raak(i: int, q: Vector3, r: float, _it: int) -> Vector3:
 	var vq: Vector3 = (q - mens.Q[i]) * 120.0
 	if trek.has(i): q += ((trek[i] as Vector3) - q).limit_length(.022); mens.Q[i] = q - vq.limit_length(2.2) * .9 / 120.0
@@ -115,12 +131,12 @@ func _raak(i: int, q: Vector3, r: float, _it: int) -> Vector3:
 		var c := Botsen.punt(w, q, r)
 		if c.is_empty(): continue
 		var m2: Vector2 = Botsen._snel(w, Vector2(q.x, q.z)) if w.los else w.fwd * w.v; var va := Vector3(m2.x, 0, m2.y); var rel := vq - va; var vn: float = -rel.dot(c.n); var diep: float = minf(c.d, .16); q += c.n * diep; var tv: Vector3 = rel - c.n * rel.dot(c.n)
-		mens.Q[i] = q - (va + tv * .90 + c.n * maxf(0.0, vn * .06)) / 120.0
+		mens.Q[i] = q - (va + tv * (1.0 - minf(1.0, .40 * diep * 120.0 / maxf(tv.length(), .001))) + c.n * maxf(0.0, vn * .06)) / 120.0
 		if vn > 2.0: _klap(i, vn, c.vlak, w, c.l)
 	if not negeer and _it == 5: q = _band(i, q, r)
 	var g := _grond(q)
 	if q.y < g + r * .5 or (q.y < g + r and not over_t.has(i)):
-		var vn := -vq.y; q.y = g + r * (.62 if over_t.has(i) else 1.0); var gl := Vector3(vq.x, 0, vq.z); var wr := minf(1.0, 9.81 * .66 / 120.0 / maxf(gl.length(), .001) * 2.2); mens.Q[i] = Vector3(q.x, q.y, q.z) - (gl * (1.0 - wr) + Vector3(0, maxf(0, vn * .12), 0)) / 120.0
+		var vn := -vq.y; var hoog: float = g + r * (.62 if over_t.has(i) else 1.0); var drukt := maxf(0.0, hoog - q.y); q.y = hoog; var gl := Vector3(vq.x, 0, vq.z); var wr := minf(1.0, (WRIJF - .14 * V.botsen.nat) * drukt * 120.0 / maxf(gl.length(), .001)); mens.Q[i] = Vector3(q.x, q.y, q.z) - (gl * (1.0 - wr) + Vector3(0, maxf(0, vn * .12), 0)) / 120.0
 		if vn > 1.8: _klap(i, vn, "straat", null, Vector3.ZERO)
 		if gl.length() > 3.0: _schaaf(i, gl.length())
 	var s: Vector3 = V.wereld.duw_stil(q, r * .8)
@@ -207,8 +223,12 @@ func _wond(pl: Vector3, r: float, bl: float, sn: float, bd: float) -> void:
 	if wond.size() < 8: wond.append(Vector4(pl.x, pl.y, pl.z, r)); mate.append(Vector4(bl, sn, bd, .10)); mens.huidletsel(wond, mate)
 func klop(i: int, v: float, soort: String, ri: Vector3) -> Dictionary:
 	## een klap, trap of stamp op iemand die ligt. Het letsel bouwt per lichaamsdeel op
-	var g_ := "hoofd" if i == 2 else ("romp" if i in [0, 1] else ("arm%d" % (0 if i < 6 else 1) if i in [4, 5, 7, 8] else "been%d" % (0 if i < 12 else 1))); var zw := {"grond": 1.0, "schop": 1.6, "stamp": 2.0}[soort] as float / broos; teller[g_] = teller.get(g_, 0.0) + zw; var c: float = teller[g_]; var u := {"bloed": 0.0}; rest = 0.0; laatst = 0.0; klaar_ = false; var kant := 0 if (i in [3, 4, 5, 9, 10, 11]) else 1; var zijde := ["links", "rechts"][kant] as String
-	mens.Q[i] -= ri * v * .30 / 120.0; for b in 15: if b != i: mens.Q[b] -= ri * v * .035 / 120.0
+	var g_ := "hoofd" if i == 2 else ("romp" if i in [0, 1] else ("arm%d" % (0 if i < 6 else 1) if i in [4, 5, 7, 8] else "been%d" % (0 if i < 12 else 1))); var zw := {"grond": 1.0, "schop": 1.6, "stamp": 2.0}[soort] as float / broos; teller[g_] = teller.get(g_, 0.0) + zw; var c: float = teller[g_]; var u := {"bloed": 0.0}; klaar_ = false; if stijf and soort != "schop": schok(i, .05)
+	elif stijf: ontdooi()
+	if not stijf: rest = 0.0; laatst = 0.0
+	var kant := 0 if (i in [3, 4, 5, 9, 10, 11]) else 1; var zijde := ["links", "rechts"][kant] as String
+	if not stijf:
+		mens.Q[i] -= ri * v * .30 / 120.0; for b in 15: if b != i: mens.Q[b] -= ri * v * .035 / 120.0
 	if sfx: sfx.speel("dreun%d" % (randi() % 3), mens.P[i], -4 if soort != "grond" else -7, .95 if i != 2 else 1.1)
 	var kn := func(n_: int): if sfx: sfx.speel("knap%d" % (n_ % 2), mens.P[i], -2)
 	match g_:
@@ -255,43 +275,100 @@ func _aan(bot_: int, mesh: String, p_: Vector3, r := Vector3.ZERO, s := Vector3.
 	var at := BoneAttachment3D.new(); at.bone_name = mens.F.BONES[bot_]; mens.skel.add_child(at); return Mv.ding(at, _vlees(mesh), p_ - mens.J[bot_], vleesstof(), r, s)
 func steek(i: int) -> Dictionary:
 	## een messteek in wat er het dichtst bij het midden van het beeld ligt
-	rest = 0.0; laatst = 0.0; klaar_ = false; steken += 1; var u := {"bloed": .7}; var kant := 0 if (i in [3, 4, 5, 9, 10, 11]) else 1; var zijde: String = ["links", "rechts"][kant]; var x := randf_range(-.07, .07)
+	steken += 1; var u := {"bloed": .7}
+	if stijf: klaar_ = false; schok(i, .035)
+	else: rest = 0.0; laatst = 0.0; klaar_ = false
+	var kant := 0 if (i in [3, 4, 5, 9, 10, 11]) else 1; var zijde: String = ["links", "rechts"][kant]; var x := randf_range(-.07, .07)
 	if sfx: sfx.speel("snij%d" % (randi() % 2), mens.P[i], 2, randf_range(.85, 1.1)); sfx.speel("splat", mens.P[i], -7, 1.2)
 	match i:
-		2: _wond(Vector3(signf(x) * randf_range(.02, .05), randf_range(1.58, 1.67), -.085), .020, .3, 1.5, 1.5); _zet("hoofd", 3 if steken < 3 else 5, "Gezicht", "steekwond door de wang tot in de mond" if steken < 3 else "steekwond door de oogkas tot in de hersenen", "mes", 8.0); plas_doel = maxf(plas_doel, .30); u.tekst = "Het mes blijft even steken op bot."
-		0: _vlek(Vector4(x, 1.02 + randf_range(-.05, .06), buik_z(naam), .09)); _zet("buik", 3 if steken < 3 else 4, "Buik", "steekwond, darm geraakt" if steken < 3 else "meerdere steekwonden, lever en darmen geraakt", "mes", 8.0); plas_doel = maxf(plas_doel, minf(.50, .16 + steken * .06)); u.tekst = "Warm. Dat had je niet verwacht." if steken == 1 else ""
+		2: _wond(Vector3(signf(x) * randf_range(.02, .05), randf_range(1.58, 1.67), -.085), .020, .3, 1.5, 1.5); _zet("hoofd", 3 if steken < 3 else 5, "Gezicht", "steekwond door de wang tot in de mond" if steken < 3 else "steekwond door de oogkas tot in de hersenen", "mes", 8.0); plas_doel = maxf(plas_doel, .30); u.tekst = ""
+		0: _vlek(Vector4(x, 1.02 + randf_range(-.05, .06), buik_z(naam), .09)); _zet("buik", 3 if steken < 3 else 4, "Buik", "steekwond, darm geraakt" if steken < 3 else "meerdere steekwonden, lever en darmen geraakt", "mes", 8.0); plas_doel = maxf(plas_doel, minf(.50, .16 + steken * .06)); u.tekst = "Het is warm aan je hand." if steken == 1 else ""
 		1, 3, 6: _vlek(Vector4(x * 1.3, 1.30 + randf_range(-.05, .06), -.13, .09)); _zet("borst", 4 if steken < 3 else 5, "Borstkas", "steekwond tussen de ribben, long klapt in" if steken < 3 else "steekwonden in long en hart", "mes", 8.0); plas_doel = maxf(plas_doel, minf(.50, .20 + steken * .06)); u.tekst = "Er borrelt schuim uit de wond." if steken == 1 else ""
 		4, 5, 7, 8: var a_: Vector3 = mens.J[6 + kant * 3].lerp(mens.J[7 + kant * 3], .4); _vlek(Vector4(a_.x, a_.y, a_.z, .06)); _zet("arm%d" % kant, 2, "Onderarm " + zijde, "diepe snee van het afweren, pees door", "mes", 7.0); plas_doel = maxf(plas_doel, .12)
 		_: var b_: Vector3 = mens.J[11 + kant * 3].lerp(mens.J[12 + kant * 3], .5); _vlek(Vector4(b_.x, b_.y, b_.z - .06, .09)); _zet("dij%d" % kant, 3, "Bovenbeen " + zijde, "steekwond, slagader geraakt", "mes", 8.0); plas_doel = maxf(plas_doel, .42); u.tekst = "Het bloed komt met stoten. Dat is de slagader."
 	if steken >= 5: bewust = 0.0
 	return u
 func breek_arm(k: int) -> void:
-	rest = 0.0; laatst = 0.0; klaar_ = false; mens.breek_arm(k, randf_range(.9, 1.3)); _zet("arm%d" % k, 3, "Onderarm " + (["links", "rechts"][k] as String), "spaakbeen en ellepijp dwars doormidden, hand hangt scheef", "handen", 5.0); var a_: Vector3 = mens.J[6 + k * 3].lerp(mens.J[7 + k * 3], .5); _vlek(Vector4(a_.x, a_.y, a_.z, .045))
+	klaar_ = false; schok(4 + k * 3, .05); mens.breek_arm(k, randf_range(.9, 1.3)); _zet("arm%d" % k, 3, "Onderarm " + (["links", "rechts"][k] as String), "spaakbeen en ellepijp dwars doormidden, hand hangt scheef", "handen", 5.0); var a_: Vector3 = mens.J[6 + k * 3].lerp(mens.J[7 + k * 3], .5); _vlek(Vector4(a_.x, a_.y, a_.z, .045))
 	if sfx: sfx.speel("knap0", mens.P[5 + k * 3], 5, .75); sfx.speel("breek", mens.P[5 + k * 3], 1, .9)
 func breek_vinger(k: int, f: int) -> void:
-	rest = 0.0; laatst = 0.0; klaar_ = false; mens.breek_vinger(k, f, randf_range(1.45, 1.95)); vingers[k] += 1; _zet("vinger%d" % k, 1, "Hand " + (["links", "rechts"][k] as String), ["", "een vinger", "twee vingers", "drie vingers", "vier vingers"][vingers[k]] + " achterover gebroken", "handen", 4.0)
+	klaar_ = false; schok(5 + k * 3, .03); mens.breek_vinger(k, f, randf_range(1.45, 1.95)); vingers[k] += 1; _zet("vinger%d" % k, 1, "Hand " + (["links", "rechts"][k] as String), ["", "een vinger", "twee vingers", "drie vingers", "vier vingers"][vingers[k]] + " achterover gebroken", "handen", 4.0)
 	letsel["vinger%d" % k].wat = ["", "een vinger", "twee vingers", "drie vingers", "vier vingers"][vingers[k]] + " achterover gebroken"
 	if sfx: sfx.speel("knap%d" % (f % 2), mens.P[5 + k * 3], 4, 1.35)
 func op_rug() -> float: return (mens.B[2] * Vector3(0, 0, -1)).y      # 1 = borst recht omhoog
-func rol_om(hoek: float) -> void:
-	## het hele lijf om de lengteas draaien, zonder door de straat te zakken
-	var a: Vector3 = mens.P[0]; var as_: Vector3 = (mens.P[1] - mens.P[0]).normalized(); var laag := 0.0
+# Wie eenmaal ligt, ligt vast. Zou het lijf steeds opnieuw worden doorgerekend, dan kruipt het over straat: de gewrichten blijven elkaar duwen.
+# Alleen een trap of een auto maakt het weer los.
+var stijf := false; var rustP: Array[Vector3] = []; var stuip := {}; var beweegt := 0.0; var traag_t := 0.0; var rol := {}
+func bevries() -> void:
+
+	stijf = true; rustP = mens.P.duplicate(); stuip = {}; for i in 15: mens.Q[i] = mens.P[i]
+	leunt = _naast_auto(); rest = 1.3
+	if not klaar_: _eindoordeel()
+var leunt := false; var snel_ := 0.0
+func _naast_auto() -> bool:
+	if rustP[0].y < _grond(rustP[0]) + .20 and rustP[2].y < _grond(rustP[2]) + .30: return false
+	return V.wagens.any(func(w): return range(15).any(func(i): var l: Vector2 = V._lokaal(w, Vector2(mens.P[i].x, mens.P[i].z)); return absf(l.x) < w.M.W + .16 and absf(l.y) < w.M.L + .16))
+func ontdooi() -> void:
+	if not stijf: return
+	stijf = false; traag_t = 0.0; rest = 0.0; laatst = 0.0; klaar_ = false; for i in 15: mens.Q[i] = mens.P[i]
+func schok(i: int, kracht: float) -> void:
+	## een lijf dat vastligt schokt alleen even op
+	beweegt = .6
+	for k in 15: var af_: float = mens.P[k].distance_to(mens.P[i]); stuip[k] = (stuip.get(k, Vector3.ZERO) as Vector3) + Vector3(randf_range(-.4, .4), randf_range(.5, 1.0), randf_range(-.4, .4)) * kracht * exp(-af_ * 3.5)
+func _ligt_vast(dt: float) -> void:
+	rest = 1.3; beweegt = maxf(0.0, beweegt - dt)
+	if _auto_bij(): ontdooi(); return
+	if leunt and not _naast_auto(): leunt = false; ontdooi(); return      # de auto waar hij tegenaan lag, is weg
+	if rol.size(): _rol_tik(dt)
+	var adem_ := (sin(t * (2.6 if bewust > .5 else 1.7)) * .5 + .5) * .012 if not dood else 0.0
+	for k in stuip.keys(): stuip[k] = (stuip[k] as Vector3) * exp(-dt * 9.0); if stuip[k].length() < .0008: stuip.erase(k)
+	for i in 15: mens.P[i] = rustP[i] + (stuip.get(i, Vector3.ZERO) as Vector3)
+	mens.P[1].y += adem_
+	if bewust > .5 and trek.is_empty() and rol.is_empty():      # kronkelen van de pijn, op de plaats
+		beweegt = maxf(beweegt, .1); mens.P[2] += Vector3(sin(t * 1.3), 0, cos(t * .8)) * .012; for i in [5, 8]: mens.P[i] += Vector3(sin(t * 1.1 + i), 0, cos(t * .9 + i)) * .018
+		kreun -= dt
+		if kreun < 0: kreun = randf_range(2.2, 6.5); if af < 35.0: sfx.speel("pers%d" % (randi() % 3), mens.P[2], -12, stem)
+	for k in 2:      # een arm die wordt vastgehouden, komt mee; de schouder blijft liggen
+		var a := 3 + k * 3
+		if trek.has(a + 2) or trek.has(a + 1):
+			beweegt = .3; var e: Vector3 = trek.get(a + 2, rustP[a + 2]); rustP[a + 2] = rustP[a + 2].lerp(e, 1 - exp(-dt * 9.0)); rustP[a + 1] = rustP[a + 1].lerp(trek.get(a + 1, rustP[a].lerp(rustP[a + 2], .5) + Vector3(0, .04, 0)), 1 - exp(-dt * 9.0)); var l1: float = mens._rest(a).distance_to(mens._rest(a + 1)) * mens.maat; var l2: float = mens._rest(a + 1).distance_to(mens._rest(a + 2)) * mens.maat
+			for n in 4: rustP[a + 1] = rustP[a] + (rustP[a + 1] - rustP[a]).normalized() * l1; rustP[a + 2] = rustP[a + 1] + (rustP[a + 2] - rustP[a + 1]).normalized() * l2
+		else:      # losgelaten: terug op straat
+			for q in [a + 1, a + 2]: var gr: float = _grond(rustP[q]) + mens.DIK[q] * mens.maat; if rustP[q].y > gr + .10: rustP[q].y = move_toward(rustP[q].y, gr, dt * 1.6); beweegt = .2
+	position = mens.uit_punten(); p = Vector2(mens.P[0].x, mens.P[0].z)
+	if bewust > .5: mens.ogen(dt)
+	else: mens.mi.set_instance_shader_parameter("uitdr", Vector4(.62, .62, 0, 0) if dood else Vector4(1, 1, 0, 0))
+	_plas_en_bot(dt)
+func rol_begin() -> void:
+	## op zijn rug draaien: een vaste beweging om de lengteas, met de heup op de grond
+	if not stijf: bevries()
+	if op_rug() > .55 or rol.size(): return
+	rol = {"van": rustP.duplicate(), "u": 0.0, "k": 1.0 if (mens.B[2] * Vector3(1, 0, 0)).y > 0.0 else -1.0, "h": acos(clampf(op_rug(), -1, 1))}
+func _rol_tik(dt: float) -> void:
+	rol.u = minf(1.0, rol.u + dt / .95); beweegt = .3; var u: float = rol.u * rol.u * (3.0 - 2.0 * rol.u); var van: Array = rol.van; var a: Vector3 = van[0]; var as_: Vector3 = (van[1] - van[0]).normalized()
 	for i in 15:
-		mens.P[i] = a + (mens.P[i] - a).rotated(as_, hoek); laag = maxf(laag, _grond(mens.P[i]) + mens.DIK[i] * mens.maat - mens.P[i].y)
-	for i in 15: mens.P[i].y += laag; mens.Q[i] = mens.P[i]
-	rest = 0.0; laatst = 0.0; klaar_ = false
+		var q: Vector3 = a + (van[i] - a).rotated(as_, rol.h * rol.k * u); var gr: float = _grond(q) + mens.DIK[i] * mens.maat; q.y = maxf(q.y, gr)
+		if i > 2: q.y = lerpf(q.y, gr, smoothstep(.55, 1.0, u))      # armen en benen vallen neer
+		rustP[i] = q
+	for n in 10:      # lengtes van de botten kloppend maken, zonder de romp te verplaatsen
+		for l in mens.links:
+			var d: Vector3 = rustP[l[1]] - rustP[l[0]]; var L := d.length(); if L < .0001: continue
+			d *= (L - l[2]) / L; if l[0] in [0, 1]: rustP[l[1]] -= d
+			else: rustP[l[0]] += d * .5; rustP[l[1]] -= d * .5
+		for i in 15: rustP[i].y = maxf(rustP[i].y, _grond(rustP[i]) + mens.DIK[i] * mens.maat)
+	if rol.u >= 1.0: rol = {}
 func snijd_buik(v: float) -> void:
 	## v loopt van 0 naar 1: eerst de snee, dan wijkt de wond, dan komt de inhoud
-	buik_open = maxf(buik_open, v); laatst = minf(laatst, 1.0); var z := buik_z(naam)
+	buik_open = maxf(buik_open, v); var z := buik_z(naam)
 	if gat == null and v > .04: gat = _aan(1, "buikopen", Vector3(0, 1.03, z + .010)); _vlek(Vector4(0, 1.0, z, .14)); _vlek(Vector4(.07, .95, z, .11)); _vlek(Vector4(-.08, 1.06, z, .10)); _zet("buik", 4, "Buik", "van heup tot heup opengesneden", "mes", 5.0)
 	if gat: var w := smoothstep(.25, .9, v); gat.scale = Vector3(clampf(v * 1.6, .12, 1.25), lerpf(.10, 1.05, w), lerpf(.25, 1.0, w))
 	plas_doel = maxf(plas_doel, v * .55)
 	if v >= 1.0 and sliert.is_empty():
 		for q in [[Vector3(.045, 1.02, z + .002), Vector3(-.35, .1, .5), .92], [Vector3(-.05, .99, z), Vector3(-.2, -.2, -.6), 1.0]]: sliert.append(_aan(1, "darmen", q[0], q[1], Vector3.ONE * q[2] * Vector3(1, .05, 1)))
-		_zet("buik", 5, "Buik", "opengesneden, darmen liggen buiten het lichaam", "mes", 5.0); rest = 0.0; laatst = 0.0; klaar_ = false; bewust = .3
+		_zet("buik", 5, "Buik", "opengesneden, darmen liggen buiten het lichaam", "mes", 5.0); klaar_ = false; bewust = .3
 func onthoofd() -> void:
 	if kop_af: return
-	kop_af = true; bewust = 0.0; dood = true; rest = 0.0; laatst = 0.0; klaar_ = false; mens.kap(false); _aan(3, "nekstomp", Vector3(0, mens.KAP - .004, .010), Vector3(-.18, 0, 0), Vector3.ONE * 1.06); _zet("hals", 6, "Hals", "hoofd van de romp gescheiden", "mes", 5.0); plas_doel = maxf(plas_doel, .60); _vlek(Vector4(0, 1.46, -.09, .13)); _vlek(Vector4(0, 1.44, .09, .12))
+	kop_af = true; bewust = 0.0; dood = true; klaar_ = false; schok(1, .03); mens.kap(false); _aan(3, "nekstomp", Vector3(0, mens.KAP - .004, .010), Vector3(-.18, 0, 0), Vector3.ONE * 1.06); _zet("hals", 6, "Hals", "hoofd van de romp gescheiden", "mes", 5.0); plas_doel = maxf(plas_doel, .60); _vlek(Vector4(0, 1.46, -.09, .13)); _vlek(Vector4(0, 1.44, .09, .12))
 func _hoofd_ais(a: int, wat: String, soort: String, v: float) -> void: _zet("hoofd", a, "Hoofd", wat, soort, v)
 func _pijnplek() -> Vector3:
 	for k in 2: if letsel.has("been%d" % k): return mens.P[10 + k * 3].lerp(mens.P[9 + k * 3], .35)

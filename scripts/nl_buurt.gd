@@ -21,7 +21,13 @@ func vul() -> void:
 		if fietsers.size() < aantal_f: _nieuwe_fietser(true)
 	for i in 300:
 		if lopers.filter(func(q): return not q.vast).size() < aantal_l: _nieuwe_loper(true)
-func _naam() -> String: var n: String = volgorde.pop_front(); volgorde.push_back(n); return n
+var schuld      # nl_schuld: wie er niet meer is
+func _naam() -> String:
+	for i in 8:
+		var n: String = volgorde.pop_front(); volgorde.push_back(n)
+		if schuld == null or schuld.leeft(n): return n
+	return ""
+func _vol() -> float: return schuld.aantal() if schuld else 1.0      # elke dode maakt de straat leger
 # ------------------------------------------------------------------ fietspaden
 static func rechts(d: int) -> Vector2: return D[(d + 1) % 4]
 static func naast(st: String) -> float: return {"weg": 7.7, "hoofd": 6.25, "laan": 6.25, "bedrijf": 2.3}.get(st, 1.72)
@@ -99,7 +105,7 @@ func _goede_plek(q: Vector2, begin: bool) -> bool:
 	return true
 func _nieuwe_fietser(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-2, 2), floori(p.y / 120.0) + r.randi_range(-1, 1)); var d := r.randi() % 4
-	if not Verkeer.arm(k, d): return false
+	if not Verkeer.arm(k, d) or _vol() <= 0.0: return false
 	var b := baan(k, d); var s: float = int(r.randf_range(2.0, b.L - 4.0) / b.st) * b.st; var q: Vector2 = b.p[int(s / b.st + .5)]
 	if not _goede_plek(q, begin): return false
 	var n := _naam(); var w := maak_fietser(n, r.randi() & 0x7fffffff); w.v0 = {"truus": 3.8, "henk": 4.0, "daan": 5.5, "sanne": 5.0}.get(n, 4.4) * r.randf_range(.92, 1.1); w.pad = b; w.s = s; w.v = w.v0 * .9; w.c = q; w.f = q; w.fwd = D[d]; w.r = q - D[d] * Fiets.BASIS; w.beleefd = r.randf() < .7; w.app = n in ["mei", "daan", "sanne", "naomi"] and r.randf() < .45; w.app_t = r.randf_range(2, 9); w.fase = r.randf() * TAU; w.klok = r.randf() * 50; w.uitrol_t = r.randf_range(2, 10); w.x.trap = r.randf() * TAU
@@ -138,11 +144,11 @@ func tik(dt: float) -> void:
 	_praten(dt)
 	var nf := 0; var eigen_f = null
 	for w in fietsers: nf += 1 if w.af < 150.0 else 0; if w.baas == 0: eigen_f = w
-	if nf < aantal_f: _nieuwe_fietser()
+	if nf < ceili(aantal_f * _vol()): _nieuwe_fietser()
 	elif nf > aantal_f and eigen_f and bn and not bn.aan(): _weg(eigen_f)
 	var n := 0
 	for w in lopers: n += 0 if w.vast or w.af > 150.0 else 1
-	if n < aantal_l: _nieuwe_loper()
+	if n < ceili(aantal_l * _vol()): _nieuwe_loper()
 	if teller % 40 == 7: _vaste_mensen()
 func _praten(dt: float) -> void:
 	## wie vlakbij is zegt af en toe iets. Een tegelijk, en niet als er net iets ergs gebeurd is
@@ -153,6 +159,7 @@ func _praten(dt: float) -> void:
 	for w in fietsers: if Stem.Z.has(w.x.mens.naam) and w.c.distance_to(jp) < d * .8: d = w.c.distance_to(jp) / .8; b = w
 	for s in slacht: if s.p.distance_to(jp) < 14.0: return
 	if b == null: praat_t = .4; return
+	if schuld and schuld.rouw(b.mens.naam if b is Loper else b.x.mens.naam, b.n if b is Loper else b.x): praat_t = randf_range(9.0, 18.0); return
 	var ok: bool = Stem.praat(b.mens.naam, b.n, 1.62) if b is Loper else Stem.praat(b.x.mens.naam, b.x, 1.62)
 	praat_t = randf_range(6.0, 12.0) if ok else 2.0
 func _zuinig(af: float, p: Vector3) -> int:
@@ -331,7 +338,7 @@ func _maak_loper(n: String, zaad: int, soort: String) -> Loper:
 	return w
 func _nieuwe_loper(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-2, 2), floori(p.y / 120.0) + r.randi_range(-1, 1)); var sx := 1 if r.randf() < .5 else -1; var sz := 1 if r.randf() < .5 else -1
-	if hoekpunt(k, sx, sz) == Vector2.INF: return false
+	if hoekpunt(k, sx, sz) == Vector2.INF or _vol() <= 0.0: return false
 	var l := _buren(k, sx, sz).filter(func(q): return not q[4])
 	if l.is_empty(): return false
 	var q: Array = l[r.randi() % l.size()]; var t := r.randf_range(.1, .9); var i := r.randi_range(1, q[3].size() - 1); var pl: Vector2 = q[3][i - 1].lerp(q[3][i], t)
@@ -492,7 +499,9 @@ func _vaste_mensen() -> void:
 			else: continue
 			p += Vector2(k.x * 60.0, k.y * 120.0)
 			if p.distance_to(Vector2(jebbe.position.x, jebbe.position.z)) > 80.0 or (teller > 60 and p.distance_to(Vector2(jebbe.position.x, jebbe.position.z)) < 25.0): continue
-			var na: Vector3 = wereld.duw_stil(Vector3(p.x, 0, p.y), .34); var w := _maak_loper(["henk", "mehmet", "naomi"][q.randi() % 3] if soort == "rook" else ["truus", "anja"][q.randi() % 2], q.randi(), soort); w.vast = true; w.deel["vak"] = k; w.p = Vector2(na.x, na.z); w.dir = dir; w.loop = 0.0; w.h = Wereld.hoogte(na); w.fase = 0.0; lopers.append(w)
+			var wie_: String = ["henk", "mehmet", "naomi"][q.randi() % 3] if soort == "rook" else ["truus", "anja"][q.randi() % 2]
+			if schuld and not schuld.leeft(wie_): continue
+			var na: Vector3 = wereld.duw_stil(Vector3(p.x, 0, p.y), .34); var w := _maak_loper(wie_, q.randi(), soort); w.vast = true; w.deel["vak"] = k; w.p = Vector2(na.x, na.z); w.dir = dir; w.loop = 0.0; w.h = Wereld.hoogte(na); w.fase = 0.0; lopers.append(w)
 			if soort == "rook":
 				var s := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = .004; cm.bottom_radius = .004; cm.height = .07; cm.radial_segments = 6; s.mesh = cm; s.rotation = Vector3(1.2, .4, 0); var sm := StandardMaterial3D.new(); sm.albedo_color = Color(.85, .83, .78); s.material_override = sm; w.n.add_child(s); w.deel["vuur"] = s
 				var g := GPUParticles3D.new(); g.amount = 26; g.lifetime = 3.2; var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(.2, 1, 0); pm.spread = 9; pm.initial_velocity_min = .16; pm.initial_velocity_max = .26; pm.gravity = Vector3(.03, .03, .02); pm.scale_min = .5; pm.scale_max = 1.0; pm.turbulence_enabled = true; pm.turbulence_noise_strength = .25; pm.turbulence_noise_scale = 3.0; pm.color_ramp = verkeer.nevel_mat.color_ramp; var qm := QuadMesh.new(); qm.size = Vector2(.09, .09); qm.material = verkeer.nevel_mesh.material; g.process_material = pm; g.draw_pass_1 = qm; g.position = Vector3(0, .035, 0); s.add_child(g)

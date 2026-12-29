@@ -22,7 +22,7 @@ func neem(w) -> void:
 	w.baas = 0
 	if not aan(): return
 	overgenomen.rpc(w.nid); pop.erase(w.nid); gezonden[w.nid] = w; gehoord.erase(w.nid)
-	if w is Slacht: w.op_afstand = false; w.laatst = 0.0; for i in 15: w.mens.Q[i] = w.mens.P[i]
+	if w is Slacht: w.op_afstand = false; w.doel_P = PackedVector3Array(); w.bevries()
 	elif w.get("punten") != null: route(w)
 func route(w) -> void:
 	## een voorbijganger zonder route: de dichtstbijzijnde stoep
@@ -39,7 +39,7 @@ func route(w) -> void:
 	if not is_instance_valid(w): gezonden.erase(nid); return
 	gezonden.erase(nid); w.baas = van; pop[nid] = w; gehoord[nid] = klok
 	if w is Slacht:
-		w.op_afstand = true; w.trek = {}
+		w.op_afstand = true; w.trek = {}; w.stijf = false; w.rol = {}
 		if g.spel.geweld.werk and g.spel.geweld.werk.q == w: g.spel.geweld.stop()
 	elif w.get("deel") != null:
 		w.deel.erase("stuurt"); w.deel.erase("spring"); w.doel = {}
@@ -83,7 +83,7 @@ func _stuur_lijven() -> void:
 		if s.baas != 0 or s.nr >= 7000 and s.nr <= 7500 or not ander_bij(s.p, BEREIK): continue
 		if s.nid == 0 or not gezonden.has(s.nid): _meld(s, {"s": "lijf", "naam": s.mens.naam, "kl": _kl(s.mens), "P": PackedVector3Array(s.mens.P)}); s.net_t = 0.0
 		s.net_t -= .066
-		if s.rest < 1.0 or s.net_t <= 0.0: s.net_t = 1.0; lijf.rpc(s.nid, PackedVector3Array(s.mens.P), s.rest)
+		if s.rest < 1.0 or s.beweegt > 0.0 or s.net_t <= 0.0: s.net_t = 1.0; lijf.rpc(s.nid, PackedVector3Array(s.mens.P), s.rest)
 		var h := hash([s.wond.size(), s.mate, s.vlek.size(), snappedf(s.buik_open, .1), s.kop_af, s.vingers, s.mens.armknik, s.mens.breuk, s.letsel.size(), s.iss, s.bewust, s.dood, s.gebeld > 0.0, snappedf(s.plas_doel, .05)])
 		if hashes.get(s.nid, 0) != h: hashes[s.nid] = h; staat.rpc(s.nid, {"w": s.wond, "m": s.mate, "v": s.vlek, "b": s.buik_open, "k": s.kop_af, "vi": s.vingers, "vk": s.mens.vk, "ak": s.mens.armknik, "br": s.mens.breuk, "l": s.letsel, "be": s.bewust, "d": s.dood, "g": s.gebeld, "pd": s.plas_doel, "te": s.teller, "st": s.steken, "bo": s.bot.size()})
 	for k in U.wrakken:

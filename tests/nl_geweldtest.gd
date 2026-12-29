@@ -16,7 +16,8 @@ func leeg() -> void:
 	for x in g.buurt.slacht.duplicate(): x.queue_free()
 	g.buurt.slacht.clear()
 func loper(n: String, moed := 0.0):
-	leeg(); if g.jebbe.state == g.Fighter.S.NEER: g.jebbe.sta_op()
+	leeg(); g.spel.schuld.straks.clear(); g.spel.schuld.stil = 0.0; g.spel.schuld.dood.clear(); g.jebbe.clip = {}; if g.jebbe.state != g.Fighter.S.NEER: g.jebbe.zet(g.Fighter.S.VRIJ)
+	if g.jebbe.state == g.Fighter.S.NEER: g.jebbe.sta_op()
 	g.jebbe.plaats(Vector3(-3.5, 0, 33), 0); g.cy = 0.0; g.vorig_p = Vector3.INF; g.spel.ruzie.ik_hp = 100.0; var x = g.buurt._maak_loper(n, 5, ""); x.p = Vector2(-3.5, 31.9); x.dir = Vector2(0, 1); x.punten = PackedVector2Array([x.p, Vector2(-3.5, 10)]); x.i = 1; x.k = Vector2i(0, 0); g.buurt.lopers.append(x); g.spel.geweld._deel(x).moed = moed; x.v0 = 0.0; x.v = 0.0; g.buurt.geweld_t = 0.0; return x
 func _zijn() -> Vector2: return st
 func _vast() -> bool: return in_
@@ -55,6 +56,7 @@ func _process(d: float) -> bool:
 		14:
 			s = ligt()
 			if s == null: return true
+			s.kracht = .99      # wie hier al sterft, laat Juan overgeven; dat zit in de schuldtest
 			if t > 3.5: g.jebbe.plaats(Vector3(s.p.x + .7, 0, s.p.y), PI / 2); g.vorig_p = Vector3.INF; verder()
 		15: if t > .3: eis(kies("arm breken"), "arm breken staat in het menu"); in_ = true; verder()
 		16: if t > 1.2: in_ = false; eis(W.werk != null and W.werk.v > .1 and W.werk.v < .9, "loslaten zet het stil"); m.v = W.werk.v; verder()

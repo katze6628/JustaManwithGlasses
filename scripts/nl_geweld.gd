@@ -4,7 +4,6 @@ extends Control
 const Vies := preload("res://scripts/nl_vies.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const Fighter := preload("res://scripts/fighter.gd"); const Mens := preload("res://scripts/nl_mens.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const O_ := preload("res://scripts/nl_menudelen.gd"); const Slacht := preload("res://scripts/nl_slachtoffer.gd")
 const BLOED := Color(.24, .008, .006); const PAD := "user://geweld.cfg"; const VINGER := ["wijsvinger", "middelvinger", "ringvinger", "pink"]
 const DUUR := {"arm": 2.6, "vingers": 5.2, "buik": 5.0, "hoofd": 6.5}      # seconden vasthouden
-const KREET := ["Hou op! Hou op!", "Ik heb een kat thuis!", "Waarom doe je dit?", "Alsjeblieft. Niet doen.", "Mama!", "Ik geef je alles! Alles!"]
 var g; var spel; var klok := 0.0; var mes_heb := false; var mes_uit := false; var mes: Node3D; var lem: StandardMaterial3D; var bebloed := 0.0; var slag = null; var combo := 0; var combo_t := 0.0; var werk = null; var vast := Callable(); var koppen: Array = []; var spuit: Array = []; var bang_t := 0.0; var strijd := 0.0; var doek = null; var kreet_t := 0.0; var doekje: MeshInstance3D; var hang: Node3D
 func start(m, s) -> void:
 	g = m; spel = s; mouse_filter = MOUSE_FILTER_IGNORE; var c := ConfigFile.new()
@@ -157,6 +156,7 @@ func begin(q, soort: String, k: int) -> void:
 	var j = g.jebbe; var ri := pt - b; j.verplaats(b, atan2(-ri.x, -ri.z), .30); j.wil.move = Vector3.ZERO; j.clip = {}; j.zet(Fighter.S.DOET); j.speel("breekarm"); werk = {"q": q, "s": soort, "k": k, "v": 0.0, "n": q.vingers[k] if soort == "vingers" else 0, "t": 0.0, "stil": 0.0}
 	if soort == "vingers": werk.v = q.vingers[k] / 4.0
 	if soort == "buik": werk.v = q.buik_open
+	if not q.stijf: q.bevries()
 	kreet_t = .4; strijd = 6.0
 func _punt(q, soort: String, k: int) -> Vector3:
 	match soort:
@@ -173,10 +173,9 @@ func stop() -> void:
 func _werk_tik(dt: float) -> void:
 	var w = werk; var q = w.q; var j = g.jebbe
 	if not is_instance_valid(q) or not q in g.buurt.slacht or j.ligt() or j.clip_name != "breekarm" or spel.film.bezig or j.wil.move.length() > .5 and w.t > .8 and not _in(): stop(); return
-	w.t += dt; q.rest = minf(q.rest, .9); q.klaar_ = false; q.laatst = minf(q.laatst, 1.5); strijd = 6.0; var pt := _punt(q, w.s, w.k); var aan: bool = w.t > .45 and _in(); var m = q.mens; var hv := Vector3(0, g.houder.position.y, 0); var voor: Vector3 = -Basis(Vector3.UP, j.yaw).z; var zij := Vector3(-voor.z, 0, voor.x)
-	if w.s == "buik" and w.v < .04 and q.op_rug() < .55 and w.t < 4.0:      # eerst op zijn rug
-		if w.get("kant", 0.0) == 0.0: w["kant"] = 1.0 if (m.B[2] * Vector3(1, 0, 0)).y > 0.0 else -1.0
-		q.rol_om(dt * 3.4 * w.kant); q.trek = {}; j.hand_w = move_toward(j.hand_w, 1.0, dt * 4.0); j.hand_doel[0] = m.P[3].lerp(m.P[6], .5) + Vector3(0, .1, 0) - hv; j.hand_doel[1] = m.P[0] + Vector3(0, .12, 0) - hv; return
+	w.t += dt; strijd = 6.0; var pt := _punt(q, w.s, w.k); var aan: bool = w.t > .45 and _in(); var m = q.mens; var hv := Vector3(0, g.houder.position.y, 0); var voor: Vector3 = -Basis(Vector3.UP, j.yaw).z; var zij := Vector3(-voor.z, 0, voor.x)
+	if w.s == "buik" and (q.rol.size() or w.v < .04 and q.op_rug() < .55 and w.t < 3.0):      # eerst op zijn rug
+		q.trek = {}; q.rol_begin(); j.hand_w = move_toward(j.hand_w, 1.0, dt * 4.0); j.hand_doel[0] = m.P[3].lerp(m.P[6], .5) + Vector3(0, .1, 0) - hv; j.hand_doel[1] = m.P[0] + Vector3(0, .12, 0) - hv; return
 	if aan: w.v = minf(1.0, w.v + dt / DUUR[w.s] * (1.0 if not w.s in ["buik", "hoofd"] else 1.0)); w.stil = 0.0; g.buurt.geweld(q.p); g.rijder.schud = maxf(g.rijder.schud, .05 + .08 * w.v)
 	else: w.stil += dt
 	j.hand_w = move_toward(j.hand_w, 1.0, dt * 4.0); var za: float = sin(klok * (13.0 if aan else 0.0)) * (.055 if aan else 0.0)
@@ -188,12 +187,12 @@ func _werk_tik(dt: float) -> void:
 		"vingers":
 			var h: Vector3 = m.P[5 + w.k * 3]; q.trek = {5 + w.k * 3: Vector3(h.x, Wereld.hoogte(h) + .16, h.z)}; var hd: Vector3 = (h - m.P[4 + w.k * 3]).normalized(); j.hand_doel[0] = m.P[4 + w.k * 3].lerp(h, .7) + Vector3(0, .05, 0) - hv; j.hand_doel[1] = h + hd * .12 + Vector3(0, .06 + .04 * fmod(w.v * 4.0, 1.0), 0) - hv
 			if int(w.v * 4.0) > w.n:
-				q.breek_vinger(w.k, w.n); g.rijder.schud = .4; _gil(q, 2.0); g.rijder.zeg("De %s.%s" % [VINGER[w.n], ["", "", " Hij telt mee.", " Dat was de laatste."][w.n]], 1.6); w.n += 1; w.t = .15 if w.n < 4 else w.t
+				q.breek_vinger(w.k, w.n); g.rijder.schud = .4; _gil(q, 2.0); g.rijder.zeg("De %s.%s" % [VINGER[w.n], ["", "", " Er zit een trouwring om.", ""][w.n]], 1.6); w.n += 1; w.t = .15 if w.n < 4 else w.t
 				if w.n >= 4: stop_na(); return
 		"buik":
 			j.hand_doel[0] = pt + zij * -.16 + Vector3(0, .12, 0) - hv; j.hand_doel[1] = pt + (m.P[12] - m.P[9]).normalized() * lerpf(-.12, .12, clampf(w.v * 1.6, 0, 1)) + voor * za * .5 + Vector3(0, .13, 0) - hv
 			if aan: q.snijd_buik(w.v); _snijgeluid(pt, dt, q)
-			if w.v >= 1.0: g.sfx.speel("splat", pt, 6, .7); g.sfx.speel("poep", pt, 0, .8); spel.overal.spat(pt, BLOED, 60, 1.6, .006); g.rijder.schud = .5; g.rijder.zeg("Het dampt. Er is veel meer van dan je dacht.", 4.0); stop_na(); return
+			if w.v >= 1.0: g.sfx.speel("splat", pt, 6, .7); g.sfx.speel("poep", pt, 0, .8); spel.overal.spat(pt, BLOED, 60, 1.6, .006); g.rijder.schud = .5; g.rijder.zeg("Het dampt in de kou.", 3.0); stop_na(); return
 		"hoofd":
 			j.hand_doel[0] = m.P[2] + Vector3(0, .10, 0) - hv; j.hand_doel[1] = pt + voor * za + Vector3(0, .12 - .08 * w.v, 0) - hv
 			if aan:
@@ -204,7 +203,10 @@ func _werk_tik(dt: float) -> void:
 			if w.v >= 1.0: _kop_af(q, pt); stop_na(); return
 	kreet_t -= dt
 	if aan and kreet_t <= 0.0 and q.bewust > .5: kreet_t = randf_range(1.6, 3.0); if randf() < .5: _gil(q, 0.0)
-	if aan and q.bewust > .5 and randf() < dt * .35: g.rijder.zeg("%s: \"%s\"" % [q.NAAM[q.naam], KREET.pick_random()], 2.4)
+	if aan and q.bewust > .5:      # vanaf hier geen gekke stemmen meer
+		w["sm"] = w.get("sm", 1.2) - dt
+		if w.sm <= 0.0: w.sm = 3.6; spel.schuld.smeek(q)
+	if aan and w.v > .35: spel.schuld.telefoon(q)
 func stop_na() -> void: werk.v = 1.0; stop()
 func _gil(q, vol: float) -> void: if q.bewust > .5: Stem.speel("roep_" + q.naam, q, .5, vol, randf_range(.95, 1.12))
 func _snijgeluid(p: Vector3, dt: float, q) -> void:
@@ -227,7 +229,7 @@ func _kop_af(q, pt: Vector3, zelf := true) -> void:
 	var at := BoneAttachment3D.new(); at.bone_name = "head"; h.skel.add_child(at); Vies.ding(at, load("res://assets/slager/nekstomp.res"), Vector3(0, Mens.KAP + .006, .010) - h.J[4], Slacht.vleesstof(), Vector3(PI - .18, 0, 0), Vector3.ONE * 1.03)
 	k.global_transform = Transform3D(m.global_basis * m.B[4], m.P[2]); koppen.append({"n": k, "p": m.P[2], "v": ri * 1.3 + Vector3(randf_range(-.4, .4), 1.1, randf_range(-.4, .4)), "naam": m.naam, "t": 0.0, "rust": 0.0})
 	q.onthoofd(); _straal(q, 7.0); spel.overal.spat(pt, BLOED, 70, 2.0, .006); g.sfx.speel("krak", pt, 5, .8); g.sfx.speel("splat", pt, 5, .8); if not zelf: return
-	g.rijder.schud = .8; g.rijder.schok = 1.0; g.rijder.zeg("Het hoofd is zwaarder dan je dacht.\nVijf kilo, ongeveer. De ogen gaan nog een keer dicht.", 6.0)
+	g.rijder.schud = .8; g.rijder.schok = 1.0; g.rijder.zeg("De ogen gaan nog een keer dicht.", 5.0)
 func _trap_kop(k: Dictionary) -> void:
 	if not is_instance_valid(k.n): return
 	var v: Vector3 = -Basis(Vector3.UP, g.jebbe.yaw).z; k.v = v * randf_range(4.5, 6.0) + Vector3(0, 2.2, 0); k.rust = 0.0; g.sfx.speel("dreun0", k.p, 0, .9); g.sfx.speel("splat", k.p, -6); g.buurt.geweld(Vector2(k.p.x, k.p.z))
@@ -265,7 +267,7 @@ func _doek_tik(dt: float) -> void:
 		doek.v -= dt * .12; doek.los += dt
 		if doek.los > .9: doek_los(); return
 	if int(doek.t * 1.4) != int((doek.t - dt) * 1.4) and doek.v < .8: g.sfx.speel("smoren", w.n.global_position + Vector3(0, 1.5, 0), 2, randf_range(.9, 1.3)); if randf() < .4: g.sfx.speel("dreun%d" % (randi() % 3), j.position, -6)
-	if doek.t > 1.6 and not doek.has("a"): doek["a"] = 1; g.rijder.zeg("In films duurt dit drie seconden. Dit is geen film.", 3.0)
+	if doek.t > 1.6 and not doek.has("a"): doek["a"] = 1; g.rijder.zeg("Het duurt veel langer dan in films.", 3.0)
 	if doek.v > .72 and not doek.has("b"): doek["b"] = 1; g.rijder.zeg("De nagels in je arm laten los. De knieën worden slap.", 3.0)
 	if doek.v >= 1.0:
 		var f: Callable = doek.klaar; var ri: Vector2 = w.dir; _doek_weg(); w.deel.erase("stuurt"); w.n.position.y = w.h; var q := {"wie": w.mens.naam, "kl": w.n.get_meta("kleding")}; var s = g.buurt.omver(w, null, Vector3(ri.x, 0, ri.y) * .3)

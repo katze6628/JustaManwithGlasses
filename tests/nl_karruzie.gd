@@ -105,6 +105,6 @@ func _process(d: float) -> bool:
 		31:
 			if t > .4: eis(R.fase == Ru.F.VECHT, "dan gaat het door"); m.n = H.buurt.slacht.size(); H.spel.meld("ruzie", {"a": "cor_raak", "k": 50.0, "v": Vector3(5, 0, 1)}); verder()
 		32:
-			if t > 5.0: eis(R.fase == Ru.F.NEER and R.cor == null and H.buurt.slacht.size() == m.n + 1 and Rg.cor == null, "Cor ligt, bij allebei"); print(H.buurt.slacht[-1].rapport().replace("\n", " | ").left(260)); return _uit()
+			if t > 5.0: eis(R.fase == Ru.F.NEER and R.cor == null and H.buurt.slacht.size() == m.n + 1 and Rg.cor == null, "Cor ligt, bij allebei %s" % [[R.fase, R.cor == null, H.buurt.slacht.size(), m.n, H.buurt.slacht.map(func(q): return q.naam), Rg.cor == null]]); print(H.buurt.slacht[-1].rapport().replace("\n", " | ").left(260)); return _uit()
 	return false
 func _uit() -> bool: print("KLAAR  %d goed, %d fout" % [goed, fout]); return true

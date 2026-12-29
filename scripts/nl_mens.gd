@@ -160,6 +160,7 @@ func slap(t: Transform3D, snelheid: Callable) -> void:
 	## van houding naar slap lichaam, met behoud van vorm en snelheid per punt. t = plek van deze node in de wereld
 	P.resize(15); Q.resize(15); links.clear()
 	for i in 15: P[i] = t * ((loc[4] + B[4] * Vector3(0, .165, -.01) if i == 2 else loc[SRC[i]]) * maat); Q[i] = P[i] - snelheid.call(P[i]) / 120.0
+	var rg := _rest(0).distance_to(_rest(1)); var nk := _rest(1).distance_to(_rest(2)); nekmin = sqrt(rg * rg + nk * nk + 2.0 * rg * nk * cos(1.05))
 	for a in [[0, 1], [0, 3], [0, 6], [1, 3], [1, 6], [3, 6], [0, 9], [0, 12], [9, 12], [1, 9], [1, 12], [3, 9], [6, 12], [3, 12], [6, 9], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [9, 10], [10, 11], [12, 13], [13, 14]]: links.append([a[0], a[1], _rest(a[0]).distance_to(_rest(a[1])) * maat])
 func breek_been(k: int, hoek: float) -> void:
 	breuk[k] = Vector3(hoek, 0, 0); var l := (J[13 + k * 3] - J[12 + k * 3]).length() * maat; var a := l * BREUKPLEK; var b := l - a
@@ -177,31 +178,69 @@ func uit_punten() -> Vector3:
 		else: B[i + 1] = _frame(f, h2) * F0[i + 1]; B[i + 2] = B[i + 1] * (Basis(Vector3.RIGHT, -.5) if i > 10 else (Basis.from_euler(armknik[(i - 5) / 3]) if i in [5, 8] else Basis()))
 	_handstand_door(); klaar(); return o
 static func _vlak(r: Vector3, up: Vector3) -> Basis: var x := (r - up * r.dot(up)).normalized(); return Basis(x, up, x.cross(up))
+## Gewicht van elk punt als deel van het lichaam, uit gemeten lichaamsdelen (De Leva 1996). Een hand weegt een paar kilo minder dan een heup, dus hij trekt de romp niet mee
+const GEW := [.245, .165, .069, .040, .022, .015, .040, .022, .015, .110, .060, .025, .110, .060, .025]
+const LICHT := [4.08, 6.06, 14.5, 25.0, 45.5, 66.7, 25.0, 45.5, 66.7, 9.09, 16.7, 40.0, 9.09, 16.7, 40.0]      # 1 / GEW
+const DEMPERS := [[3, 5, .05], [6, 8, .05], [9, 11, .07], [12, 14, .07], [0, 2, .16], [0, 10, .06], [0, 13, .06], [1, 10, .04], [1, 13, .04], [0, 4, .04], [0, 7, .04]]
 func _buiten(i: int, r: float) -> void:
 	## knieen, voeten en handen kunnen niet door de romp
 	var a := P[0]; var b := P[1]; var ab := b - a; var u := clampf((P[i] - a).dot(ab) / maxf(ab.length_squared(), .001), .12, 1.0); var d := P[i] - a - ab * u; var l := d.length(); r *= maat
-	if l < r and l > .001: d *= (r - l) / l; P[i] += d * .7; Q[i] += d * .7; P[0] -= d * .3 * (1 - u); P[1] -= d * .3 * u
+	if l < r and l > .001:
+		var w0: float = LICHT[0] * (1 - u); var w1: float = LICHT[1] * u; d *= (r - l) / l / (LICHT[i] + w0 * (1 - u) + w1 * u)
+		P[i] += d * LICHT[i]; Q[i] += d * LICHT[i]; P[0] -= d * w0; Q[0] -= d * w0; P[1] -= d * w1; Q[1] -= d * w1
 func stap(raak: Callable, demp: float) -> void:
-	## een honderdtwintigste seconde. raak(i, punt, straal, snelheid) -> nieuw punt
+	## een honderdtwintigste seconde. raak(i, punt, straal, ronde) -> nieuw punt
+	## Er wordt gerekend vanaf de plek van het lijf zelf. Verderop in de wijk zijn getallen te grof voor de kleine krachten in een gewricht
+	var o := P[0].round(); for i in 15: P[i] -= o; Q[i] -= o
+	for q in DEMPERS:      # spieren en banden remmen het buigen van een gewricht. De kracht loopt langs de lijn tussen twee punten: de vlucht en het tollen van het hele lijf veranderen er niet door
+		var a: int = q[0]; var b: int = q[1]; var d := P[b] - P[a]; var L2 := d.length_squared()
+		if L2 > .0001:
+			d *= ((P[b] - Q[b]) - (P[a] - Q[a])).dot(d) / L2 * q[2] / (LICHT[a] + LICHT[b]); Q[a] -= d * LICHT[a]; Q[b] += d * LICHT[b]
 	for i in 15:
 		var v := ((P[i] - Q[i]) * demp).limit_length(.27); Q[i] = P[i]; P[i] += v + Vector3(0, -9.81 / 14400.0, 0)
-	for it in 6:
+	for it in 10:
 		for l in links:
-			var d := P[l[1]] - P[l[0]]; var L := d.length()
+			var a: int = l[0]; var b: int = l[1]; var d := P[b] - P[a]; var L := d.length()
 			if L > .0001:
-				d *= (L - l[2]) / L * .5; P[l[0]] += d; P[l[1]] -= d
-		_min(2, 3, .24); _min(2, 6, .24); _min(2, 0, .60); _min(3, 5, .22); _min(6, 8, .22); _min(9, 11, .36); _min(12, 14, .36); _min(10, 13, .14); _min(11, 14, .12); _min(1, 10, .34); _min(1, 13, .34); _min(4, 0, .22); _min(7, 0, .22); _min(5, 1, .17); _min(8, 1, .17); _buiten(10, .20); _buiten(13, .20); _buiten(11, .19); _buiten(14, .19); _buiten(5, .17); _buiten(8, .17); _min(2, 11, .22); _min(2, 14, .22); _min(2, 10, .22); _min(2, 13, .22)
-		if it == 1:
-			var hp := (P[12] - P[9]).normalized(); var sc := (P[6] - P[3]).normalized(); _scharnier(9, hp, -1.0); _scharnier(12, hp, -1.0); _scharnier(3, sc, 1.0); _scharnier(6, sc, 1.0)
-		if it == 3 or it == 5:
-			for i in 15: P[i] = raak.call(i, P[i], DIK[i] * maat, it)
+				d *= (L - l[2]) / L / (LICHT[a] + LICHT[b]); P[a] += d * LICHT[a]; P[b] -= d * LICHT[b]
+		if it == 9: break      # laatste ronde: alleen de botten op lengte
+		if it % 2 == 0:
+			_min(2, 3, .24); _min(2, 6, .24); _min(2, 0, nekmin); _min(3, 5, .22); _min(6, 8, .22); _min(9, 11, .36); _min(12, 14, .36); _min(10, 13, .14); _min(11, 14, .12); _min(1, 10, .34); _min(1, 13, .34); _min(4, 0, .22); _min(7, 0, .22); _min(5, 1, .17); _min(8, 1, .17); _buiten(10, .20); _buiten(13, .20); _buiten(11, .19); _buiten(14, .19); _buiten(5, .17); _buiten(8, .17); _min(2, 11, .22); _min(2, 14, .22); _min(2, 10, .22); _min(2, 13, .22)
+		if it in [1, 3, 5, 7]:
+			var hp := (P[12] - P[9]).normalized(); var sc := (P[6] - P[3]).normalized(); _heup(9, hp); _heup(12, hp); _max(10, 13, .67); _scharnier(9, hp, -1.0); _scharnier(12, hp, -1.0); _scharnier(3, sc, 1.0); _scharnier(6, sc, 1.0)
+		if it == 5 or it == 8:
+			for i in 15: P[i] += o; Q[i] += o
+			for i in 15: P[i] = raak.call(i, P[i], DIK[i] * maat, 3 if it == 5 else 5)
+			for i in 15: P[i] -= o; Q[i] -= o
+	for i in 15: P[i] += o; Q[i] += o
+func duw_van(i: int, tot: Array, kracht: Vector3) -> void:
+	## een spier: wat dit punt een kant op trekt, trekt de romp even hard de andere kant op
+	Q[i] -= kracht * LICHT[i]; for q in tot: Q[q] += kracht * LICHT[q] / tot.size()
+func schrap(val: Vector3, sterkte: float, nek: float) -> void:
+	## opvangen bij een val: kin op de borst, handen naar de grond, knieen iets op. Spieren hebben een grens, dus een harde klap win je er niet mee
+	var up := (P[1] - P[0]).normalized(); var voor := up.cross((P[6] - P[3]).normalized()); var h: Vector3 = P[1] + (up * .9 + voor * .45).normalized() * P[1].distance_to(P[2]) - P[2]
+	duw_van(2, [0, 1, 1], (h * 90.0 - ((P[2] - Q[2]) - (P[1] - Q[1])) * 120.0 * 9.0).limit_length(55.0) * GEW[2] * nek / 14400.0)
+	for a in [3, 6]:
+		var doel: Vector3 = P[a] + (val * .75 + Vector3(0, -.65, 0) + (P[a] - P[1]) * .8).normalized() * .50 * maat - P[a + 2]
+		duw_van(a + 2, [1, 1, 0], (doel * 110.0 - ((P[a + 2] - Q[a + 2]) - (P[1] - Q[1])) * 120.0 * 8.0).limit_length(70.0) * (GEW[a + 2] + GEW[a + 1]) * sterkte / 14400.0)
+var nekmin := .66      # kortste afstand van hoofd tot heup: verder knikt een nek niet
 func _min(a: int, b: int, L: float) -> void:
 	var d := P[b] - P[a]; var l := d.length()
-	if l < L * maat and l > .0001: d *= (L * maat - l) / l * .5; P[a] -= d; P[b] += d; Q[a] -= d * .85; Q[b] += d * .85
+	if l < L * maat and l > .0001: d *= (L * maat - l) / l / (LICHT[a] + LICHT[b]); var da: Vector3 = d * LICHT[a]; var db: Vector3 = d * LICHT[b]; P[a] -= da; P[b] += db; Q[a] -= da * .85; Q[b] += db * .85
+func _max(a: int, b: int, L: float) -> void:
+	var d := P[b] - P[a]; var l := d.length()
+	if l > L * maat: d *= (l - L * maat) / l / (LICHT[a] + LICHT[b]) * .9; var da: Vector3 = d * LICHT[a]; var db: Vector3 = d * LICHT[b]; P[a] += da; P[b] -= db; Q[a] += da * .85; Q[b] -= db * .85
+func _heup(s: int, rechts: Vector3) -> void:
+	## een bovenbeen kan maar zo'n twintig graden naar achteren
+	var ach := rechts.cross((P[1] - P[0]).normalized()); var been := P[s + 1] - P[s]; var te := been.dot(ach) - been.length() * .36
+	if te <= 0: return
+	var d: Vector3 = ach * minf(te, .04) / (LICHT[s + 1] + LICHT[s]); var da: Vector3 = d * LICHT[s + 1]; var db: Vector3 = d * LICHT[s]; P[s + 1] -= da; Q[s + 1] -= da * .85; P[s] += db; Q[s] += db * .85
 func _scharnier(s: int, rechts: Vector3, zin: float) -> void:
+	## knie en elleboog buigen maar een kant op
 	var a := P[s + 1] - P[s]; var b := P[s + 2] - P[s + 1]; var h := a.cross(b).dot(rechts) * zin
 	if h >= 0: return
-	var naar := rechts.cross(a).normalized() * -zin * minf(-h * 1.2, .015); P[s + 1] += naar; Q[s + 1] += naar; P[s + 2] -= naar * .6; Q[s + 2] -= naar * .6
+	var naar: Vector3 = rechts.cross(a).normalized() * -zin * minf(-h * 1.2, .03) / (LICHT[s + 1] + .25 * (LICHT[s] + LICHT[s + 2]))
+	for q in [[s, -.5], [s + 1, 1.0], [s + 2, -.5]]: var d: Vector3 = naar * LICHT[q[0]] * q[1]; P[q[0]] += d; Q[q[0]] += d
 var blik := Vector2.ZERO; var blik_doel := Vector2.ZERO; var blik_t := 0.0; var knip_n := 0
 func ogen(dt: float, naar = null) -> void:
 	## knipperen en kijken. Ogen bewegen in sprongetjes, niet vloeiend, en lopen altijd voor op het hoofd. naar = punt in de ruimte van deze node, of niets
