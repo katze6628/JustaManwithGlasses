@@ -217,7 +217,7 @@ Samen spelen uitproberen op één computer: `./samen_test.sh`, of op Windows `Sa
 | `K` | mes pakken of opbergen, als je er een hebt |
 | `M` | kaart en taxi |
 | muisknoppen | slaan, steken en trappen, ruit inslaan, winkelwagen wegduwen, kliko of kabouter gooien (links), opzij duiken (rechts) |
-| `T` / `R` | middag, schemer, avond / motregen |
+| `T` / `R` | twee uur later / ander weer |
 | `F2` | samen spelen |
 | `Esc` | menu met karakter, beeld, geluid en besturing |
 | `Spatie` | scène overslaan, of handrem in de auto |

@@ -1,5 +1,20 @@
 # Wat is er nieuw
 
+## 0.17.0-test
+**De dag gaat voorbij**
+- Een etmaal duurt 48 minuten, met een echte zonnestand voor Nederland in oktober. Bij samen spelen zien jullie dezelfde lucht
+- Lage zon, lange schaduwen, wolken die licht vangen, ochtendnevel, avondrood, sterren
+- Het weer verandert vanzelf. Na een bui blijft de straat nog een paar uur nat
+- T is twee uur later, R is ander weer. In het menu kun je de tijd en het weer precies kiezen
+
+**De wijk ziet er anders uit**
+- Bomen met herfstblad, blad dat zich langs de stoeprand ophoopt, onkruid langs de muren, peuken en bonnetjes
+- Echt gras dat golft in de wind en opzij gaat voor je voeten
+- Kamers met meubels achter de ramen
+- Straatstenen met echte diepte en schaduw in de voegen
+- Haar met losse lokken, betere huid en kleding met plooien
+- De Uitbuiter is aangekleed: lampen boven de tafels, een drankautomaat, een gokkast en heel veel vuil
+
 ## 0.16.0-test
 **Opgelost**
 - Wie was neergestoken, gleed over de grond. Lichamen blijven nu liggen waar ze liggen
