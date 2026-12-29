@@ -294,6 +294,7 @@ func _verlopen() -> void:
 	var a := na_tijd; _kies([])
 	if a.is_valid(): a.call()
 func toets(k: int) -> bool:
+	if praatjes.verhoor.toets(k): return true
 	if film.toets(k): return true
 	if film.bezig: return false
 	if g.menu.open_: return false

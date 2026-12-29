@@ -152,7 +152,7 @@ func _na_waarom(n: String, politie: bool) -> void:
 	if not politie:
 		if naast: naast.schrik = 0.0; naast.knik = -26.0; var z := "%s_ga" % WIE[n].naast; zeg_echt(z, naast, 1.5); g.rijder.zeg("\"Gaat u maar weg.\"", 5.0)
 		return
-	zwart_doel = 1.0; tekst_l.text = "Je vertelt alles.\n\nDe agent schrijft het op zonder je aan te kijken. Het duurt drie uur.\nAan het eind vraagt %s hoe %s heette.\n\n%s.\n\n%s\n\n\nHet maakt niemand levend." % ["ze", hij(n, "hij", "ze"), n.capitalize(), WIE[n].zin]; g.jebbe.wil.move = Vector3.ZERO; last = maxf(0.0, last - 1.0); straks.append([13.0, _licht_aan])
+	spel.praatjes.politie_weet(); zwart_doel = 1.0; tekst_l.text = "Je vertelt alles.\n\nDe agent schrijft het op zonder je aan te kijken. Het duurt drie uur.\nAan het eind vraagt %s hoe %s heette.\n\n%s.\n\n%s\n\n\nHet maakt niemand levend." % ["ze", hij(n, "hij", "ze"), n.capitalize(), WIE[n].zin]; g.jebbe.wil.move = Vector3.ZERO; last = maxf(0.0, last - 1.0); straks.append([13.0, _licht_aan])
 func _licht_aan() -> void: zwart_doel = 0.0; uur += 600.0; _naast_weg(naast_n)
 func _hoor(n: String) -> void:
 	## je hoort het nog een keer

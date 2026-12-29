@@ -5,8 +5,11 @@ const Stem := preload("res://scripts/nl_stem.gd")
 const ERNST := {"plas": 1, "fiets": 2, "auto": 3, "slaan": 3, "aanrijden": 4, "steek": 5, "dood": 6}
 const ERGER := {"plas": "slaan", "fiets": "auto", "auto": "aanrijden", "slaan": "steek", "aanrijden": "dood", "steek": "dood", "dood": "dood"}
 const DADERS := {"jebbe": "Die jongen met de bril", "juan": "Die kok van De Uitbuiter", "cor": "Cor", "iemand": "Iemand", "daan": "Daan", "mehmet": "Mehmet"}
-var g; var spel; var feiten := {}; var weet := {}; var uur_ := -1; var klok := 0.0; var verteld := {}; var laatst := {}; var cor_tot := -1.0; var gesprek := ""; var spijt := {}; var verhoor_t := -1.0; var gehoord := false
-func start(m, s) -> void: g = m; spel = s; for n in s.leven.WIE: weet[n] = {}
+var g; var spel; var feiten := {}; var weet := {}; var uur_ := -1; var klok := 0.0; var verteld := {}; var laatst := {}; var cor_tot := -1.0; var gesprek := ""; var spijt := {}; var vraag_t := 5.0
+var verhoor; var oproep_t := {}
+func start(m, s) -> void:
+	g = m; spel = s; for n in s.leven.WIE: weet[n] = {}
+	verhoor = preload("res://scripts/nl_verhoor.gd").new(); add_child(verhoor); verhoor.start(m, s, self)
 func ik() -> String: return g.karakter
 func nu() -> float: return g.dag.dag * 24.0 + g.dag.uur
 static func kans(a: Variant, b: Variant, c := 0) -> float: return float(absi(hash([a, b, c])) % 10007) / 10007.0
@@ -42,6 +45,28 @@ func gebeurt(d: Dictionary) -> void:
 			var n := str(d.get("n", "")); var id := int(d.get("id", 0)); var da := str(d.get("d", ""))
 			if weet.has(n) and weet[n].has(id) and DADERS.has(da): weet[n][id]["d"] = da; weet[n][id]["zeker"] = true; spel.schuld.vuil = 1.0
 		"spijt": if weet.has(str(d.get("n", ""))): spijt["%s_%s" % [d.n, str(d.get("d", ""))]] = nu(); spel.schuld.vuil = 1.0
+		"zit", "zegt": verhoor.hoort(d)
+		"slot":      # iemand komt van het bureau
+			var id := int(d.get("id", 0)); var da := str(d.get("d", "")); var e := str(d.get("eind", "")); var u := clampi(int(d.get("dagen", 0)), 0, 14)
+			if not feiten.has(id) or not da in ["jebbe", "juan"]: return
+			feiten[id]["af"] = true; spel.schuld.vuil = 1.0
+			if e == "cor": cor_tot = maxf(cor_tot, nu() + 72.0)
+			if e == da: for n in weet: if weet[n].has(id): weet[n][id]["d"] = da; weet[n][id]["zeker"] = true; spijt["%s_%s" % [n, da]] = nu() - 49.0      # wie het toegeeft, kan verder
+			if u > 0:
+				if not g.net.aan() or g.net.is_host(): g.dag.vooruit(u * 24.0); g.dag.meteen()
+				if da != ik(): g.rijder.zeg("%s zat vast. Het is %d %s later." % [da.capitalize(), u, "dag" if u == 1 else "dagen"], 7.0)
+func politie_weet() -> void: for id in feiten: if feiten[id].d == ik() and not feiten[id].has("af"): spel.meld("praat", {"a": "slot", "id": id, "d": ik(), "eind": ik(), "dagen": 0})
+func _oproep() -> void:
+	## pas als genoeg buren jouw naam noemen, ligt er een brief
+	if verhoor.open_ or g.dag.uur < 8.0 or g.dag.uur > 19.0 or not spel.keuzes.is_empty() or spel.film.bezig or g.verkeer.rijdt or g.jebbe.ligt() or g.menu.open_ or spel.geweld.werk or spel.schuld.zwart_doel > 0.0: return
+	for id in feiten:
+		var f: Dictionary = feiten[id]; if f.has("af") or ERNST[f.s] < 4 or nu() - f.t < 10.0 or nu() < oproep_t.get(id, 0.0): continue
+		var l: Array = weet.keys().filter(func(n): return spel.schuld.leeft(n) and weet[n].has(id) and weet[n][id].d in ["jebbe", "juan"])
+		if l.size() < 3: continue
+		var keer: int = f.get("keer", 0); f["keer"] = keer + 1; oproep_t[id] = nu() + 24.0
+		if keer >= 2: spel._kies([["Meegaan", verhoor.begin.bind(id)]], "Twee agenten. Ze hebben al gebeld en al gewacht.", 30.0, verhoor.begin.bind(id))
+		else: spel._kies([["Naar het bureau gaan", verhoor.begin.bind(id)], ["Niet gaan", func(): g.rijder.zeg("Je legt de brief bij de andere brieven.", 4.0)]], "Een brief van de politie. Of je langs wilt komen voor een gesprek." if keer == 0 else "Nog een brief. Deze is korter.", 30.0)
+		return
 func _leer(n: String, id: int, v: Dictionary) -> void:
 	if not weet[n].has(id) or ERNST[v.s] > ERNST[weet[n][id].s] and not weet[n][id].get("zeker", false): weet[n][id] = v
 # ------------------------------------------------------------------ doorvertellen, een keer per uur
@@ -53,7 +78,8 @@ func na(dt: float) -> void:
 	var n := 0
 	while uur_ < u and n < 72: uur_ += 1; n += 1; _uur(uur_)
 	if u < uur_: uur_ = u      # de klok is teruggezet
-	_cor()
+	_cor(); verhoor.na(dt); vraag_t -= dt
+	if vraag_t < 0.0: vraag_t = 3.0; _oproep()
 func _uur(u: int) -> void:
 	var h := fmod(u, 24.0) + .5; var d := int(u / 24.0); var L = spel.leven; var st := {}
 	for n in L.WIE: if spel.schuld.leeft(n): st[n] = L.stand(n, h, d)
@@ -143,7 +169,7 @@ func aan_deur(n: String, bij_) -> bool:
 func alles() -> Dictionary: return {"f": feiten, "w": weet, "c": cor_tot, "s": spijt}
 func neem(d) -> void:
 	if not d is Dictionary or not d.get("f") is Dictionary or not d.get("w") is Dictionary: return
-	feiten = {}; for id in d.f: var q = d.f[id]; if q is Dictionary and ERNST.has(str(q.get("s", ""))) and str(q.get("d", "")) in ["jebbe", "juan"] and feiten.size() < 60: feiten[int(id)] = {"s": str(q.s), "d": str(q.d), "w": str(q.get("w", "")), "t": float(q.get("t", 0.0))}
+	feiten = {}; for id in d.f: var q = d.f[id]; if q is Dictionary and ERNST.has(str(q.get("s", ""))) and str(q.get("d", "")) in ["jebbe", "juan"] and feiten.size() < 60: feiten[int(id)] = {"s": str(q.s), "d": str(q.d), "w": str(q.get("w", "")), "t": float(q.get("t", 0.0))}; if feiten.has(int(id)) and q.get("af", false) is bool and q.get("af", false): feiten[int(id)]["af"] = true
 	for n in weet:
 		weet[n] = {}; var w = d.w.get(n)
 		if w is Dictionary: for id in w: var q = w[id]; if feiten.has(int(id)) and q is Dictionary and ERNST.has(str(q.get("s", ""))) and DADERS.has(str(q.get("d", ""))): weet[n][int(id)] = {"s": str(q.s), "d": str(q.d), "van": str(q.get("van", "")) if weet.has(str(q.get("van", ""))) else "", "t": float(q.get("t", 0.0)), "zeker": bool(q.get("zeker", false))}
