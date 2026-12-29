@@ -1,5 +1,18 @@
 # Wat is er nieuw
 
+## 0.18.0-test
+**Bewoners met een eigen leven**
+- Henk, Truus, Anja, Sanne, Naomi, Mei, Mehmet en Daan wonen nu echt ergens. Hun naam staat naast de deur
+- Ze gaan naar hun werk, doen boodschappen, laten de hond uit, gaan bij elkaar op bezoek en slapen
+- Dat gaat door als jij er niet bent. Bij samen spelen zien jullie dezelfde mensen op dezelfde plek
+- Je kunt aanbellen met E. Of er iemand opendoet, hangt af van het tijdstip, en van wat er is gebeurd
+- Spits om acht uur en half zes. In de nacht is de straat leeg en gaan de lichten een voor een uit
+
+**Ook nieuw**
+- Monden bewegen mee met de stem. Bij schrik en pijn vertrekt het gezicht
+- Gras groeit niet meer over de stoep, en het aanleggen van de wijk hapert minder
+- Wie half overeind stil bleef liggen, zakt nu rustig plat
+
 ## 0.17.0-test
 **De dag gaat voorbij**
 - Een etmaal duurt 48 minuten, met een echte zonnestand voor Nederland in oktober. Bij samen spelen zien jullie dezelfde lucht

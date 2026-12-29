@@ -65,10 +65,10 @@ func _process(d: float) -> bool:
 		6: if t > 6.5: m.a = H.buurt.slacht[0]; m.b = G.buurt.slacht[0]; eis(m.a.p.distance_to(m.b.p) < .15 and m.a.mens.P[2].distance_to(m.b.mens.P[2]) < .2, "op dezelfde plek, in dezelfde houding"); print("  letsel ", m.b.letsel.keys(), " afst ", m.b.op_afstand, " klaar ", m.b.klaar_, " rust ", m.b.rest, " bron ", m.a.letsel.keys(), m.a.rest); eis(m.b.letsel.has("neus") and m.b.op_afstand, "met hetzelfde letsel"); zet(G, Vector3(m.b.p.x + .7, 0, m.b.p.y), PI / 2); verder()
 		7: if t > .3: g.begin(m.b, "arm", 0); in_ = true; eis(g.werk != null and m.b.baas == 0, "Juan gaat verder: hij is nu de baas over dit lijf"); verder()
 		8: tot(m.a.op_afstand and m.a.mens.armknik[0] != Vector3.ZERO and m.a.letsel.has("arm0"), "Jebbe ziet de arm breken", 8.0)
-		9: if t > .5: in_ = true; G.spel.geweld.mes_uit = true; g.begin(m.b, "buik", 0); eis(H.net.spelers.values()[0].doel.hc in [0, 4], "houding wordt doorgegeven"); verder()
+		9: if t > .5: in_ = true; m.b.kracht = .99; G.spel.geweld.mes_uit = true; g.begin(m.b, "buik", 0); eis(H.net.spelers.values()[0].doel.hc in [0, 4], "houding wordt doorgegeven"); verder()
 		10: tot(m.a.buik_open >= .95, "Jebbe ziet de buik opengaan", 9.0)
 		11: if t > 1.0: g.begin(m.b, "hoofd", 0); verder()
-		12: tot(m.a.kop_af and H.spel.schuld.dood.has("mehmet") and G.spel.schuld.dood.has("mehmet") and h.koppen.size() == 1 and g.koppen.size() == 1, "hoofd eraf en dood, bij allebei", 11.0)
+		12: tot(m.a.kop_af and H.spel.schuld.dood.has("mehmet") and G.spel.schuld.dood.has("mehmet") and h.koppen.size() == 1 and g.koppen.size() == 1, "hoofd eraf en dood, bij allebei %s" % [[m.a.kop_af, m.a.dood, H.spel.schuld.dood.keys(), G.spel.schuld.dood.keys(), h.koppen.size(), g.koppen.size(), h.werk != null, H.jebbe.clip_name, G.jebbe.clip_name, m.a.baas]], 11.0)
 		13: in_ = false; leeg(); m.w = loper(H, "daan", Vector2(m.b.p.x if is_instance_valid(m.b) else 0.0, 25)); verder()
 		14:
 			if t > 1.0: m.z = bij(G, m.w.nid, "lopers"); eis(m.z != null, "volgende voorbijganger is er bij beiden"); g.raak_mens(m.z, false, false); eis(m.z.baas == 0, "Juan slaat de voorbijganger van Jebbe"); verder()

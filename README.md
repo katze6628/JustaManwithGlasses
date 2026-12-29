@@ -146,6 +146,14 @@ Geeft Cor op, dan bepaal jij of het klaar is.
 
 ![Ruzie met Cor](docs/parkeerruzie.jpg)
 
+### 🚪 De buren
+
+Acht mensen in deze straat hebben een naam, een huis en een eigen dag. Mehmet moet om vijf uur op. Truus gaat om half vier bij Anja op de koffie. Ze wachten niet op jou en ze doen het ook als je er niet bent.
+
+Je kunt aanbellen. Soms doet er iemand open. Doe het niet om drie uur 's nachts.
+
+![Aanbellen bij Anja](docs/aanbellen.jpg)
+
 ### 🔪 Als het misgaat
 
 Je kunt voorbijgangers slaan, en sommigen slaan terug. In de keuken van De Uitbuiter ligt een koksmes. Wat je daarmee doet is grof, bloederig en helemaal jouw keuze: zwaar letsel gebeurt alleen zolang je de knop ingedrukt houdt. Loslaten is ophouden, en 112 bellen kan altijd.
