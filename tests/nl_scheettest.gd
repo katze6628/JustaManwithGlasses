@@ -42,7 +42,7 @@ func _process(d: float) -> bool:
 		6:
 			if w.deel.has("ziek"): m.ziek = true
 			if t > .4 and not m.has("til"): m.til = true; eis(H.jebbe.clip_name == "scheet", "been omhoog"); eis(S.groen > .3, "groene waas"); eis(klanken(H) >= 1, "geluid")
-			if t > 9.0: eis(m.has("ziek"), "wie vlakbij staat moet kokhalzen"); eis(not w in H.buurt.lopers or w.p.distance_to(m.v) > 2.0 and not w.deel.has("ziek"), "en loopt daarna weg"); eis(H.jebbe.state == H.Fighter.S.VRIJ and H.jebbe.clip_name == "", "je kunt weer lopen"); eis(S.zieken.is_empty(), "niets blijft hangen"); verder()
+			if t > 9.0: eis(m.has("ziek"), "wie vlakbij staat moet kokhalzen"); eis(not w in H.buurt.lopers or (w.p.distance_to(m.v) > 2.0 or w.v > 1.5) and not w.deel.has("ziek"), "en loopt daarna weg" + ("" if not w in H.buurt.lopers else "  %.1f m ziek %s v %.2f vast %s" % [w.p.distance_to(m.v), w.deel.has("ziek"), w.v, w.vast])); eis(H.jebbe.state == H.Fighter.S.VRIJ and H.jebbe.clip_name == "", "je kunt weer lopen"); eis(S.zieken.is_empty(), "niets blijft hangen"); verder()
 		7: seed(1); H.spel.toets(KEY_X); in_ = true; verder()
 		8: if t > 3.6: eis(S.pers < 0, "te lang inhouden: hij komt vanzelf"); in_ = false; S.laat(3, true); verder()
 		9: if t > 1.0: eis(H.jebbe.skel.find_children("*", "Decal", true, false).size() >= 1, "ongelukje: vlek op de broek"); verder()

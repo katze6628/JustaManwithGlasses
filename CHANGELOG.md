@@ -1,5 +1,11 @@
 # Wat is er nieuw
 
+## 0.19.1-test
+**Gerepareerd**
+- Op plekken waar je al eens langs was gekomen, bleef het gras soms voorgoed weg
+- Het geheugen liep langzaam vol als je lang doorspeelde. Dat is opgelost
+- Na heel veel voorvallen hield het geroddel op. Nu vergeet de buurt het oudste
+
 ## 0.19.0-test
 **De buurt praat**
 - Geen sterren en geen politie die alles ziet. Alleen wie iets zag weet het, en die vertelt het door

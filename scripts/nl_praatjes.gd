@@ -38,7 +38,8 @@ func gebeurt(d: Dictionary) -> void:
 	match str(d.get("a", "")):
 		"feit":
 			var s := str(d.get("s", "")); var da := str(d.get("d", "")); var id := int(d.get("id", 0))
-			if not ERNST.has(s) or not da in ["jebbe", "juan"] or not d.get("z") is Dictionary or feiten.size() > 60: return
+			if not ERNST.has(s) or not da in ["jebbe", "juan"] or not d.get("z") is Dictionary: return
+			_ruim_op()
 			feiten[id] = {"s": s, "d": da, "w": str(d.get("w", "")), "t": nu()}
 			for n in d.z: if weet.has(n): _leer(n, id, {"s": s, "d": da if d.z[n] == true else "iemand", "van": "", "t": nu()})
 			spel.schuld.vuil = 1.0
@@ -69,6 +70,12 @@ func _oproep() -> void:
 		if keer >= 2: spel._kies([["Meegaan", verhoor.begin.bind(id)]], "Twee agenten. Ze hebben al gebeld en al gewacht.", 30.0, verhoor.begin.bind(id))
 		else: spel._kies([["Naar het bureau gaan", verhoor.begin.bind(id)], ["Niet gaan", func(): g.rijder.zeg("Je legt de brief bij de andere brieven.", 4.0)]], "Een brief van de politie. Of je langs wilt komen voor een gesprek." if keer == 0 else "Nog een brief. Deze is korter.", 30.0)
 		return
+func _ruim_op() -> void:
+	## wat niemand meer weet en niet meer in de krant komt, is echt voorbij
+	for id in feiten.keys(): if nu() - feiten[id].t > 120.0 and not weet.values().any(func(w): return w.has(id)): feiten.erase(id)
+	while feiten.size() > 50:
+		var oud: int = feiten.keys()[0]; for id in feiten: if feiten[id].t < feiten[oud].t or feiten[id].t == feiten[oud].t and id < oud: oud = id
+		feiten.erase(oud); for n in weet: weet[n].erase(oud)
 func _leer(n: String, id: int, v: Dictionary) -> void:
 	if not weet[n].has(id) or ERNST[v.s] > ERNST[weet[n][id].s] and not weet[n][id].get("zeker", false): weet[n][id] = v
 # ------------------------------------------------------------------ doorvertellen, een keer per uur

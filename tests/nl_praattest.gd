@@ -25,6 +25,8 @@ func _process(d: float) -> bool:
 				for n in P.weet: for v in P.weet[n].values(): tot += 1; ander += int(not v.d in ["juan", "iemand"]); erger += int(v.s != "slaan")
 			eis(tot > 90 and ander > 8 and ander < tot * .7 and erger > 10, "verhalen: %d, waarvan %d met de verkeerde dader en %d erger gemaakt" % [tot, ander, erger])
 			var a: Dictionary = P.alles(); P.neem(a.duplicate(true)); eis(str(P.alles()) == str(a), "de gast krijgt dezelfde verhalen"); P.neem({"f": {1: {"s": "zz"}}, "w": 3}); P.neem("x"); P.neem({"f": {"5": {"s": "dood", "d": "piet"}}, "w": {"henk": {"5": 4}}}); eis(P.feiten.is_empty(), "onzin wordt genegeerd")
+			P.opnieuw(); for i in 80: P.gebeurt({"a": "feit", "s": "slaan", "d": "juan", "w": "", "z": {"truus": true}, "id": 5000 + i}); P.feiten[5000 + i].t += i * .1
+			eis(P.feiten.size() <= 51 and P.feiten.has(5079) and not P.feiten.has(5000), "na tachtig voorvallen vergeet de buurt het oudste, niet het nieuwste (%d)" % P.feiten.size())
 			stap = 1; t = 0.0; g.dag.dag = 3; g.dag.uur = 21.7; P.uur_ = int(P.nu()); P.opnieuw()
 		1: # Truus denkt dat het Cor was; ik zeg ja
 			P.gebeurt({"a": "feit", "s": "steek", "d": "juan", "w": "daan", "z": {"truus": false}, "id": 5}); P.weet.truus[5].d = "cor"; P.weet.truus[5].van = "henk"; var n := Node3D.new(); g.add_child(n); n.position = g.jebbe.position + Vector3(1, 0, 0); m.n = n; eis(P.zegt("truus", n), "Truus vertelt: %s" % g.rijder.midden.text.replace("\n", " ")); eis(g.rijder.midden.text.contains("Cor") and g.rijder.midden.text.contains("neergestoken"), "met de verkeerde dader"); stap = 2; t = 0.0
