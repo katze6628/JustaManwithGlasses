@@ -11,5 +11,5 @@ for o in [o for t in j['obj'].values() for o in t.get('o',[])]:
 sp=[((p[0]-g[0])*s,(p[1]-g[1])*s) for p in j['net']['spoor']]; d.line(sp,fill=(60,60,62),width=8); 
 im=im.resize((w//2,h//2),Image.LANCZOS); im.save('/home/claude/gfx/assets/bolle/kaart.png'); print(im.size)
 pd=j['net']['pad']
-for naam,t in dict(bolle=(-28,180),apsurt=(713,-19),kerk=(16,-20)).items():
+for naam,t in dict(bolle=(-28,180),iesselmuden=(668,-7),kampfen=(1034,4)).items():
     q=min((p for l in pd for p in l),key=lambda p:(p[0]-t[0])**2+(p[1]-t[1])**2); print(naam,q[0]+6000,q[1])

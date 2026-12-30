@@ -135,7 +135,7 @@ func haal(kast_w = null, naam := "", ik_ := true) -> void:
 	if wie != "": _tassen(a); m = Mens.new(); a.lijf.add_child(m); var kl := [[Color(.10, .17, .22), 0.0], [Color(.34, .28, .19), 1.0], [Color(.24, .10, .16), 2.0]][absi(hash(wie)) % 3] as Array; m.maak(wie, kl[0], kl[1], Color(.4, .4, .45)); m.eigen_huid(); var la := OmniLight3D.new(); la.light_color = Color(1, .86, .66); la.light_energy = .55; la.omni_range = 1.3; la.position = Vector3(-kz * .35, a.M.h - .28, bak(a.M) + .12); m.add_child(la)      # het lampje in de kofferbak
 static func bak(M: Dictionary) -> float: return M.L - (.62 if not M.bus else .95)
 func instap(a) -> void:
-	## in Apsurt reis je achterin en gaan de boodschappen op de bank. Dus als je een auto meeneemt, ligt er soms al iemand
+	## in Bolle reis je achterin en gaan de boodschappen op de bank. Dus als je een auto meeneemt, ligt er soms al iemand
 	if a.op_afstand: return
 	if not a.has_meta("klem"): a.set_meta("klem", _kies() if randf() < .30 else "")
 	if a.get_meta("klem") != "": passa = a; passa_t = randf_range(7.0, 14.0); _tassen(a)

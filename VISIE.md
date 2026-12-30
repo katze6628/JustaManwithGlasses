@@ -17,14 +17,14 @@ Wat dat betekent voor alles wat erbij komt:
 - De wereld reageert op wat je doet, maar duwt je geen kant op.
 - Niemand wacht op jou. Mensen kennen je naam niet, tenzij je daar zelf voor zorgt.
 
-## Apsurt
+## Bolle, Iesselmuden en Kampfen
 
-Het verhaal speelt in Apsurt, een klein stadje ver in Noord-Friesland. Ja, het staat er goed.
+Het verhaal speelt in Bolle, met het dorp Iesselmuden en de oude stad Kampfen om de hoek. Losjes gebouwd naar Zwolle, IJsselmuiden en Kampen, met eigen namen en gevels.
 
 - Wie er niet woont, vindt het een rare plek. Wat er precies raar is kan niemand zeggen. Het voelt gewoon anders.
 - Wie er wel woont, merkt niets. Voor hen is alles normaal, en ze begrijpen de vraag niet.
-- Daarom legt niemand in Apsurt iets uit en kijkt niemand op. Geen knipoog, geen grap die zichzelf aankondigt. Ze zeggen het zoals je zegt dat het gaat regenen.
+- Daarom legt hier niemand iets uit en kijkt niemand op. Geen knipoog, geen grap die zichzelf aankondigt. Ze zeggen het zoals je zegt dat het gaat regenen.
 - Voorbeeld: passagiers liggen in de kofferbak. De boodschappen staan op de achterbank. Dat is gewoon hoe je dat doet.
-- Welke kant je ook op rijdt, je komt in Apsurt uit.
+- Welke kant je ook op rijdt, je komt uit in Bolle, Iesselmuden of Kampfen. Er is geen rand.
 
 Bij alles wat erbij komt: wat is hier gewoon, terwijl het dat nergens anders is?

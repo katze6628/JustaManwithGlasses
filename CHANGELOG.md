@@ -1,5 +1,21 @@
 # Wat is er nieuw
 
+## 0.25.0-pre-alpha
+**Kampfen en Iesselmuden**
+- Over de rivier de Iessel ligt nu Kampfen: een oude, smalle stad aan de kade, met twee poorten, een gracht en een klokkentoren
+- Het dorp heet voortaan Iesselmuden. Het heeft twee kerkjes, een station waar Kampfen op staat en zeventig kassen. 's Nachts kleuren die oranje
+- De Stadsbrug met zijn vier witte torens verbindt de twee
+
+**Bolle**
+- Een kade met grachtenpanden langs de noordkant van de gracht, en resten van de stadsmuur
+- De Peperbus staat nu los en is een stuk hoger. Hij staat nog steeds scheef
+- Museum De Knol: een keurig wit gebouw met een gouden aardappel op het dak
+
+**Rijden**
+- Nergens houdt de weg meer op. Alle grote wegen vormen een rondje langs Bolle, Iesselmuden en Kampfen
+- Op grote kruisingen staan wegwijzers naar de drie plaatsen
+- Je begint nu in Bolle, voor de stadspoort. Met de kaart (`M`) neem je de taxi: `0` is Bolle, `I` Iesselmuden en `K` Kampfen. De oude wijk zit onder `1` tot en met `9`
+
 ## 0.24.0-pre-alpha
 **Bolle**
 - Een nieuwe stad: Bolle. Met een oude binnenstad op een terp, een stadspoort, een stervormige gracht, een kerk met een toren die al eeuwen scheef staat, een station en een ringweg

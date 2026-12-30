@@ -1,7 +1,7 @@
 from bouw import *
 from PIL import Image, ImageDraw
 OX=6000.0; WL=-1.05   # waterpeil
-allg=O.unary_union([g['g'] for g in geb if g['t']!='poort']).buffer(-.12)
+allg=O.unary_union([g['g'] for g in geb if g['t'] not in('poort','poort2','brugtoren')]).buffer(-.12)
 tv=[t for t,k,i in tuin if k=='voor']; ta=[t for t,k,i in tuin if k=='achter']
 tmat={}
 for t,k,i in tuin:
@@ -61,16 +61,17 @@ def strooi(g,af,kans,s0,s1,minaf=None):
         if rng.random()<kans and pg.contains(G.Point(p)) and all((p[0]-q[0])**2+(p[1]-q[1])**2>af*af for q in l): l.append(p); boom.append((*p,rng.uniform(s0,s1)))
 wijkg=O.unary_union([G.Polygon(w['p']) for w in W if w['dicht'] and w['k']=='straat']); vrijg=gras.buffer(-3.2)
 strooi(vrijg.intersection(binnen),9,.8,1.0,1.4); strooi(vrijg.intersection(wijkg),11,.55,.8,1.2); strooi(vrijg.intersection(ster(400,330)).difference(binnen),13,.5,1.0,1.4)
-for x,y,r in [(-420,190,60),(300,-120,70),(-250,-560,110),(1010,900,90),(620,780,60),(-60,-620,70),(900,-820,120)]: strooi(vrijg.intersection(G.Point(x*S,-y*S).buffer(r*S*1.3)),7.5,.8,1.0,1.5)
+kpl=O.unary_union([G.LineString([oever(y,136) for y in range(440,-400,-40)]).buffer(24)]); strooi(vrijg.intersection(kpl),10,.6,1.1,1.6)
+for x,y,r in [(1450,300,90),(1470,-420,80),(2200,-300,130),(1420,620,90),(-420,190,60),(300,-120,70),(-250,-560,110),(1010,900,90),(620,780,60),(-60,-620,70),(900,-820,120)]: strooi(vrijg.intersection(G.Point(x*S,-y*S).buffer(r*S*1.3)),7.5,.8,1.0,1.5)
 huis=[]; obb=[]; vr_=prep(O.unary_union([weg_al,O.unary_union([buf(lijn(w),K[w['k']][0]/2+.3) for w in W])]).intersection(weg_al).buffer(.12)); lamp=[q for q in lamp if not vr_.contains(G.Point(q[:2]))]; boom=[q for q in boom if not vr_.contains(G.Point(q[:2]))]
-KLE=['pand','70','30','nieuw','loods','portiek','kerk','poort','station']
+KLE=['pand','70','30','nieuw','loods','portiek','kerk','poort','station','museum','bus','muurtoren','klok','dorpskerk','brugtoren','poort2','kas']
 for gi,g in enumerate(geb):
     X=np.array([math.cos(g['yaw']),-math.sin(g['yaw'])]); f=np.array([math.sin(g['yaw']),math.cos(g['yaw'])]); o=np.array(g['o'])
-    if g['t']=='poort': huis.append((KLE.index('poort'),0,*o,float(h(*o)),g['yaw'],0,gi)); continue
+    if g['t'] in('poort','poort2','brugtoren'): huis.append((KLE.index(g['t']),0,*o,float(h(*o)),g['yaw'],0,gi)); continue
     ym=[]
     for i in range(g['n']):
         a=o+X*g['B']*i; c=[a+X*g['B']*u-f*g['D']*v+f*.3*(v==0) for u in(0,.5,1) for v in(0,)]; y=min(float(h(*q)) for q in c); ym.append(y); huis.append((KLE.index(g['t']),i,*a,y,g['yaw'],g['kl'],g.get('kr',0),g['B']))
-    m=o+X*g['B']*g['n']/2-f*g['D']/2; obb.append((*m,*X,g['B']*g['n']/2,g['D']/2,min(ym)-1.5,max(ym)+{'loods':7,'portiek':12,'kerk':22,'pand':12}.get(g['t'],9)))
+    m=o+X*g['B']*g['n']/2-f*g['D']/2; obb.append((*m,*X,g['B']*g['n']/2,g['D']/2,min(ym)-1.5,max(ym)+{'loods':7,'portiek':12,'kerk':22,'pand':12,'bus':60,'klok':34,'museum':14,'muurtoren':12,'dorpskerk':12,'kas':4.6}.get(g['t'],9)))
     if g['tuin'] and g['t'] in('70','30','nieuw'):
         D_,T_=g['D'],g['tuin']
         for i in range(g['n']+1): a=o+X*g['B']*i-f*D_; schut.append((*a,*(a-f*T_)))
@@ -217,10 +218,45 @@ for e in E:
     for nd in(e['a'],e['b']):
         if not any(f['k'] not in('polder',) and nd in(f['a'],f['b']) for f in E): continue
         q=np.array(e['p']); q=q if e['b']==nd else q[::-1]; l=G.LineString(q)
-        if l.length>70: kom_(l,l.length-34,*(('Apsurt','gemeente Bolle') if kn[nd][0]>480 else ('Bolle','gemeente Bolle')))
+        if l.length>70: kom_(l,l.length-34,*(('Iesselmuden','gemeente Kampfen') if kn[nd][0]>560 else ('Bolle','gemeente Bolle')))
 for i,c,r_ in KEER:
     if not r_: continue
     e=next(e for e in E if i in(e['a'],e['b'])); q=np.array(e['p']); q=q if e['a']==i else q[::-1]; kom_(G.LineString(q),46,'Bolle','gemeente Bolle')
+for q_,rv,nm in((brugw,0,'Kampfen'),(brugw,1,'Iesselmuden'),(kring,0,'Kampfen'),(kring,1,'Kampfen')):
+    q=np.array(q_)[::-1] if rv else np.array(q_); l=G.LineString(q); kom_(l,l.length-26 if q_ is brugw else 30,nm,'gemeente Kampfen')
+# ---------------------------------------------------------------- wegwijzers: van elke grote kruising de kortste weg naar de drie plaatsen
+import heapq
+DOEL={0:np.argmin([np.hypot(*(p-np.array([-60*S,-30*S]))) for p in kn]),1:np.argmin([np.hypot(*(p-np.array([oever(10,11)[0]*S,-10*S]))) for p in kn]),2:np.argmin([np.hypot(*(p-np.array([1150*S,-20*S]))) for p in kn])}
+EL=[G.LineString(e['p']).length*{'ring':1,'weg':1,'polder':1.05,'bedrijf':1.3,'straat':1.5,'oud':1.7,'hof':9}[e['k']] for e in E]
+def afst(b):
+    d={int(b):0.0}; h_=[(0.0,int(b))]
+    while h_:
+        c,n=heapq.heappop(h_)
+        if c>d[n]: continue
+        for e,l in zip(E,EL):
+            if n in(e['a'],e['b']):
+                m=e['b'] if e['a']==n else e['a']
+                if c+l<d.get(m,1e9): d[m]=c+l; heapq.heappush(h_,(c+l,m))
+    return d
+AF={k:afst(b) for k,b in DOEL.items()}; wijzer=[]; hrd=prep(weg_al.buffer(.35)); vry=prep(O.unary_union([stoep,berm,gras]).difference(wat.buffer(.6)))
+for i,p in enumerate(kn):
+    ar=[(e,l) for e,l in zip(E,EL) if i in(e['a'],e['b'])]
+    if len(ar)<3 or sum(e['k'] in('ring','weg','polder') for e,_ in ar)<2: continue
+    b=[]
+    for k in DOEL:
+        if AF[k][i]<170: continue
+        e=min(ar,key=lambda q:q[1]+AF[k][q[0]['b'] if q[0]['a']==i else q[0]['a']])[0]; q=np.array(e['p']); q=q if e['a']==i else q[::-1]; d=q[min(9,len(q)-1)]-q[0]; b.append([k,round(math.atan2(-d[1],d[0]),3)])
+    best=None
+    for a in np.arange(0,2*np.pi,.2):
+        for r in np.arange(6,17,.5):
+            c=p+np.array([math.cos(a),math.sin(a)])*r; P_=G.Point(c)
+            if not hrd.contains(P_) and vry.contains(P_) and pad_u.distance(P_)>.7 and lp_.distance(P_)>1.6 and allg.distance(P_)>1.6 and fp.distance(P_)>.4 and (best is None or r<best[0]): best=(r,c)
+    if best is not None and b: wijzer.append([round(float(best[1][0]),2),round(float(best[1][1]),2),b])
+print('wegwijzers',len(wijzer))
+muur=[]      # wat er over is van de stadsmuur
+for a in range(60,136,3):
+    if abs(a+1.5-91)<7 or a in(75,78,108): continue
+    p,q=kadep(218,a),kadep(218,a+3); muur.append([round(v,2) for v in(p[0]*S,-p[1]*S,q[0]*S,-q[1]*S)])
 print('komborden',len(kom),kom[:4])
 # ---------------------------------------------------------------- schrijven
 buf_=bytearray(); idx={}
@@ -242,7 +278,7 @@ def erbij(n,l,xy=lambda r:(r[0],r[1])):
         if k in OBJ: OBJ[k].setdefault(n,[]).append([round(float(v),3) for v in r])
 erbij('h',huis,lambda r:(r[2],r[3])); erbij('o',obb); erbij('a',auto); erbij('b',boom); erbij('l',lamp); erbij('s',schut); erbij('g',heg); erbij('k',hek)
 for x,z,y_,n_ in naam: k=f'{round(x/60)+100},{round(z/120)}'; OBJ[k].setdefault('n',[]).append([round(float(x),2),round(float(z),2),round(float(y_),3),n_])
-net=dict(kn=[[round(float(a),2) for a in p] for p in kn],E=[dict(a=e['a'],b=e['b'],k=e['k'],n=e['naam'],p=[[round(float(v),2) for v in p] for p in e['p']]) for e in E],pad=[[[round(float(v),2) for v in p] for p in q] for q in pad],link=link,spoor=[[round(float(v),2) for v in p] for p in spoor],gat=[[round(q.x,1),round(q.y,1)] for q in gaten],hof=[[round(float(v),2) for v in p] for p in HOF],kom=kom,keer=[[int(i),round(float(c[0]),2),round(float(c[1]),2),int(r_)] for i,c,r_ in KEER],park=[[*(round(float(v),2) for v in o),*(round(float(v),3) for v in t),*(round(float(v),3) for v in n_)] for r,o,t,n_ in PK],water=[[[round(x,1),round(y,1)] for x,y in q.simplify(1).exterior.coords] for q in polys(wat)],K={k:v for k,v in K.items()},grens=[round(v,1) for v in GRENS.bounds],kerk=[float(v) for v in kerk.centroid.coords[0]])
+net=dict(kn=[[round(float(a),2) for a in p] for p in kn],E=[dict(a=e['a'],b=e['b'],k=e['k'],n=e['naam'],p=[[round(float(v),2) for v in p] for p in e['p']]) for e in E],pad=[[[round(float(v),2) for v in p] for p in q] for q in pad],link=link,spoor=[[round(float(v),2) for v in p] for p in spoor],gat=[[round(q.x,1),round(q.y,1)] for q in gaten],hof=[[round(float(v),2) for v in p] for p in HOF],kom=kom,wijzer=wijzer,muur=muur,keer=[[int(i),round(float(c[0]),2),round(float(c[1]),2),int(r_)] for i,c,r_ in KEER],park=[[*(round(float(v),2) for v in o),*(round(float(v),3) for v in t),*(round(float(v),3) for v in n_)] for r,o,t,n_ in PK],water=[[[round(x,1),round(y,1)] for x,y in q.simplify(1).exterior.coords] for q in polys(wat)],K={k:v for k,v in K.items()},grens=[round(v,1) for v in GRENS.bounds],kerk=[float(v) for v in kerk.centroid.coords[0]])
 def z_(b): return zlib.compress(bytes(b),9)
 js=json.dumps(dict(net=net,obj=OBJ,idx={f'{k[0]+100},{k[1]}':v for k,v in idx.items()},hoog=[x0,z0,H0,nx,nz],ras=[GRENS.bounds[0],GRENS.bounds[1],CEL2,w_,h_]),separators=(',',':')).encode()
 hh=np.round(HH*1000).astype('<i2').tobytes()

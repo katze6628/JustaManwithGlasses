@@ -640,8 +640,8 @@ func _laan(k: Vector2i, v: Dictionary) -> void:
 	var kom := posmod(k.y + 2, 7); if kom == 6: _kom(v, Vector3(-4.6, 0, 38.0), PI)
 	elif kom == 5: _kom(v, Vector3(4.6, 0, -38.0), 0.0)
 static var _komst: Array = []
-func _kom(v: Dictionary, p: Vector3, yaw: float, naam := "Apsurt", gem := "gemeente Apsurt") -> void:
-	## het plaatsnaambord. Welke kant je ook op rijdt, je komt in Apsurt uit
+func _kom(v: Dictionary, p: Vector3, yaw: float, naam := "Bolle", gem := "gemeente Bolle") -> void:
+	## het plaatsnaambord. Welke kant je ook op rijdt, je komt in Bolle uit
 	if _komst.is_empty(): for k in [Color(.012, .075, .33), Color(.42, .43, .44), Color(.62, .02, .02), Color(.86, .86, .86)]: var m := StandardMaterial3D.new(); m.albedo_color = k; m.roughness = .38; _komst.append(m)
 	var o := Node3D.new(); o.position = p; o.rotation.y = yaw; v.n.add_child(o); var deel := []
 	for x in [-.82, .82]: deel.append([Vector3(x, 1.05, 0), Vector3(.06, 2.1, .06), 1])

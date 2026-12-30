@@ -252,7 +252,7 @@ Drie dingen maken het verschil tussen een wereld en een stapel grappen.
 
 **De boog.** Iemand wordt aangereden bij het bankje. Mensen lopen eromheen (15). De man met het meetlint meet het pad (19). De volgende ochtend ligt het veertig centimeter verder en loopt iedereen door de tuin van Truus. Zij krijgt een schutting (8) en geen uitnodiging meer (11).
 
-**Niemand was erbij.** Mehmet en Fatma krijgen ruzie met de buren over een heg en verkopen de aanhanger. Drie dagen later kan iemand anders niet verhuizen. Jij zat al die tijd in Apsurt. Je ziet alleen een volle woonkamer op de stoep staan.
+**Niemand was erbij.** Mehmet en Fatma krijgen ruzie met de buren over een heg en verkopen de aanhanger. Drie dagen later kan iemand anders niet verhuizen. Jij zat al die tijd in Kampfen. Je ziet alleen een volle woonkamer op de stoep staan.
 
 ## Wat ik als eerste zou bouwen
 

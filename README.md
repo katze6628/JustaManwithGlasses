@@ -23,7 +23,7 @@ Het resultaat?
 
 Een game waarin een doodgewone Nederlandse woonwijk het decor vormt voor een verzameling bijzonder slechte beslissingen, bizarre situaties, vreemde personages en gameplay waarvan je jezelf soms afvraagt waarom je dit eigenlijk aan het spelen bent.
 
-Het speelt in **Apsurt**, ergens ver in Noord-Friesland. Mensen van buiten vinden het een rare plek. Wat er precies raar is weten ze niet. In Apsurt zelf snapt niemand waar je het over hebt.
+Het speelt in **Bolle**, met **Iesselmuden** en **Kampfen** om de hoek. Mensen van buiten vinden het een rare streek. Wat er precies raar is weten ze niet. Wie er woont snapt niet waar je het over hebt.
 
 Het project is ontstaan uit humor, experimenteren, programmeren met AI en vooral het idee om te kijken hoe ver je een compleet absurd concept kunt uitwerken.
 
@@ -224,9 +224,11 @@ Met `M` open je de kaart, met alle plekken, je missie en de andere speler. Je ku
 
 ### 🏙️ Bolle
 
-Vanaf 0.24.0 staat er een echte stad: Bolle, losjes gebouwd naar Zwolle, met verzonnen namen. Een binnenstad op een terp, een stadspoort, een gracht in de vorm van een ster, woonwijken met hofjes en het dorp Apsurt. Druk op `M` en dan op `0` of `A`. Hij is nog in aanbouw: de zaken en missies staan nog in de oude wijk.
+Vanaf 0.24.0 staat er een echte stad: Bolle, losjes gebouwd naar Zwolle, met verzonnen namen. Een binnenstad op een terp, een stadspoort, een gracht in de vorm van een ster, woonwijken met hofjes . Over de Stadsbrug liggen Iesselmuden met zijn kassen en de oude kadestad Kampfen. Druk op `M` en dan op `0`, `I` of `K`. Hij is nog in aanbouw: de zaken en missies staan nog in de oude wijk.
 
 ![Bolle](docs/bolle.jpg)
+
+![Kampfen](docs/kampfen.jpg)
 
 ### 👥 Samen spelen
 

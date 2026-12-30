@@ -1,9 +1,10 @@
 extends RefCounted
-## Bolle en Apsurt: een stad met bochten, hoogte, een stergracht en hofjes. Het stratenplan wordt buiten het spel gemaakt (bolle.dat);
+## Bolle, Iesselmuden en Kampfen: een stad met bochten, hoogte, een stergracht en hofjes. Het stratenplan wordt buiten het spel gemaakt (bolle.dat);
 ## hier wordt het per vak van 60 x 120 meter opgebouwd, met dezelfde bouwstenen als de oude wijk. De stad ligt zes kilometer naar het oosten.
 const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const PAD := "res://assets/bolle/bolle.res.dat"; const OX := 6000.0; const GRENS_X := 4500.0; const KN := 100000
 const MAT := ["asfalt", "keper", "elleboog", "parkeer", "betonlicht", "gras", "fietspad", "tegel", "terras", "aarde", "wit", "water", "beton", "steenkade"]
-const SOORT := ["pand", "huis70", "huis30", "huisnieuw", "loods", "portiek", "kerk", "poort", "station"]
+const SOORT := ["pand", "huis70", "huis30", "huisnieuw", "loods", "portiek", "kerk", "poort", "station", "museum", "bus", "muurtoren", "klok", "dorpskerk", "brugtoren", "poort2", "kas"]
+const VAST := {"kerk": Vector4(.30, .17, .12, .5), "poort": Vector4(.34, .20, .14, .3), "station": Vector4(.42, .33, .22, .4), "museum": Vector4(.5, .5, .5, .1), "bus": Vector4(.33, .19, .13, .6), "muurtoren": Vector4(.30, .18, .14, .2), "klok": Vector4(.40, .29, .19, .3), "dorpskerk": Vector4(.34, .18, .13, .8), "brugtoren": Vector4(.5, .5, .5, 0), "poort2": Vector4(.36, .21, .15, .7)}
 static var B = null      # de geladen stad, of niets
 static func in_(x: float) -> bool: return x > GRENS_X
 static func laad():
@@ -15,14 +16,20 @@ func _lees() -> void:
 	for i in 4: var n := f.get_32(); var m := f.get_32(); d.append(f.get_buffer(m).decompress(n, FileAccess.COMPRESSION_BROTLI))
 	var j: Dictionary = JSON.parse_string((d[0] as PackedByteArray).get_string_from_utf8()); net = j.net; obj = j.obj; idx = j.idx; hv = j.hoog; rv = j.ras; grond = d[3]; ras = d[2]; gr = net.grens
 	var b: PackedByteArray = d[1]; hx.resize(b.size() / 2); for i in hx.size(): hx[i] = b.decode_s16(i * 2) * .001
+	for q in net.get("muur", []):
+		var ks := "%d,%d" % [roundi(((q[0] + q[2]) * .5 + OX) / 60.0), roundi((q[1] + q[3]) * .5 / 120.0)]
+		if not obj.has(ks): obj[ks] = {}
+		if not obj[ks].has("w"): obj[ks]["w"] = []
+		obj[ks].w.append(q)
 	for k in obj:      # de stadspoort: links en rechts van de doorgang dicht
 		for q in obj[k].get("h", []):
-			if int(q[0]) == 7:
+			if int(q[0]) in [7, 15]:
 				if not obj[k].has("o"): obj[k]["o"] = []
-				for s in [-6.75, 6.75]: obj[k].o.append([q[2] + cos(q[5]) * s, q[3] - sin(q[5]) * s, cos(q[5]), -sin(q[5]), 2.75, 4.7, q[4] - 1.5, q[4] + 18.0])
+				var pm := 6.75 if int(q[0]) == 7 else 7.15; for s in [-pm, pm]: obj[k].o.append([q[2] + cos(q[5]) * s, q[3] - sin(q[5]) * s, cos(q[5]), -sin(q[5]), 2.75 if int(q[0]) == 7 else 3.4, 4.7, q[4] - 1.5, q[4] + 18.0])
 	for k in obj: for o in obj[k].get("o", []): _obb(o[0], o[1], o[2], o[3], o[4], o[5], -5.0, o[7], 0)      # muren lopen door tot onder de grond: niet elke vraag kent de hoogte van de terp
 	for k in obj:
 		for s in obj[k].get("s", []): _streep(s, .05, 1.85, 1)
+		for s in obj[k].get("w", []): _streep(s, .58, 4.0, 0)
 		for s in obj[k].get("k", []): _streep(s, .06, 1.05, 2)
 		for s in obj[k].get("g", []): _streep(s, .22, .95, 3)
 	for x in [[gr[0], -1.0, 0.0], [gr[2], 1.0, 0.0]]: _obb(x[0] + x[1] * 3.0, (gr[1] + gr[3]) * .5, 0.0, 1.0, (gr[3] - gr[1]) * .5, 3.5, -5.0, 9.0, 4)
@@ -151,10 +158,12 @@ func _huizen(w, k: Vector2i, v: Dictionary, o: Dictionary) -> void:
 				if vr in [1, 2, 4]: w._bordje(v, BB.winkel(r.randi()), p + Basis(Vector3.UP, yaw) * Vector3(br * .5, 3.39, .148), yaw, Vector2(minf(br - .6, 4.16), .52), false, 120.0, BB.mat)
 			"loods": var c: Color = [Color(.42, .44, .45), Color(.16, .24, .33), Color(.55, .54, .50), Color(.25, .30, .27)][r.randi() % 4]; w._z(v, "loods", p, yaw, {"steen": Vector4(.28, .20, .16, .2), "verf_i": w._kl(c), "ruit_i": Vector4(r.randf(), 0, 0, 0)}); w._bordje(v, w.Borden.vak("winkel", 6 + r.randi() % 2), p + Basis(Vector3.UP, yaw) * Vector3(12, 5.55, .14), yaw, Vector2(6.6, .82), true, 160.0)
 			"portiek": var st: Color = w.STEEN[[2, 4, 0, 1][rs.randi() % 4]]; var pl: Color = [Color(.20, .28, .32), Color(.52, .40, .20), Color(.60, .59, .55)][rs.randi() % 3]; w._z(v, "portiek:%d" % (r.randi() % 3), p, yaw, {"steen": Vector4(st.r, st.g, st.b, .6), "verf_i": w._kl(pl), "ruit_i": Vector4(r.randf(), 0, 0, 0)})
+			"kas": w._z(v, "kas:%d" % (kl % 3), p, yaw, {}, 420.0)
 			_: pass      # kerk, poort en station staan er altijd, zie bakens()
 	for q in o.get("o", []): _blok(w, v, q[0], q[1], q[2], q[3], q[4], q[5], q[7])
 	for q in o.get("s", []): _blok_lijn(w, v, q, .05, 1.85)
 	for q in o.get("k", []): _blok_lijn(w, v, q, .12, 1.05)
+	for q in o.get("w", []): _blok_lijn(w, v, q, .58, 4.0)
 	for q in o.get("g", []): _blok_lijn(w, v, q, .22, .95)
 	w.raster.clear(); w.raster_b.clear()
 func _op(p: Vector3, m: Vector3) -> Vector3: p.y = land(p.x + m.x, p.z + m.z); return p
@@ -191,13 +200,19 @@ func _spul(w, k: Vector2i, v: Dictionary, o: Dictionary) -> void:
 	if await w._adem(v): return
 	_spoor(w, k, v, m)
 func _randen(w, k: Vector2i, v: Dictionary, m: Vector3) -> void:
-	## waar de weg de kaart af loopt staat een afzetting, en bij de stad en het dorp een plaatsnaambord
-	for q in net.keer:
-		if int(q[3]) == 0: continue
-		var e: Vector2 = plek_[int(q[0])]; var c := Vector2(q[1] + OX, q[2]); var d := (e - c).normalized(); var p2 := c + d * 9.6; if roundi(p2.x / 60.0) != k.x or roundi(p2.y / 120.0) != k.y: continue
-		var p := _op(Vector3(p2.x - OX, 0, p2.y) - m, m); var yaw := atan2(-d.x, -d.y); w._bordje(v, BB.dicht(), p + Vector3(0, 1.0, 0), yaw, Vector2(9.6, .60), false, 200.0, BB.mat); var f := Basis(Vector3.UP, yaw); var b = Bw.Bouw.new()
-		b.doos("wit", p + Vector3(0, 1.0, 0) - f.z * .03, Vector3(9.7, .66, .04), f); for x in [-4.4, -1.5, 1.5, 4.4]: b.doos("staal", p + f * Vector3(x, .5, -.08), Vector3(.07, 1.3, .07), f); b.doos("betonlicht", p + f * Vector3(x, .10, -.08), Vector3(.45, .20, .9), f)
-		w._i(v.n, b.klaar(), Vector3.ZERO, 0, {}, 260.0)
+	## plaatsnaamborden, wegwijzers en de stadsmuur
+	for q in net.get("wijzer", []):      # wegwijzers naar Bolle, Kampfen en Iesselmuden
+		if roundi((q[0] + OX) / 60.0) != k.x or roundi(q[1] / 120.0) != k.y: continue
+		var p := _op(Vector3(q[0], 0, q[1]) - m, m); var b = Bw.Bouw.new(); b.rond("staal", p, p + Vector3(0, 3.25, 0), .045, .045, 10); b.doos("beton", p + Vector3(0, .05, 0), Vector3(.35, .14, .35)); w._i(v.n, b.klaar(), Vector3.ZERO, 0, {}, 170.0); var y := 3.05
+		for x in q[2]: var f := Basis(Vector3.UP, x[1]); var c := p + Vector3(0, y, 0) + f.x * .92; w._bordje(v, BB.wijzer(int(x[0]), false), c + f.z * .05, x[1], Vector2(1.95, .244), false, 170.0, BB.mat); w._bordje(v, BB.wijzer(int(x[0]), true), c - f.z * .05, x[1] + PI, Vector2(1.95, .244), false, 170.0, BB.mat); y -= .28
+		w._dicht(v, p - Vector3(.06, 0, .06), p + Vector3(.06, 3, .06))
+	var mu = null      # de resten van de stadsmuur
+	for q in net.get("muur", []):
+		if roundi(((q[0] + q[2]) * .5 + OX) / 60.0) != k.x or roundi((q[1] + q[3]) * .5 / 120.0) != k.y: continue
+		if mu == null: mu = Bw.Bouw.new()
+		var a := _op(Vector3(q[0], 0, q[1]) - m, m); var c := _op(Vector3(q[2], 0, q[3]) - m, m); var y := minf(a.y, c.y); a.y = y; c.y = y; var d := c - a; var L := d.length(); d /= L; var f := Basis(d, Vector3.UP, d.cross(Vector3.UP)); var hg := 4.6 - 1.7 * absf(sin(q[0] * .37)); mu.doos("steen", (a + c) * .5 + Vector3(0, hg * .5 - .8, 0), Vector3(L + .12, hg + 1.6, 1.15), f); mu.doos("betonlicht", (a + c) * .5 + Vector3(0, hg + .05, 0), Vector3(L + .16, .12, 1.3), f)
+		if hg > 4.0: for i in 5: mu.doos("steen", a + d * L * (i + .5) / 5.0 + Vector3(0, hg + .5, 0) + f.z * .35, Vector3(L * .11, .9, .4), f)
+	if mu: w._i(v.n, mu.klaar(), Vector3.ZERO, 0, {"steen": Vector4(.29, .17, .13, .4)})
 	for q in net.get("kom", []): if roundi((q[0] + OX) / 60.0) == k.x and roundi(q[1] / 120.0) == k.y: w._kom(v, _op(Vector3(q[0], 0, q[1]) - m, m), q[2], q[3], q[4])
 func _rij(w, v: Dictionary, s: Array, m: Vector3, n: String, maat: float) -> void:
 	var a := Vector3(s[0], 0, s[1]) - m; var b := Vector3(s[2], 0, s[3]) - m; var L := a.distance_to(b); var c := maxi(1, int(round(L / maat))); var d := (b - a) / L
@@ -233,7 +248,8 @@ func ver(k: Vector2i, Verte) -> Dictionary:
 		var s := int(q[0]); var p := Vector3(q[2] + OX, q[4], q[3]); var yaw: float = q[5]; var r := RandomNumberGenerator.new(); r.seed = int(q[6])
 		var n := 1
 		if s in [1, 2, 3, 5, 4]: for x in o.h: if x[6] == q[6] and x[0] == q[0] and x[5] == q[5]: n = maxi(n, int(x[1]) + 1)
-		var br: float = q[8] * n if q.size() > 8 else 12.0; var hg: float = [1.45, 1.0, .96, 1.04, 1.0, 1.45, 2.4, 2.0, 1.1][s]; var dp: float = [10.5, 8.8, 8.6, 10.0, 14.0, 9.7, 50.0, 8.0, 10.0][s]; var X := Basis(Vector3.UP, yaw) * Vector3.RIGHT; var st: Color = KLP[r.randi() % KLP.size()] if s == 0 else [Color(.33, .2, .14), Color(.36, .255, .165), Color(.28, .15, .10)][r.randi() % 3]
+		var br: float = q[8] * n if q.size() > 8 else 12.0; var hg: float = [1.45, 1.0, .96, 1.04, 1.0, 1.45][mini(s, 5)]; var dp: float = [10.5, 8.8, 8.6, 10.0, 14.0, 9.7][mini(s, 5)]; var X := Basis(Vector3.UP, yaw) * Vector3.RIGHT; var st: Color = KLP[r.randi() % KLP.size()] if s == 0 else [Color(.33, .2, .14), Color(.36, .255, .165), Color(.28, .15, .10)][r.randi() % 3]
+		if s == 16: Verte._in(d, "loods", p + X * 32.0, yaw + PI * .5, Vector3(1.4, .5, 1.3), Color(.44, .50, .50), Color(.45, .5, .5, r.randf())); continue
 		if s >= 6: continue
 		if s == 4: Verte._in(d, "loods", p + X * br, yaw + PI * .5, Vector3(1, 1, br / 24.0), Color(.40, .42, .44), Color(.2, .2, .2, r.randf())); continue
 		Verte._in(d, "rij", p, yaw + PI * .5, Vector3(dp / 9.0, hg, br / 43.2), Color(st.r, st.g, st.b, 1.0), Color(.12, .10, .095, r.randf()))
@@ -244,8 +260,8 @@ static func bakens(w) -> Node3D:
 	var b = laad(); var n := Node3D.new()
 	for k in b.obj:
 		for q in b.obj[k].get("h", []):
-			if int(q[0]) < 6: continue
-			var s: String = SOORT[int(q[0])]; var x = w._i(n, Bw.stuk(s), Vector3(q[2] + OX, q[4], q[3]), q[5], {"steen": {"kerk": Vector4(.30, .17, .12, .5), "poort": Vector4(.34, .20, .14, .3), "station": Vector4(.42, .33, .22, .4)}[s], "verf_i": w._kl(Color(.05, .10, .08)), "pan_i": w._kl(Color(.11, .115, .13)), "ruit_i": Vector4(.4, 0, 0, 0)}); x.visibility_range_end = 0.0
+			if int(q[0]) < 6 or int(q[0]) == 16: continue
+			var s: String = SOORT[int(q[0])]; var x = w._i(n, Bw.stuk(s), Vector3(q[2] + OX, q[4], q[3]), q[5], {"steen": VAST[s], "verf_i": w._kl(Color(.05, .10, .08)), "pan_i": w._kl(Color(.11, .115, .13)), "ruit_i": Vector4(.4, 0, 0, 0)}); x.visibility_range_end = 0.0
 	return n
 static func ondergrond() -> MeshInstance3D:
 	## het hele land in een keer, grof, net onder het echte: zo zie je de stad en de polder van ver
@@ -271,9 +287,6 @@ func _net_klaar() -> void:
 	for i in arm_.size():
 		arm_[i].sort_custom(func(x, y): return _uit(x).angle() < _uit(y).angle()); var br := 0.0; for x in arm_[i]: br = maxf(br, tak[x[0]].K[0] * .5)
 		zone_.append(br + 5.6 if arm_[i].size() > 1 else 8.4); keer_.append(plek_[i]); assert(arm_[i].size() <= 4)
-	for q in net.keer:      # de afzetting houdt je ook echt tegen
-		if int(q[3]) == 0: continue
-		var c := Vector2(q[1] + OX, q[2]); var d: Vector2 = (plek_[int(q[0])] - c).normalized(); var p := c + d * 9.6; var y := land(p.x - OX, p.y); _obb(p.x - OX, p.y, -d.y, d.x, 4.9, .10, -5.0, y + 1.35, 3)
 	for q in net.keer: var i := int(q[0]); keer_[i] = Vector2(q[1] + OX, q[2]); zone_[i] = 8.6 + (13.0 if int(q[3]) == 1 else 0.0)
 func _uit(x: Array) -> Vector2: var q: PackedVector2Array = tak[x[0]].p; return (q[mini(4, q.size() - 1)] - q[0]) if x[1] == 0 else (q[maxi(0, q.size() - 5)] - q[q.size() - 1])
 static func id(i: int) -> Vector2i: return Vector2i(KN + i, 0)
