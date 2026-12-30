@@ -5,7 +5,7 @@ const Bw := preload("res://scripts/nl_bouw.gd"); const Wereld := preload("res://
 const TB := preload("res://scripts/nl_binnentekst.gd").T
 var O := Vector3(15000, 0, 0); var TEGEL := Vector2i(250, 0)      # met zijn tweeën heeft ieder zijn eigen plek, anders sta je in elkaars huis
 const W := 9.6; const D := 8.0; const H := 2.6; const BESTAND := "user://huizen.json"
-var g; var spel; var st := ""; var klok := 0.0; var deur := {}; var id := 0; var n: Node3D; var dingen: Array = []; var bew = null; var bew_st := ""; var bew_t := 0.0; var binnengelaten := false; var baan := false; var bekend := {}; var politie_t := -1.0; var buiten := Vector3.ZERO; var doek: ColorRect; var bezig := false; var luiers := 0; var tvs := 0; var straks_t := 0.0; var straks := Callable()
+var g; var spel; var st := ""; var klok := 0.0; var deur := {}; var id := 0; var n: Node3D; var dingen: Array = []; var bew = null; var bew_st := ""; var bew_t := 0.0; var binnengelaten := false; var baan := false; var bekend := {}; var politie_t := -1.0; var buiten := Vector3.ZERO; var doek: ColorRect; var bezig := false; var zaak := ""; var luiers := 0; var tvs := 0; var straks_t := 0.0; var straks := Callable()
 func start(m, s) -> void:
 	g = m; spel = s; process_priority = 900; var c := CanvasLayer.new(); c.layer = 60; add_child(c); doek = ColorRect.new(); doek.color = Color(0, 0, 0, 0); doek.set_anchors_preset(Control.PRESET_FULL_RECT); doek.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(doek); pin = Pin.new(); pin.visible = false; pin.set_anchors_preset(Control.PRESET_FULL_RECT); pin.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(pin)
 	if DisplayServer.get_name() != "headless" and FileAccess.file_exists(BESTAND):
@@ -127,7 +127,7 @@ func _leeg() -> void:
 		for c in o.get_children(): if c != n and not er_al.has(c.get_instance_id()) and (c is MeshInstance3D or c is Decal) and c.position.x > 14000.0 and c.position.x < 16000.0: c.queue_free()
 	if bew != null and bew in g.buurt.lopers: g.buurt._weg(bew)
 	bew = null; bew_st = ""; dingen.clear(); if is_instance_valid(n): n.queue_free()
-	n = null; var B = Bolle.laad(); B.va.erase(TEGEL)
+	n = null; zaak = ""; var B = Bolle.laad(); B.va.erase(TEGEL)
 # ------------------------------------------------------------------ het huis zelf
 var vak
 func _blok(p: Vector2, h: Vector2, y1 := H, yaw := 0.0) -> void: Bolle.laad()._zet_in(vak, TEGEL, Bolle._o(O.x - 6000.0 + p.x - W * .5, O.z + p.y - D * .5, cos(yaw), -sin(yaw), h.x, h.y, -1.0, y1, 0))
@@ -150,6 +150,7 @@ func _bouw() -> void:
 	var rij: int = 4 if g.net.aan() and not g.net.is_host() else 0; TEGEL = Vector2i(250, rij); O = Vector3(15000, 0, rij * 120.0)
 	er_al = {}; for o in [spel.vies, g.buurt, g.wereld]: for c in o.get_children(): er_al[c.get_instance_id()] = 1
 	st = "in"; n = Node3D.new(); g.wereld.add_child(n); n.position = O - Vector3(W * .5, 0, D * .5); vak = Bolle.Vak.new(); vak.een = 0; var r := RandomNumberGenerator.new(); r.seed = id; dingen.clear()
+	if zaak != "": _bouw_zaak(); return
 	var kl: Color = [Color(.62, .58, .50), Color(.50, .56, .50), Color(.60, .50, .42), Color(.55, .57, .62), Color(.66, .62, .40), Color(.58, .44, .44)][r.randi() % 6]; var m := Inb._m("bi_muur" + kl.to_html(), kl, .92); var tap: Color = [Color(.24, .07, .06), Color(.09, .13, .22), Color(.20, .19, .15), Color(.10, .19, .12)][r.randi() % 4]; var stof := Inb._m("bi_stof" + tap.to_html(), tap, .95); var th := _k("thema") % 9
 	var hout := Inb._m("bi_hout", Color(.30, .19, .11), .55); var donker := Inb._m("bi_donker", Color(.03, .03, .035), .3); var plafond := Inb._m("bi_plafond", Color(.72, .71, .68), .95); var linnen := Inb._m("bi_linnen", Color(.74, .73, .70), .95); var vk: int = r.randi() % 4; var vloer := Inb._m("bi_vloer%d" % vk, [Color(.34, .23, .14), Color(.24, .15, .09), Color(.42, .33, .22), Color(.30, .29, .27)][vk], .5)
 	var b = Bw.Bouw.new(); b.doos(vloer, Vector3(W * .5, -.05, D * .5), Vector3(W + .3, .1, D + .3)); b.doos(plafond, Vector3(W * .5, H + .06, D * .5), Vector3(W + .4, .12, D + .4))
@@ -166,6 +167,8 @@ func _bouw() -> void:
 	_meubels(r, th, stof, hout, donker, linnen); Bolle.laad().va[TEGEL] = vak
 	var z := Vector3(5.2, 0, .75); g.jebbe.plaats(n.position + z, PI); g.cy = PI; g.vorig_p = Vector3.INF; g.wereld.tik(g.jebbe.position, true); g.sfx.speel("deur", g.jebbe.position, -5)
 	_zet_bewoner()
+func _bouw_zaak() -> void:
+	spel.zaken.bouw(zaak); Bolle.laad().va[TEGEL] = vak; g.jebbe.plaats(n.position + Vector3(5.2, 0, .8), PI); g.cy = PI; g.vorig_p = Vector3.INF; g.wereld.tik(g.jebbe.position, true); g.sfx.speel("deur", g.jebbe.position, -5); bew_t = 0.0; bew_st = ""; spel.zaken.bemand()
 func _meubels(r: RandomNumberGenerator, th: int, stof: String, hout: String, donker: String, linnen: String) -> void:
 	_maak("naar buiten", "deur", Vector3(5.2, 0, .02), 0.0, Vector2(.4, .02), 0.0, func(b): b.doos("deur", Vector3(0, 1.03, 0), Vector3(.92, 2.06, .06)); b.rond("staal", Vector3(.36, 1.02, .03), Vector3(.36, 1.02, .10), .02, .02, 8); b.doos("staal", Vector3(.33, 1.02, .10), Vector3(.12, .02, .02)); b.rond("knol", Vector3(.36, .90, .03), Vector3(.36, .90, .045), .022, .022, 12), .9)
 	_maak("de bank", "bank", Vector3(.62, 0, 2.5), -PI * .5, Vector2(1.02, .46), .8, func(b):
@@ -249,6 +252,7 @@ func _al(q: Dictionary) -> bool:
 	l.append(_sluip(q)); h["leeg"] = l; _bewaar(); return false
 func _ding(q: Dictionary) -> void:
 	var l := []; var P: Vector3 = g.jebbe.position
+	if str(q.k).begins_with("zk_"): spel.zaken.ding(q); return
 	match q.k:
 		"deur":
 			if baan and not huis().get("goed", false): l = [["Het slot maken", _maak_slot]]

@@ -55,7 +55,7 @@ func na(dt: float) -> void:
 		if not is_instance_valid(draagt) or not draagt in g.buurt.slacht: draagt = null; _handen(false)
 		elif g.jebbe.ligt() or g.verkeer.rijdt or spel.fiets.rit or spel.film.bezig: neer()
 		else:
-			var j = g.jebbe; u = minf(1.0, u + dt * 1.3); j.snelheid = minf(j.snelheid, 1.25); var Tj := Transform3D(Basis(Vector3.UP, j.yaw), g.houder.global_position + Vector3(j.position.x, 0, j.position.z) * Vector3(1, 0, 1) - Vector3(g.houder.global_position.x, 0, g.houder.global_position.z)); Tj.origin.y += .012 * sin(klok * 7.0) * float(j.last_v.length() > .2); _zet(draagt, Tj, SCHOUDER, smoothstep(0.0, 1.0, u))
+			var j = g.jebbe; u = minf(1.0, u + dt * 1.3); j.snelheid = minf(j.snelheid, 1.25); var Tj := Transform3D(Basis(Vector3.UP, j.yaw), g.houder.global_position + j.position); Tj.origin.y += .012 * sin(klok * 7.0) * float(j.last_v.length() > .2); _zet(draagt, Tj, SCHOUDER, smoothstep(0.0, 1.0, u))
 			var hv := Vector3(0, g.houder.position.y, 0); j.hand_w = move_toward(j.hand_w, .95, dt * 3.0); j.hand_doel[1] = Tj * Vector3(.20, 1.24, -.40) - hv; j.hand_doel[0] = Tj * Vector3(.04, 1.30, -.38) - hv
 	for s in g.buurt.slacht:
 		if not s.has_meta("bak"): continue

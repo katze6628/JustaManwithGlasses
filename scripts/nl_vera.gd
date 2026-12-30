@@ -89,7 +89,7 @@ func _wacht(dt: float) -> void:
 		for q in g.net.spelers.values(): if (q.p as Vector2).distance_to(_jp()) < 90.0: return
 	komt()
 func _enkel() -> Vector3:
-	var a: Vector3 = g.jebbe.position; a.y = g.houder.global_position.y; var h: Vector3 = s.mens.P[8]; var r := (h - a); r.y = 0.0; return a + r.normalized() * .07 + Vector3(0, .17, 0)
+	var a: Vector3 = g.houder.global_position + g.jebbe.position; var h: Vector3 = s.mens.P[8]; var r := (h - a); r.y = 0.0; return a + r.normalized() * .07 + Vector3(0, .17, 0)
 func _grijpt() -> void:
 	st = "vast"; t = 0.0; vast_t = 0.0; plek = g.jebbe.position; g.sfx.speel("blok", plek, -4, .8); zeg_t = _zeg("been" if getik < 2.0 else "los", 7.0) + 1.0; getik = maxf(getik, 2.0)
 	spel._kies([["Haar helpen", _help], ["Je losrukken", _ruk]], "Vera heeft je been vast.", 25.0, func(): _los("Haar hand glijdt van je schoen."))

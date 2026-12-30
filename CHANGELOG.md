@@ -1,5 +1,17 @@
 # Wat is er nieuw
 
+## 0.27.0-pre-alpha
+**Een grote fout eruit**
+- In Kampfen, Bolle en overal waar de grond hoger ligt, liep en reed je boven de grond, met de camera erbij. Soms wel vier meter. Dat zat in 0.26.0 en 0.26.1. Nu sta je overal gewoon op straat, en een vaste test let erop
+
+**Vijf zaken waar je echt naar binnen kunt**
+- De Klachtenfabriek: koop een klacht, of lever er zelf een in
+- Woedekamer Lucht Op: tien euro, en alles in de kamer mag stuk. Daarna vragen ze of het geholpen heeft
+- Opslag Vergeten & Zonen: tien boxen van mensen die ze vergeten zijn. Eén ervan staat op jouw naam
+- Kippenboksschool De Harde Kam: les van een coach die geen mensen aanneemt
+- Botsproefcentrum Dummy BV: dertig euro als je in de stoel gaat zitten
+- Ze zijn open van zeven tot half elf 's avonds
+
 ## 0.26.1-pre-alpha
 - Bij bruggen lagen er bulten in de stoep en het fietspad. Dat waren auto's en struiken die per ongeluk als grond waren gemeten. Ze zijn er vijfduizend keer uit gehaald
 - Met zijn tweeën heeft ieder zijn eigen huis als je ergens naar binnen gaat. Je staat niet meer in de woonkamer van de ander

@@ -90,7 +90,7 @@ func _process(d: float) -> void:
 	if net.paneel.visible or spel.film.bezig: jebbe.wil.move = Vector3.ZERO
 	elif tour == "" and not verkeer.rijdt: _besturing()
 	roof.voor(dt); rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
-	Haper.merk("speler"); _geen_sprong(dt); wereld.tik(jebbe.position); wereld.lampschaduw(jebbe.position, dt, [0, 1, 2, 4][kwal]); Haper.merk("wereld"); verkeer.nat = dag.vocht; verkeer.tik(dt); Haper.merk("verkeer"); buurt.nat = nat; buurt.tik(dt); Haper.merk("buurt"); _overeind(dt); var hd: float = wereld.hoogte(jebbe.position); h = lerpf(h, hd, 1 - exp(-dt * 14)) if absf(h - hd) < 1.5 else hd; houder.position.y = h
+	Haper.merk("speler"); _geen_sprong(dt); wereld.tik(jebbe.position); wereld.lampschaduw(jebbe.position, dt, [0, 1, 2, 4][kwal]); Haper.merk("wereld"); verkeer.nat = dag.vocht; verkeer.tik(dt); Haper.merk("verkeer"); buurt.nat = nat; buurt.tik(dt); Haper.merk("buurt"); _overeind(dt); var hd: float = til(jebbe.position); h = lerpf(h, hd, 1 - exp(-dt * 14)) if absf(h - hd) < 1.5 else hd; houder.position.y = h
 	if not rijder.camera(dt): _camera(dt)
 	Haper.merk("camera"); rijder.na(dt); roof.na(dt); net.tik(dt); Haper.merk("net"); spel.na(dt); Haper.merk("spel"); regen.position = cam.global_position + Vector3(0, 3.0, 0) - cam.global_basis.z * 3; regen.emitting = nat > .3 and not Spel.Pl.binnen(cam.global_position); _licht(dt); Haper.merk("licht")
 	sfx.zet("regen", .20 * nat, dt); sfx.zet("stad", .25 * lerpf(.35, 1.0, clampf(verkeer.druk, 0, 1)) * (.35 if klank.soort() == "polder" else 1.0), dt); klank.tik(dt); Haper.merk("klank"); tekst_t -= dt; tekst.modulate.a = clampf(tekst_t, 0, 1) if not info else 1.0
@@ -168,3 +168,5 @@ func contact_speciaal(f, n) -> void:
 		return
 	if f == jebbe and roof and n in ["grond", "schop", "stamp"]: roof.raak(n)
 func drup(_a = null, _b = null, _c = null) -> void: pass
+## hoeveel de houder nog omhoog moet. In de echte stad staat de speler zelf al op grondhoogte; daar mag het er niet nog een keer bij
+func til(p: Vector3) -> float: return wereld.hoogte(p) - wereld.grond(p)

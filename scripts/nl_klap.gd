@@ -34,6 +34,7 @@ func _tik(w, q: Dictionary, dt: float) -> void:
 				var k := "au_klem%d" % (q.i % 3); q.i += 1; Stem.speel("%s_%s" % [k, q.n], w.chauf, 1.2, 3.0); if w.af < 12.0: g.rijder.zeg("%s: \"%s\"" % [str(q.n).capitalize(), T.LOSZIN[k]], 4.5)
 				q.t = randf_range(5.5, 9.0) + q.i * .6
 		"boos":
+			if w.chauf == null: l.erase(w); return      # intussen al uit de auto gehaald of gestolen
 			if q.t <= 0.0: _stap_uit(w, q)
 		"buiten":
 			if q.L == null or not is_instance_valid(q.L.n) or not q.L in g.buurt.lopers: l.erase(w)

@@ -125,7 +125,7 @@ func _eruit(w, d: Dictionary, _ik: bool) -> void:
 	var q: Dictionary = w.wie; var v: Vector3 = d.v if d.get("v") is Vector3 and (d.v as Vector3).is_finite() else Vector3.ZERO; v = v.limit_length(16.0); var zacht: bool = bool(d.get("zacht", false)); var f = w.fig; w.wie = null; w.fig = null; if w.st == "los" and v.length() < .1: w.st = "stil"
 	if q.has("speler"):
 		if q.speler == spel.ik():
-			var j = g.jebbe; var p: Vector3 = g.wereld.duw_stil(Vector3(w.p.x, 0, w.p.y) + Vector3(cos(w.yaw), 0, -sin(w.yaw)) * (.75 if v.length() < .1 else .0), .3); j.visible = true; j.plaats(p, w.yaw); g.vorig_p = Vector3.INF; g.houder.position.y = Wereld.hoogte(p); g.h = Wereld.hoogte(p)
+			var j = g.jebbe; var p: Vector3 = g.wereld.duw_stil(Vector3(w.p.x, 0, w.p.y) + Vector3(cos(w.yaw), 0, -sin(w.yaw)) * (.75 if v.length() < .1 else .0), .3); j.visible = true; j.plaats(p, w.yaw); g.vorig_p = Vector3.INF; g.h = g.til(p); g.houder.position.y = g.h
 			if v.length() > 2.0: j.tick(.016); j.last_v = v; j.stijf_kans = 0.0; j.val(Vector3(v.x, clampf(v.y, 0, 3.5), v.z), Vector3(v.x, 0, v.z).normalized() * 1.2); g.lig_t = 2.4 + v.length() * .14; g.rijder.schud = .5; g.sfx.speel("dreun1", p + Vector3(0, .6, 0), 0)
 		f.queue_free(); return
 	if v.length() < 1.0: f.queue_free(); return
@@ -181,7 +181,7 @@ func _tik(w, dt: float) -> void:
 	if vol > -45.0 and not w.klank.playing: w.klank.play()
 	w.klank.volume_db = vol; w.klank.pitch_scale = clampf(.75 + s * .06, .7, 1.7); if vol <= -45.0 and w.klank.playing: w.klank.stop()
 	if w == rit():      # ik zit erin: camera gaat mee
-		j.visible = false; j.wil.move = Vector3.ZERO; j.position = Vector3(w.p.x, g.wereld.grond(Vector3(w.p.x, 0, w.p.y)), w.p.y); j.yaw = w.yaw; j.rotation.y = w.yaw; j.walk = Vector3.ZERO; j.vel = Vector3.ZERO; g.vorig_p = Vector3.INF; g.h = w.h; g.houder.position.y = w.h; g.rijder.schud = maxf(g.rijder.schud, minf(.10, s * .008))
+		j.visible = false; j.wil.move = Vector3.ZERO; j.position = Vector3(w.p.x, g.wereld.grond(Vector3(w.p.x, 0, w.p.y)), w.p.y); j.yaw = w.yaw; j.rotation.y = w.yaw; j.walk = Vector3.ZERO; j.vel = Vector3.ZERO; g.vorig_p = Vector3.INF; g.h = w.h - j.position.y; g.houder.position.y = g.h; g.rijder.schud = maxf(g.rijder.schud, minf(.10, s * .008))
 func _volg(w, dt: float) -> void:
 	w.p += w.v * dt
 	if w.naar != Vector2.INF: w.naar += w.v * dt; w.p = w.p.lerp(w.naar, 1 - exp(-dt * 10.0))

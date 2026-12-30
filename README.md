@@ -234,6 +234,8 @@ De plaatsen liggen dichter bij elkaar dan in het echt. Tussendoor ligt een ringw
 
 Je kunt overal aanbellen, en als je dat niet kunt laten ook naar binnen. Elk adres is een eigen huis, met eigen spullen en soms iemand in bed.
 
+In de binnensteden zijn vijf zaken open: een klachtenfabriek, een kamer waar alles stuk mag, een opslag van dingen die niemand mist, een boksschool voor kippen en een botsproefcentrum dat nog iemand zoekt.
+
 Kaartgegevens: BAG, BGT, AHN, 3D BAG (TU Delft/3DGI) en NWB, via PDOK en het Kadaster. Hoe de stad daaruit gemaakt wordt staat in `docs/stad_maker`.
 
 ### 👥 Samen spelen
