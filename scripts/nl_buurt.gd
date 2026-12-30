@@ -385,7 +385,7 @@ func _nieuwe_loper(begin := false) -> bool:
 		var pt: PackedVector2Array = S.stoep_pad(bp[0], bp[1]); if pt.size() < 2: return false
 		var j := r.randi_range(1, pt.size() - 1); var pl_ := pt[j - 1].lerp(pt[j], r.randf()); if not _goede_plek(pl_, begin): return false
 		var nm_ := _naam(); if nm_ == "": return false
-		var y := r.randf(); var L := _maak_loper(nm_, r.randi(), "hond" if y < .22 else ("paraplu" if y < .62 and nat > .5 else ("tas" if y > .82 else ""))); L.p = pl_; L.punten = pt; L.i = j; L.plan = {}; L.deel["bp"] = bp; L.dir = (pt[j] - pl_).normalized(); L.v = L.v0; L.loop = 1.0; L.h = Wereld.hoogte(Vector3(pl_.x, 0, pl_.y)); lopers.append(L); _houding(L, .016); return true
+		var y := r.randf(); var L := _maak_loper(nm_, r.randi(), "hond" if y < .22 else ("paraplu" if y < .62 and nat > .5 else ("tas" if y > .82 else ""))); L.p = pl_; L.punten = pt; L.i = j; L.plan = {}; L.deel["bp"] = bp; L.dir = (pt[j] - pl_).normalized(); L.v = L.v0; L.loop = 1.0; L.h = Wereld.hoogte(Vector3(pl_.x, 0, pl_.y)); lopers.append(L); _houding(L, .016); L.n.position = Vector3(pl_.x, L.h, pl_.y); return true
 	if hoekpunt(k, sx, sz) == Vector2.INF or _vol() <= 0.0: return false
 	var l := _buren(k, sx, sz).filter(func(q): return not q[4])
 	if l.is_empty(): return false
@@ -678,8 +678,9 @@ func sigaret(w) -> void:
 	var g := GPUParticles3D.new(); g.amount = 26; g.lifetime = 3.2; var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(.2, 1, 0); pm.spread = 9; pm.initial_velocity_min = .16; pm.initial_velocity_max = .26; pm.gravity = Vector3(.03, .03, .02); pm.scale_min = .5; pm.scale_max = 1.0; pm.turbulence_enabled = true; pm.turbulence_noise_strength = .25; pm.turbulence_noise_scale = 3.0; pm.color_ramp = verkeer.nevel_mat.color_ramp; var qm := QuadMesh.new(); qm.size = Vector2(.09, .09); qm.material = verkeer.nevel_mesh.material; g.process_material = pm; g.draw_pass_1 = qm; g.position = Vector3(0, .035, 0); s.add_child(g)
 # ------------------------------------------------------------------ Jebbe loopt ertegenaan
 func duw(p: Vector3, r_: float) -> Vector3:
+	var gr := Wereld.grond(p)
 	for w in dichtbij:
-		if p.y > 1.7: continue
+		if p.y - gr > 1.7: continue
 		var q := Vector2(p.x, p.z)
 		if w is Loper:
 			var d: Vector2 = q - w.p; var R := .22 + r_

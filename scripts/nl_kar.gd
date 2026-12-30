@@ -181,7 +181,7 @@ func _tik(w, dt: float) -> void:
 	if vol > -45.0 and not w.klank.playing: w.klank.play()
 	w.klank.volume_db = vol; w.klank.pitch_scale = clampf(.75 + s * .06, .7, 1.7); if vol <= -45.0 and w.klank.playing: w.klank.stop()
 	if w == rit():      # ik zit erin: camera gaat mee
-		j.visible = false; j.wil.move = Vector3.ZERO; j.position = Vector3(w.p.x, 0, w.p.y); j.yaw = w.yaw; j.rotation.y = w.yaw; j.walk = Vector3.ZERO; j.vel = Vector3.ZERO; g.vorig_p = Vector3.INF; g.h = w.h; g.houder.position.y = w.h; g.rijder.schud = maxf(g.rijder.schud, minf(.10, s * .008))
+		j.visible = false; j.wil.move = Vector3.ZERO; j.position = Vector3(w.p.x, g.wereld.grond(Vector3(w.p.x, 0, w.p.y)), w.p.y); j.yaw = w.yaw; j.rotation.y = w.yaw; j.walk = Vector3.ZERO; j.vel = Vector3.ZERO; g.vorig_p = Vector3.INF; g.h = w.h; g.houder.position.y = w.h; g.rijder.schud = maxf(g.rijder.schud, minf(.10, s * .008))
 func _volg(w, dt: float) -> void:
 	w.p += w.v * dt
 	if w.naar != Vector2.INF: w.naar += w.v * dt; w.p = w.p.lerp(w.naar, 1 - exp(-dt * 10.0))

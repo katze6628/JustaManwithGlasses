@@ -222,6 +222,12 @@ Met `M` open je de kaart, met alle plekken, je missie en de andere speler. Je ku
 
 ![De kaart](docs/kaart.jpg)
 
+### 🏙️ Bolle
+
+Vanaf 0.24.0 staat er een echte stad: Bolle, losjes gebouwd naar Zwolle, met verzonnen namen. Een binnenstad op een terp, een stadspoort, een gracht in de vorm van een ster, woonwijken met hofjes en het dorp Apsurt. Druk op `M` en dan op `0` of `A`. Hij is nog in aanbouw: de zaken en missies staan nog in de oude wijk.
+
+![Bolle](docs/bolle.jpg)
+
 ### 👥 Samen spelen
 
 Speel met z'n tweeën: de een is Jebbe, de ander Juan. Je kunt bij elkaar in de auto stappen, elkaar van de weg rijden en elkaar via het vraagmenu (`G`) voorstellen om samen een voorbijganger onder te pissen. Dat gebeurt alleen als jullie allebei ja zeggen. Speel je alleen, dan heb je niemand nodig om toestemming te vragen.

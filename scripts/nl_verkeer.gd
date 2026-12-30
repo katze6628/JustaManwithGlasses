@@ -459,8 +459,9 @@ func _raak(w: Wagen) -> void:
 	var q := _lokaal(w, Vector2(jebbe.position.x, jebbe.position.z))
 	if absf(q.x) < w.M.W + .26 and q.y > -w.M.L - .34 and q.y < -w.M.L + 1.1: w.nood = 6.0; w.a = minf(w.a, -5.0); geraakt.call(w, Vector3(w.fwd.x, 0, w.fwd.y) * w.v, q.x)
 func duw(p: Vector3, r_: float) -> Vector3:
+	var gr := Wereld.grond(p)
 	for w in dichtbij:
-		if p.y > w.M.h or w == rijdt: continue
+		if p.y - gr > w.M.h or w == rijdt: continue
 		var q := _lokaal(w, Vector2(p.x, p.z)); var X: float = w.M.W + r_; var Z: float = w.M.L + r_
 		if absf(q.x) >= X or absf(q.y) >= Z: continue
 		if X - absf(q.x) < Z - absf(q.y): q.x = X * (1.0 if q.x >= 0 else -1.0)
@@ -468,7 +469,7 @@ func duw(p: Vector3, r_: float) -> Vector3:
 		var u: Vector2 = w.midden() + Vector2(-w.fwd.y, w.fwd.x) * q.x - w.fwd * q.y; p.x = u.x; p.z = u.y
 	return p
 func straal(a: Vector3, b: Vector3) -> float:
-	var f := 1.0
+	var f := 1.0; var gr := Wereld.grond(a); a.y -= gr; b.y -= gr
 	for w in dichtbij:
 		if w == rijdt: continue
 		var A := _lokaal(w, Vector2(a.x, a.z)); var B := _lokaal(w, Vector2(b.x, b.z)); var h = AABB(Vector3(-w.M.W - .15, -.2, -w.M.L - .15), Vector3(w.M.W * 2 + .3, w.M.h + .35, w.M.L * 2 + .3)).intersects_segment(Vector3(A.x, a.y, A.y), Vector3(B.x, b.y, B.y))

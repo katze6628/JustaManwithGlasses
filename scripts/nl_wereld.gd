@@ -699,7 +699,7 @@ func _dozen(p: Vector3) -> Array:
 	return u
 func _dozen_b(p: Vector3) -> Array:
 	## Bolle: alleen wat binnen een meter of tien staat, met de huizen als rijtjes blokken
-	if raster.is_empty(): raster_b.clear()
+	if not raster.has(Vector2i(-99999, 0)): raster_b.clear(); raster[Vector2i(-99999, 0)] = []      # raster is geleegd: er is iets veranderd, dan klopt dit ook niet meer
 	var k := Vector2i(floori(p.x / 10.0), floori(p.z / 10.0)); var u = raster_b.get(k); if u != null: return u
 	var a := Vector2(k.x * 10.0 - 5.0, k.y * 10.0 - 5.0); var b := a + Vector2(20, 20); var l: Array = []
 	for x in range(roundi(a.x / CX), roundi(b.x / CX) + 1):
@@ -710,7 +710,7 @@ func _dozen_b(p: Vector3) -> Array:
 					var o: Array = schuin[q]; var d: Vector2 = (a + b) * .5 - o[0]; if absf(d.dot(o[1])) > o[2] + 14.2 or absf(d.dot(Vector2(-o[1].y, o[1].x))) > o[3] + 14.2: continue
 				l.append(q)
 	if raster_b.size() > 900: raster_b.clear()
-	raster_b[k] = l; if raster.is_empty(): raster[Vector2i(-99999, 0)] = []
+	raster_b[k] = l
 	return l
 const RC := 3.0      # het zoekraster: vierkantjes van drie meter met alleen de obstakels die daar in de buurt staan
 const RM := 1.2      # zo ver buiten zijn vierkantje telt een obstakel nog mee

@@ -45,7 +45,16 @@ func _tijd(a: float) -> float: return a + maxf(0.0, r.get("ver", 0.0) - 8.0) * .
 # ------------------------------------------------------------------ de weg erheen
 func _dichtstbij(p: Vector2) -> Dictionary:
 	## de rijstrook waar hij kan stoppen, vlak voor het slachtoffer
-	var b := {"d": 1e9}; var K := Vector2i(roundi(p.x / 60.0), floori(p.y / 120.0))
+	var b := {"d": 1e9}
+	if p.x > 4500.0:
+		var B = Wereld.Bolle.laad()
+		for i in B.tak.size():
+			if B.tak[i].m.distance_to(p) > 260.0: continue
+			for om in 2:
+				var kd: Array = B.lane(i, om); var q: Dictionary = V.baan(kd[0], kd[1])
+				for j in range(0, q.p.size(), 2): var a: float = q.p[j].distance_to(p); if a < b.d: b = {"d": a, "k": kd[0], "e": kd[1], "s": j * q.st, "L": q.L}
+		return b
+	var K := Vector2i(roundi(p.x / 60.0), floori(p.y / 120.0))
 	for x in range(-1, 2):
 		for z in range(-1, 2):
 			for d in 4:
@@ -72,14 +81,16 @@ func stuur_wagen(doel: Vector2, kleur: Color, factor: float):
 				if af > 58.0 and af < 170.0 and g.wereld.vakken.has(Vector2i(roundi(p.x / 60.0), roundi(p.y / 120.0))) and not V.wagens.any(func(a): return a.f.distance_to(p) < 14.0) and (af > 130.0 or not V.kijk.is_position_in_frustum(w3) or not V._zicht(p)):
 					var kost: float = absf(af - 105.0) + pad.size() * 14.0; if best == null or kost < best.kost: best = {"kost": kost, "pad": pad, "x": x}
 				x -= 7.0
-			for e in 4:
-				if e == (d0 + 2) % 4: continue
-				var vk: Vector2i = Verkeer.buur(k0, (e + 2) % 4); if Verkeer.arm(vk, e): nieuw_.append([{"k": vk, "d": e}] + pad)
+			if k0.x >= Verkeer.KN: for z_ in Wereld.Bolle.B.voor(k0, d0): nieuw_.append([{"k": z_[0], "d": z_[1]}] + pad)
+			else:
+				for e in 4:
+					if e == (d0 + 2) % 4: continue
+					var vk: Vector2i = Verkeer.buur(k0, (e + 2) % 4); if Verkeer.arm(vk, e): nieuw_.append([{"k": vk, "d": e}] + pad)
 		wegen = nieuw_
 	if best == null: return null
 	var pad: Array = best.pad; var w := Verkeer.Wagen.new(); V.volg_id += 1; w.id = V.volg_id; w.t = 2; w.M = Auto.MAAT[2]; w.basis = w.M.achter - w.M.voor; w.neus = w.M.L + w.M.voor; w.pad = V.baan(pad[0].k, pad[0].d); w.s = best.x; w.factor = factor; w.trek = 2.4; w.spoed = true
-	var i0 := int(w.s / w.pad.st); var di: Vector2 = Verkeer.D[pad[0].d]; w.v = w.pad.vm[i0]; w.fwd = di; w.tan_ = di; w.f = w.pad.p[i0]; w.r = w.f - di * w.basis
-	for i in range(1, pad.size()): w.plan.append(V.kruising(pad[i].k, pad[i - 1].d, pad[i].d)); w.plan.append(V.baan(pad[i].k, pad[i].d))
+	var i0 := int(w.s / w.pad.st); var di: Vector2 = (w.pad.p[mini(i0 + 1, w.pad.p.size() - 1)] - w.pad.p[maxi(i0 - 1, 0)]).normalized(); w.v = w.pad.vm[i0]; w.fwd = di; w.tan_ = di; w.f = w.pad.p[i0]; w.r = w.f - di * w.basis
+	for i in range(1, pad.size()): w.plan.append(V.kruising(pad[i].k, V.baan(pad[i - 1].k, pad[i - 1].d).get("da", pad[i - 1].d), pad[i].d)); w.plan.append(V.baan(pad[i].k, pad[i].d))
 	w.halt = {"van": b.k, "d": b.e, "s": halt}; V._verder(w); V._bouw(w, kleur, -1 if kleur != GEEL else 3); V.wagens.append(w)
 	for i in 4: w.wp[i] = V._wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 0, w.wp[i].y))
 	w.y = (w.wy[0] + w.wy[1] + w.wy[2] + w.wy[3]) * .25; V._zet(w, .016); return w
@@ -90,7 +101,8 @@ func _tik(dt: float) -> void:
 	if not w in V.wagens or w.speler or w.los and (r.st in ["rijdt", "weg"] or w.pos.distance_to(r.sta) > 1.0): _klaar_ermee(true); return      # hij is geramd of gestolen
 	if (not is_instance_valid(s) or not s in U.slacht) and not r.st in ["instap", "weg"]:
 		s = null; r.s = null; if r.br and is_instance_valid(r.br): r.br.queue_free(); r.br = null
-		if r.st == "rijdt" or not _volgende(): _naar("instap")
+		if r.st == "rijdt": _naar("weg")      # nog onderweg en er is niemand meer: gewoon doorrijden
+		elif not _volgende(): _naar("instap")
 		s = r.s
 	if g.net.aan():
 		net_t -= dt

@@ -1,5 +1,18 @@
 # Wat is er nieuw
 
+## 0.24.0-pre-alpha
+**Bolle**
+- Een nieuwe stad: Bolle. Met een oude binnenstad op een terp, een stadspoort, een stervormige gracht, een kerk met een toren die al eeuwen scheef staat, een station en een ringweg
+- Woonwijken met bochten, hofjes, schuttingen en parkeerplaatsen. In het oosten ligt het dorp Apsurt
+- De stad is niet vlak. De terp, bruggen en dijken merk je als je loopt en rijdt
+- Winkels in de binnenstad, zoals Kaas van Kees en Reisbureau Blijf Thuis. Naar binnen kan nog niet
+- Er is verkeer en er lopen mensen. Fietsers komen later
+- Je gaat erheen met de taxi: `M` en dan `0` voor Bolle of `A` voor Apsurt. Je rijdt een rondje en komt weer uit waar je begon. Aan de rand houdt de weg gewoon op
+- De oude wijk is er nog, met alle zaken en missies. Die verhuizen later naar Bolle
+
+**Opgelost**
+- Werd een slachtoffer weggehaald terwijl de ambulance nog onderweg was, dan bleef de ambulance hangen
+
 ## 0.23.0-pre-alpha
 - Wie op de grond ligt kun je over je schouder leggen (G) en in een kofferbak stoppen. Eruit halen kan altijd. Er past er één in, want er ligt soms al iemand
 - Voor de slagerij staat een batterij: twaalf mensen in twee lagen hokken, een A4'tje per persoon. Je kunt de hokken openzetten

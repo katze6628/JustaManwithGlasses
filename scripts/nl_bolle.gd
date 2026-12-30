@@ -12,7 +12,7 @@ static func laad():
 var net := {}; var obj := {}; var idx := {}; var grond := PackedByteArray(); var hx := PackedFloat32Array(); var hv: Array = []; var ras := PackedByteArray(); var rv: Array = []; var og := {}; var gr: Array = []; var klok := 0.0; var namen: Array = []
 func _lees() -> void:
 	var f := FileAccess.open(PAD, FileAccess.READ); var d: Array = []
-	for i in 4: var n := f.get_32(); var m := f.get_32(); d.append(f.get_buffer(m).decompress(n, FileAccess.COMPRESSION_DEFLATE))
+	for i in 4: var n := f.get_32(); var m := f.get_32(); d.append(f.get_buffer(m).decompress(n, FileAccess.COMPRESSION_BROTLI))
 	var j: Dictionary = JSON.parse_string((d[0] as PackedByteArray).get_string_from_utf8()); net = j.net; obj = j.obj; idx = j.idx; hv = j.hoog; rv = j.ras; grond = d[3]; ras = d[2]; gr = net.grens
 	var b: PackedByteArray = d[1]; hx.resize(b.size() / 2); for i in hx.size(): hx[i] = b.decode_s16(i * 2) * .001
 	for k in obj:      # de stadspoort: links en rechts van de doorgang dicht
@@ -71,7 +71,7 @@ func duw(p: Vector3, r: float) -> Vector3:
 			if p.y > o[5] or p.y + 1.0 < o[4]: continue
 			p = duw_een(o, p, r)
 		if p == was: break
-	return _kant(p)
+	return _kant(p) if r > .15 else p      # de camera mag wel boven het water hangen
 func _nat(x: float, z: float) -> float:
 	## hoeveel water er rond dit punt is, vloeiend van 0 naar 1, zodat je langs de kade glijdt
 	var u: float = (x - rv[0]) / rv[2] - .5; var v: float = (z - rv[1]) / rv[2] - .5; var i := floori(u); var j := floori(v); var a := u - i; var b := v - j; var br: int = int(rv[3]); if i < 1 or j < 1 or i > br - 3 or j > int(rv[4]) - 3: return 0.0
@@ -315,6 +315,13 @@ var dicht_: Array = []; var dicht_t := -9.0
 func dichtbij(p: Vector2, nu: float) -> Array:
 	if absf(nu - dicht_t) > 2.0 or dicht_.is_empty(): dicht_t = nu; dicht_ = range(tak.size()).filter(func(i): return tak[i].m.distance_to(p) < 260.0)
 	return dicht_
+func lane(i: int, om: int) -> Array:
+	var n: int = tak[i].a if om == 0 else tak[i].b; for d in arm_[n].size(): if arm_[n][d][0] == i and arm_[n][d][1] == om: return [id(n), d]
+	return []
+func voor(k: Vector2i, d: int) -> Array:
+	## uit welke straten kun je deze straat inrijden
+	var u := []; var n := k.x - KN; for e in arm_[n].size(): if e != d: var x: Array = arm_[n][e]; u.append(lane(x[0], 1 - x[1]))
+	return u
 func strook(p: Vector2, nu: float, r: RandomNumberGenerator) -> Array:
 	## een willekeurige rijstrook in de buurt: [knooppunt, arm]
 	var l := dichtbij(p, nu); if l.is_empty(): return []

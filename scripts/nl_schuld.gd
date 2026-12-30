@@ -206,6 +206,7 @@ func rouw(naam: String, bij: Node3D) -> bool:
 	var l: Array = dood.keys().filter(func(q): return q != naam); if l.is_empty(): return false
 	var k: String = "%s_gehoord_%s" % [naam, l.pick_random()] if randf() < .6 else "%s_stil" % naam
 	if spel.geweld.bebloed > .4 and spel.geweld.mes_uit: k = "%s_jij" % naam
+	if not Stem.ECHT.has(k): return false      # niet iedereen heeft elke zin
 	zeg_echt(k, bij, 1.6, 0.0); var lb := Label3D.new(); lb.text = Stem.ECHT[k]; lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lb.pixel_size = .0019; lb.font_size = 40; lb.outline_size = 12; lb.width = 620; lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lb.modulate = Color(.80, .82, .85); bij.add_child(lb); lb.position.y = 2.1; get_tree().create_timer(4.5).timeout.connect(Vies._op.bind(lb.get_instance_id())); return true
 # ------------------------------------------------------------------ elk beeld
 func na(dt: float) -> void:

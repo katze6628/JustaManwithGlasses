@@ -93,7 +93,7 @@ func _bewaak(d: float) -> void:
 			for a in U.stil_auto(): var l: Vector2 = V._lokaal(a, jp); var di: float = minf(a.M.W - absf(l.x), a.M.L - absf(l.y)); if di > .12 and g.roof.bezig == null: mis("speler in auto", "%.2f m" % di)
 		if V.rijdt:
 			for h in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-				var a = V.rijdt; var z: Vector2 = a.midden() + Vector2(-a.fwd.y, a.fwd.x) * a.M.W * .8 * h.x + a.fwd * a.M.L * .8 * h.y; var z2: Vector3 = g.wereld.duw_stil(Vector3(z.x, 1.0, z.y), .05); var di2 := Vector2(z2.x, z2.z).distance_to(z); if di2 > .35 and not (a.zacht and a.zacht.actief): mis("eigen auto in muur", "%.2f m op %s, %.0f km/u" % [di2, z, a.vel.length() * 3.6])
+				var a = V.rijdt; var z: Vector2 = a.midden() + Vector2(-a.fwd.y, a.fwd.x) * a.M.W * .8 * h.x + a.fwd * a.M.L * .8 * h.y; var z2: Vector3 = g.wereld.duw_stil(Vector3(z.x, 1.0, z.y), .05); var di2 := Vector2(z2.x, z2.z).distance_to(z); if di2 > .35 and not (a.zacht and a.zacht.actief): mis("eigen auto in muur", "deuk %.2f " % (0.0 if a.zacht == null else Array(a.zacht.D).reduce(func(m, x): return maxf(m, x.length()), 0.0)) + "%.2f m op %s, %.0f km/u" % [di2, z, a.vel.length() * 3.6])
 	var namen := {}
 	for w in U.lopers: nu[w] = {"s": "loper", "p": w.p, "n": w.mens.naam, "h": w.n.position.y, "z": w.n.visible}
 	for w in U.fietsers: nu[w] = {"s": "fietser", "p": w.c, "n": w.x.mens.naam if w.x and w.x.mens else "?", "z": true}
@@ -109,7 +109,7 @@ func _bewaak(d: float) -> void:
 			namen[k] = 1
 		if vorig.has(w):
 			var o: Dictionary = vorig[w]; var st: float = o.p.distance_to(q.p); var mx: float = {"loper": 9.0, "fietser": 14.0, "ligt": 16.0, "auto": 60.0}[q.s] * d + .12
-			if st > mx and not stil and af < 60.0: mis("verspringt " + q.s, "%s %.2f m, afstand %.0f %s" % [q.n, st, af, w.deel.keys() if q.s == "loper" else ""])
+			if st > mx and not stil and af < 60.0: mis("verspringt " + q.s, "%s %.2f m van %s naar %s, afstand %.0f %s" % [q.n, st, o.p, q.p, af, w.deel.keys() if q.s == "loper" else ""])
 			if q.s == "loper" and o.z and not q.z and not film and af < 40.0 and _zie(q.p): mis("onzichtbaar", "%s %s" % [q.n, w.deel.keys()])
 		elif not stil and af < 45.0 and f > 200 and _zie(q.p) and q.z and not (q.s == "auto" and w.los):      # nieuw: moet uit iets anders voortkomen
 			var uit := false
@@ -118,7 +118,7 @@ func _bewaak(d: float) -> void:
 		if q.s == "fietser" and af < 60.0 and not film:
 			for a in U.stil_auto(): var l: Vector2 = V._lokaal(a, q.p); var di: float = minf(a.M.W - absf(l.x), a.M.L - absf(l.y)); if di > .15: mis("fiets in een auto", "%s %.2f m diep, speler erin %s, los %s, fiets %.1f m/s" % [q.n, di, a == V.rijdt, a.los, w.v])
 		if q.s == "loper" and af < 60.0 and not film and not w.deel.has("film"):
-			if absf(q.h - g.wereld.hoogte(Vector3(q.p.x, 0, q.p.y))) > .35 and w.n.visible: mis("zweeft", "%s %.2f" % [q.n, q.h - g.wereld.hoogte(Vector3(q.p.x, 0, q.p.y))])
+			if absf(q.h - g.wereld.hoogte(Vector3(q.p.x, 0, q.p.y))) > .35 and w.n.visible: mis("zweeft", "%s %.2f op %s h %.2f af %.0f v %.1f %s" % [q.n, q.h - g.wereld.hoogte(Vector3(q.p.x, 0, q.p.y)), q.p, w.h, w.af, w.v, w.deel.keys()])
 			for a in U.stil_auto():
 				var l: Vector2 = V._lokaal(a, q.p); var di: float = minf(a.M.W - absf(l.x), a.M.L - absf(l.y)); if di > .15: mis("in een auto", "%s %.2f m diep, speler erin %s, %s" % [q.n, di, a == V.rijdt, w.deel.keys()])
 			var sch: Vector3 = g.wereld.duw_stil(Vector3(q.p.x, .9, q.p.y), .10); if Vector2(sch.x, sch.z).distance_to(q.p) > .12 and w.n.visible: mis("in een muur", "%s %.2f m op %s %s" % [q.n, Vector2(sch.x, sch.z).distance_to(q.p), q.p.round(), w.deel.keys()])
