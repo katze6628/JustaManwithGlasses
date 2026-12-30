@@ -2,7 +2,7 @@ extends RefCounted
 ## Bolle, Iesselmuden en Kampfen: nagebouwd uit de open kaartgegevens van de overheid (BGT, BAG, AHN, 3D-gebouwen, wegenbestand). De omzetting gebeurt buiten het spel
 ## (docs/stad_maker, uitvoer stad.res.dat); hier wordt het per vak van 60 x 120 meter opgebouwd. Een hulpdraad pakt uit en rekent, de hoofddraad zet het neer.
 ## Hoogtes zijn meters boven NAP. Plan = wereld min 6000 op x.
-const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/bolle/stad.res.dat"; const OX := 6000.0; const GRENS_X := 4500.0; const KN := 100000
+const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/bolle/stad.res.dat"; const OX := 6000.0; const GRENS_X := 3870.0; const KN := 100000
 const MAT := ["asfalt", "keper", "elleboog", "parkeer", "betonlicht", "gras", "fietspad", "tegel", "terras", "aarde", "wit", "water", "beton", "steenkade", "zand", "grind", "kunststof", "hout"]
 static var B = null      # de geladen stad, of niets
 static func in_(x: float) -> bool: return x > GRENS_X
@@ -25,7 +25,21 @@ func _deel(k: Vector2i, i: int) -> PackedByteArray:
 func land(x: float, z: float) -> float:
 	if x > 8900.0: return 0.0      # binnen in een huis (nl_binnen.gd)
 	var u := clampf((x - hv[0]) / hv[2], 0, hv[3] - 1.001); var v := clampf((z - hv[1]) / hv[2], 0, hv[4] - 1.001); var i := int(u); var j := int(v); var a := u - i; var b := v - j; var n: int = int(hv[4]); var q := (i * n + j) * 2; var r := q + n * 2
-	return (lerpf(hx.decode_s16(q), hx.decode_s16(r), a) * (1.0 - b) + lerpf(hx.decode_s16(q + 2), hx.decode_s16(r + 2), a) * b) * .01
+	var y := (lerpf(hx.decode_s16(q), hx.decode_s16(r), a) * (1.0 - b) + lerpf(hx.decode_s16(q + 2), hx.decode_s16(r + 2), a) * b) * .01
+	var k := Vector2i(roundi(x / 60.0) + 100, roundi(z / 120.0)); if not fijn.has(k): return y
+	var F := _fijn(k); if F.is_empty(): return y
+	u = clampf((x + OX - k.x * 60.0 + 30.0) * 2.0, 0, 119.999); v = clampf((z - k.y * 120.0 + 60.0) * 2.0, 0, 239.999); i = int(u); j = int(v); a = u - i; b = v - j; q = (j * 121 + i) * 2; r = q + 242
+	return y + (lerpf(F.decode_s16(q), F.decode_s16(q + 2), a) * (1.0 - b) + lerpf(F.decode_s16(r), F.decode_s16(r + 2), a) * b) * .01
+var fijn := {}; var fijn_d := {}; var fijn_slot := Mutex.new()
+func _fijn(k: Vector2i) -> PackedByteArray:
+	## de hulpdraden rekenen hier ook mee, dus dit gaat niet via de gewone vakkenlijst maar achter een eigen slot
+	fijn_slot.lock(); var q = fijn_d.get(k)
+	if q == null:
+		if fijn_d.size() > 260: fijn_d.clear()
+		var b := _deel(k, 0); var p := 28801 if b[0] == 255 else 1; p += 4 + b.decode_u32(p) * 36
+		if b[p] == 1: p += 28800 + 61 * 121 * 2
+		q = b.slice(p + 6) if b.size() > p + 5 and b[p + 5] == 1 else PackedByteArray(); fijn_d[k] = q
+	fijn_slot.unlock(); return q
 class Vak:
 	var r := PackedByteArray(); var een := 5; var d := PackedByteArray(); var dh := PackedByteArray(); var peil := -1.0; var og := {}
 var va := {}; static var LEEG := Vak.new()
@@ -62,8 +76,13 @@ func dek(x: float, z: float) -> Vector2:
 	var u := clampf(x + OX - k.x * 60.0 + 30.0, 0, 59.999); var w := clampf(z - k.y * 120.0 + 60.0, 0, 119.999); var i := int(u); var j := int(w); var s := 0.0; var g := 0.0
 	for q in 4: var a := i + (q & 1); var b := j + (q >> 1); var y := v.dh.decode_s16((b * 61 + a) * 2) * .01; if y > -90.0: var f := (u - i if q & 1 else 1.0 - u + i) * (w - j if q >> 1 else 1.0 - w + j) + .0001; s += y * f; g += f
 	return Vector2(c, s / g if g > 0.0 else land(x, z))
+static var speler := Vector3.ZERO      # waar de speler nu staat of rijdt, met hoogte (open_wereld houdt dit bij)
+static func _gok(p: Vector3) -> float:
+	## wie geen hoogte meegeeft en vlak bij de speler is, bedoelt de verdieping van de speler: op het viaduct, of eronder
+	return speler.y + .5 if absf(p.x - speler.x) < 12.0 and absf(p.z - speler.z) < 12.0 else 0.0
 static func h(p: Vector3) -> float:
 	## de hoogte waar je op staat. Onder een viaduct hangt het ervan af of p.y eronder of erop is
+	if p.y == 0.0: p.y = _gok(p)
 	var b = B if B != null else laad(); var x := p.x - OX; var v: Vak = b._va(x, p.z); var k := Vector2i(roundi(x / 60.0) + 100, roundi(p.z / 120.0)); var c := _cel(k, x, p.z)
 	if v.d.size() and v.d[c] > 0:
 		var e: Vector2 = b.dek(x, p.z); var g := int(e.x)
@@ -94,6 +113,7 @@ static func duw_een(o: Array, p: Vector3, r: float) -> Vector3:
 		e *= r / l; a = ca + e.x; b = cb + e.y
 	var q: Vector2 = o[0] + u * a + Vector2(-u.y, u.x) * b; return Vector3(q.x, p.y, q.y)
 func duw(p: Vector3, r: float) -> Vector3:
+	if p.y == 0.0: p.y = _gok(p)
 	var y_ := p.y; var e0 := dek(p.x - OX, p.z); p.y = maxf(y_, e0.y if e0.x > 0.0 and e0.x < 16.0 else land(p.x - OX, p.z))      # wie geen hoogte meegeeft staat op de grond of op de brug
 	for ronde in 2:
 		var was := p
@@ -198,7 +218,12 @@ static func _driehoeken(o: Opp, P: PackedVector2Array, i0: int, onder_: bool) ->
 	for j in range(0, t.size(), 3): var om := ((P[t[j + 1]] - P[t[j]]).cross(P[t[j + 2]] - P[t[j]]) > 0.0) != onder_; o.I.append(i0 + t[j]); o.I.append(i0 + (t[j + 1] if om else t[j + 2])); o.I.append(i0 + (t[j + 2] if om else t[j + 1]))
 func _op_grond(o: Opp, P: PackedVector2Array, ox: float, oz: float, dh: float) -> void:
 	var i0 := o.V.size()
-	for v in P: var wx := v.x + ox; var wz := v.y + oz; o.punt(Vector3(v.x, land(wx, wz) + dh, v.y), Vector3((land(wx - 1.0, wz) - land(wx + 1.0, wz)) * .5, 1.0, (land(wx, wz - 1.0) - land(wx, wz + 1.0)) * .5).normalized(), Vector3.RIGHT)
+	var mid := Vector2.ZERO; var fijn_ := fijn.has(Vector2i(roundi(ox / 60.0) + 100, roundi(oz / 120.0)))
+	if fijn_: for v in P: mid += v / P.size()
+	for v in P:
+		var wx := v.x + ox; var wz := v.y + oz; var y := land(wx, wz)
+		if fijn_: var s := v + (mid - v).limit_length(.45); var y2 := land(s.x + ox, s.y + oz); if absf(y2 - y) > .22: y = y2      # vlak naast een muur telt de hoogte aan deze kant ervan
+		o.punt(Vector3(v.x, y + dh, v.y), Vector3((land(wx - 1.0, wz) - land(wx + 1.0, wz)) * .5, 1.0, (land(wx, wz - 1.0) - land(wx, wz + 1.0)) * .5).normalized(), Vector3.RIGHT)
 	_driehoeken(o, P, i0, false)
 func _reken_huizen(k: Vector2i, uit: Dictionary, dicht: bool) -> void:
 	## muren met gaten voor de ramen (dicht = van dichtbij), daken, en waar de kozijnen, goten en puien komen
@@ -331,9 +356,9 @@ func _huizen(w, k: Vector2i, v: Dictionary) -> void:
 			var d := AABB(Vector3(q[0].x - rx, q[4], q[0].y - rz), Vector3(rx * 2.0, q[5] - q[4], rz * 2.0)); v.c.append(d); w.schuin[d] = [q[0], uu, q[2], q[3]]
 			if i % 40 == 0 and await w._adem(v): return
 	w.raster.clear(); w.raster_b.clear()
-func _op(x: float, z: float, k: Vector2i) -> Vector3:
+func _op(x: float, z: float, k: Vector2i, boven := true) -> Vector3:
 	## plan naar plek in het vak, op de grond (of op de brug)
-	var e := dek(x, z); return Vector3(x - (k.x - 100) * 60.0, e.y if e.x > 0.0 and e.x < 16.0 else land(x, z), z - k.y * 120.0)
+	var e := dek(x, z); return Vector3(x - (k.x - 100) * 60.0, e.y if e.x > 0.0 and (boven or e.x < 16.0) else land(x, z), z - k.y * 120.0)
 func _spul(w, k: Vector2i, v: Dictionary) -> void:
 	if not v.uit.has("o"): return
 	var o: Dictionary = v.uit.o; var q = w._rng(k, 5); var ox := (k.x - 100) * 60.0; var oz := k.y * 120.0
@@ -349,7 +374,7 @@ func _spul(w, k: Vector2i, v: Dictionary) -> void:
 	for a in o.get("a", []):
 		n += 1; if n > 24: break
 		if await w._adem(v): return
-		var p := _op(a[0], a[1], k); p.y -= .07; w._auto(v, p, a[2], q)
+		var p := _op(a[0], a[1], k, false); p.y -= .07; w._auto(v, p, a[2], q)
 	for a in o.get("n", []):
 		if await w._adem(v): return
 		var p := _op(a[0], a[1], k); w._z(v, "paal", p, a[2], {}, 120.0); var f := Basis(Vector3.UP, a[2])
@@ -403,6 +428,7 @@ var keer_: Array = []; var arm_: Array = []; var tak: Array = []; var zone_: Arr
 var vri: Array = []
 func _net_klaar(j: Dictionary) -> void:
 	vri = j.get("vri", [])
+	for q in j.get("fijn", []): fijn[Vector2i(int(q[0]), int(q[1]))] = true
 	for p in j.kn: arm_.append([]); plek_.append(Vector2(p[0] + OX, p[1]))
 	for e in j.E:
 		var q := pt.slice(int(e[2]), int(e[2]) + int(e[3])); for i in q.size(): q[i].x += OX

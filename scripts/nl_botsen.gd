@@ -32,7 +32,7 @@ func _stationair(w, dt: float) -> void:
 func _deelstap(w, h: float) -> void:
 	var f: Vector2 = w.fwd; var r := rechts(f); var vx: float = w.vel.dot(f); var vy: float = w.vel.dot(r); var af: float = -w.M.voor; var ar: float = w.M.achter; var L := af + ar; var g := 9.81; var m: float = w.massa
 	var mu := .98 - .22 * nat
-	if (Wereld.op_gras(Vector3(w.pos.x, 0, w.pos.y)) if w.pos.x > 3950.0 else Wereld.hoogte(Vector3(w.pos.x, 0, w.pos.y)) < -.3): mu = .42 if w.pos.x < 3950.0 else .55      # weiland
+	if (Wereld.op_gras(Vector3(w.pos.x, 0, w.pos.y)) if w.pos.x > 3870.0 else Wereld.hoogte(Vector3(w.pos.x, 0, w.pos.y)) < -.3): mu = .42 if w.pos.x < 3870.0 else .55      # weiland
 	var over: float = m * clampf(w.a, -9, 5) * .52 / L; var zf := maxf(500, m * g * ar / L - over); var zr := maxf(500, m * g * af / L + over)
 	var Fd: float = Aandr.stap(w, h, vx, mu * zf * .97); var rem: float = w.rem * mu * m * g * .94; var hr: float = (mu * zr * .8 if w.hand else 0.0); var Fb := minf(rem + hr, m * absf(vx) / h) * signf(vx) if absf(vx) > .01 else 0.0
 	var ax: float = (Fd - Fb - .42 * vx * absf(vx) - m * (.13 + w.sleep * 6.5 + .10 * absf(sin(w.stuur))) * clampf(vx * 4, -1, 1)) / m; var st: float = w.stuur + w.scheef; var ay := 0.0; var ak := 0.0
@@ -72,7 +72,7 @@ func botsingen(w) -> void:
 	## alle vaste dingen en andere auto's
 	var A := vorm(w); var p3 := Vector3(w.pos.x, .5, w.pos.y)
 	for doos in wereld._dozen(p3) + wereld._dozen(p3 + Vector3(w.fwd.x, 0, w.fwd.y) * 3.5):
-		if doos.end.y < .28: continue
+		if doos.end.y < w.y + .28 or doos.position.y > w.y + w.M.h: continue      # onder de brug, of erboven
 		var c := Vector2(doos.get_center().x, doos.get_center().z); var hx: float = doos.size.x * .5; var hz: float = doos.size.z * .5
 		if c.distance_squared_to(w.pos) > pow(hx + hz + 3.4, 2): continue
 		var S_ = wereld.schuin.get(doos); var u_ := Vector2(1, 0)
@@ -83,7 +83,7 @@ func botsingen(w) -> void:
 		if rec: V.uit_parkeervak(rec); return      # geparkeerde auto wordt een echte
 		if wereld.palen.has(doos) and _paal(w, doos, R): A = vorm(w); continue
 		var dun := minf(hx, hz) * 2.0
-		var laag: bool = doos.end.y < 1.4 if S_ == null else doos.end.y - Wereld.hoogte(Vector3(c.x, w.y + 1.0, c.y)) < 1.0
+		var laag: bool = doos.end.y - w.y < 1.4 if S_ == null else doos.end.y - Wereld.hoogte(Vector3(c.x, w.y + 1.0, c.y)) < 1.0
 		if laag and dun < .6:      # heg of laag hek: erdoorheen, met weerstand
 			w.vel *= .965; w.gw *= .97
 			if w.vel.length() > 3.0 and randf() < .2 and knal.is_valid(): knal.call(w, Vector3(R.p.x, .5, R.p.y), Vector2.ZERO, 0.0, "heg")
@@ -95,7 +95,7 @@ func botsingen(w) -> void:
 		A = vorm(w)
 		if w.zacht and w.zacht.actief: return
 	for q in V.wagens:
-		if q == w or q.f.distance_squared_to(w.f) > 90.0: continue
+		if q == w or q.f.distance_squared_to(w.f) > 90.0 or absf(q.y - w.y) > 1.6: continue
 		var R := raak(A, vorm(q))
 		if R.is_empty(): continue
 		if w.zacht or q.zacht:      # gekreukte neuzen: kijk naar de echte omtrek
@@ -180,12 +180,12 @@ func zacht(w) -> void:
 func _rondom(w) -> Array:
 	var u := []
 	for doos in wereld._dozen(Vector3(w.pos.x, .5, w.pos.y)) + wereld._dozen(Vector3(w.pos.x + w.vel.x * .1, .5, w.pos.y + w.vel.y * .1)):
-		if doos.end.y < .28 or wereld.geparkeerd(doos): continue
+		if doos.end.y < w.y + .28 or doos.position.y > w.y + w.M.h or wereld.geparkeerd(doos): continue
 		var c := Vector2(doos.get_center().x, doos.get_center().z); var hx: float = doos.size.x * .5; var hz: float = doos.size.z * .5; var dun := minf(hx, hz) * 2.0; var S_ = wereld.schuin.get(doos); var u_ := Vector2(1, 0)
 		if S_ != null:
 			c = S_[0]; u_ = S_[1]; hx = S_[2]; hz = S_[3]; dun = minf(hx, hz) * 2.0; var e_: Vector2 = w.pos - c
 			if absf(e_.dot(u_)) > hx + 3.6 or absf(e_.dot(rechts(u_))) > hz + 3.6 or dun < .6 and doos.end.y - Wereld.hoogte(Vector3(c.x, w.y + 1.0, c.y)) < 1.0: continue
-		elif absf(c.x - w.pos.x) > hx + 3.6 or absf(c.y - w.pos.y) > hz + 3.6 or (doos.end.y < 1.4 and dun < .6): continue
+		elif absf(c.x - w.pos.x) > hx + 3.6 or absf(c.y - w.pos.y) > hz + 3.6 or (doos.end.y - w.y < 1.4 and dun < .6): continue
 		if u.any(func(q): return q.c == c): continue
 		var rond := maxf(hx, hz) < .45; var pt := [c] if rond else []
 		if not rond:
@@ -205,11 +205,11 @@ func zacht_tik(dt: float) -> void:
 		var A := vorm(w, .12)
 		for doos in wereld._dozen(Vector3(w.pos.x, .5, w.pos.y)).duplicate():
 			var rec = wereld.geparkeerd(doos)
-			if not rec: continue
+			if not rec or absf(doos.end.y - w.y - .8) > 2.6 and w.pos.x > 3870.0: continue
 			var S_: Array = wereld.schuin.get(doos, [Vector2(doos.get_center().x, doos.get_center().z), Vector2(1, 0), doos.size.x * .5, doos.size.z * .5])
 			if not raak(A, {"c": S_[0], "f": S_[1], "r": rechts(S_[1]), "l": S_[2], "b": S_[3]}).is_empty(): V.uit_parkeervak(rec)
 		for q in V.wagens:
-			if q == w or paren.has(_sleutel(w, q)) or q.midden().distance_squared_to(w.pos) > 40.0: continue
+			if q == w or absf(q.y - w.y) > 1.6 or paren.has(_sleutel(w, q)) or q.midden().distance_squared_to(w.pos) > 40.0: continue
 			var R := raak(A, vorm(q, .12))
 			if R.is_empty(): continue
 			maak_los(q)

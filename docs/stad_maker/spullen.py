@@ -167,6 +167,15 @@ for i,p in enumerate(PAD):
             l.append((d,int(j//2),int(j%2),int(oversteek)))
         l.sort(); l=[q for q in l if q[3]==0][:3]+[q for q in l if q[3]==1][:3]; rl.append([(j,y,o) for _,j,y,o in l]); el[len(l)]+=1
     LK.append(rl)
+def _wegbomen():
+    """geen bomen door een brugdek, op het spoor, op een perron of door een overkapping"""
+    from shapely.strtree import STRtree; V=[d['g'].buffer(.8) for d in pickle.load(open('uit/dek2.pkl','rb'))[1]]
+    for g in REG:
+        def ge(c,wil):
+            p=f'ruw/bgt_{g}_{c}.json'
+            return [shapely.transform(shapely.geometry.shape(f['g']),lambda a: np.c_[plan(g,a[:,0],a[:,1])]) for f in json.load(open(p)) if wil in json.dumps(f['p'])] if os.path.exists(p) else []
+        V+=[q.buffer(4.2) for q in ge('spoor','')]+[q.buffer(1.0) for q in ge('kunstwerkdeel_vlak','perron')]+[q.buffer(1.0) for q in ge('overigbouwwerk','')]
+    t=STRtree(V); P=shapely.points(np.array([q[1:3] for q in S['boom']],float)); weg_=set(t.query(P,predicate='within')[0].tolist()); n=len(S['boom']); S['boom']=[q for i,q in enumerate(S['boom']) if i not in weg_]; print('bomen van brug, spoor en perron',n-len(S['boom']))
 # palen en bomen een stukje opzij als ze midden op het looppad staan
 LP=cKDTree(np.concatenate([np.array([G.LineString(p).interpolate(v).coords[0] for v in np.arange(0,G.LineString(p).length,.4)]) for p in PAD])); vz=0; wgh=0
 for t in ('lamp','boom'):
@@ -181,5 +190,6 @@ for t in ('lamp','boom'):
         if ok: u.append((q[0],float(n_[0]),float(n_[1]),*q[3:])); vz+=1
         else: wgh+=1
     S[t]=u
-na=len(S['auto']); S['auto']=[q for q in S['auto'] if min(LP.query([(q[1]+math.sin(q[3])*k,q[2]+math.cos(q[3])*k) for k in(-1.7,-.6,.6,1.7)])[0])>1.12]; print('verschoven',vz,'weg',wgh,'autos op de stoep weg',na-len(S['auto'])); pickle.dump(dict(S),open('uit/spul.pkl','wb'))
+na=len(S['auto']); S['auto']=[q for q in S['auto'] if min(LP.query([(q[1]+math.sin(q[3])*k,q[2]+math.cos(q[3])*k) for k in(-1.7,-.6,.6,1.7)])[0])>1.12]; print('verschoven',vz,'weg',wgh,'autos op de stoep weg',na-len(S['auto'])); _wegbomen()
+pickle.dump(dict(S),open('uit/spul.pkl','wb'))
 print('paden',len(PAD),'km %.1f'%(sum(np.hypot(*np.diff(p,axis=0).T).sum() for p in PAD)/1000),'dubbel weg',len(weg),el); pickle.dump((PAD,LK),open('uit/pad.pkl','wb')); np.save('uit/lopen.npy',np.concatenate([np.array([G.LineString(p).interpolate(v).coords[0] for v in np.arange(0,G.LineString(p).length,.5)]) for p in PAD]))

@@ -128,7 +128,7 @@ func vastes(k: Vector2i) -> Dictionary:
 func tik(p: Vector3, alles := false) -> void:
 	var W = w.get_script(); var c := Vector2i(roundi(p.x / W.CX), roundi(p.z / W.CZ)); t -= 1.0
 	if c != mid: mid = c; vers = false
-	if p.x > 3950.0:
+	if p.x > 3870.0:
 		if bolle_g == null: bolle_g = w.Bolle.ondergrond(); add_child(bolle_g); stad = load("res://scripts/nl_verstad.gd").new(); add_child(stad)
 		stad.tik(w, p, alles)
 	var t0 := Time.get_ticks_usec(); var klaar := true
@@ -138,7 +138,7 @@ func tik(p: Vector3, alles := false) -> void:
 				var k := c + Vector2i(dx, dz)
 				if kast.has(k): continue
 				if not alles and Time.get_ticks_usec() - t0 > 600: klaar = false; break
-				kast[k] = [{} if k == DIJK else _vak(k), vastes(k)]
+				kast[k] = [{}, {}] if W.soort(k.x, k.y) == "bolle" else [{} if k == DIJK else _vak(k), vastes(k)]
 			if not klaar: break
 		if klaar: vers = true; t = 0.0; if kast.size() > 900: for k in kast.keys(): if absi(k.x - c.x) > RX + 3 or absi(k.y - c.y) > RZ + 2: kast.erase(k)
 	if _bezig.size() and not alles: _zet_een(); return

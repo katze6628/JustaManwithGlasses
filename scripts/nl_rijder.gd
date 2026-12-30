@@ -166,7 +166,7 @@ func _naast(w, kant: int) -> Vector3:
 	## een vrije plek naast de auto, eerst aan de eigen kant
 	var ri := Vector2(-w.fwd.y, w.fwd.x); var p := Vector3.INF; var minst := 9.0
 	for k in [[kant, 0.2], [-kant, .2], [kant, -1.6], [-kant, -1.6], [0, 3.2], [0, -3.2]]:
-		var q: Vector2 = w.pos + ri * k[0] * (w.M.W + .55) - w.fwd * k[1]; var p1 := Vector3(q.x, 0, q.y); var p2: Vector3 = g.wereld.duw_stil(p1, .3); var af: float = p2.distance_to(p1)
+		var q: Vector2 = w.pos + ri * k[0] * (w.M.W + .55) - w.fwd * k[1]; var p1 := Vector3(q.x, w.y + .3, q.y); var p2: Vector3 = g.wereld.duw_stil(p1, .3); var af: float = p2.distance_to(p1)
 		if af < minst - .05: minst = af; p = p2
 		if minst < .05: break
 	return p if minst <= 1.2 else Vector3.INF
@@ -180,12 +180,12 @@ func mee_uit(dwing := false) -> void:
 	var p := _naast(w, 1)
 	if p == Vector3.INF:
 		if not dwing: zeg("Je krijgt geen enkele deur open.", 2.0); return
-		p = g.wereld.duw_stil(Vector3(w.pos.x, 0, w.pos.y), .3)
+		p = g.wereld.duw_stil(Vector3(w.pos.x, w.y + .3, w.pos.y), .3)
 	mee = null; _sta_buiten(w, p)
 func _meerijden(_dt: float) -> void:
 	var w = mee
 	if not w in V.wagens: mee_uit(true); return
-	var yw := atan2(-w.fwd.x, -w.fwd.y); ky += wrapf(yw - mee_yw, -PI, PI) if stand == 2 else 0.0; mee_yw = yw; g.jebbe.position = Vector3(w.pos.x, g.wereld.grond(Vector3(w.pos.x, 0, w.pos.y)), w.pos.y); g.jebbe.last_v = Vector3(w.vel.x, 0, w.vel.y); g.jebbe.yaw = yw
+	var yw := atan2(-w.fwd.x, -w.fwd.y); ky += wrapf(yw - mee_yw, -PI, PI) if stand == 2 else 0.0; mee_yw = yw; g.jebbe.position = Vector3(w.pos.x, g.wereld.grond(Vector3(w.pos.x, w.y + 1.0, w.pos.y)), w.pos.y); g.jebbe.last_v = Vector3(w.vel.x, 0, w.vel.y); g.jebbe.yaw = yw
 # ------------------------------------------------------------------ elk beeld, voor en na de wereld
 func voor(dt: float) -> void:
 	start_t -= dt
@@ -227,7 +227,7 @@ func voor(dt: float) -> void:
 	else: auto.gas = maxf(y, 0.0); auto.rem_ = maxf(-y, 0.0)
 	gas_ = lerpf(gas_, auto.gas, 1 - exp(-dt * 14)); auto.gas = gas_ if gas_ > .01 else 0.0
 	if y == 0 and absf(v) < .4 and x == 0 and bakstand == 0: auto.rem_ = .4
-	g.jebbe.position = Vector3(auto.pos.x, g.wereld.grond(Vector3(auto.pos.x, 0, auto.pos.y)), auto.pos.y); g.jebbe.last_v = Vector3(auto.vel.x, 0, auto.vel.y); g.jebbe.yaw = atan2(-auto.fwd.x, -auto.fwd.y)
+	g.jebbe.position = Vector3(auto.pos.x, g.wereld.grond(Vector3(auto.pos.x, auto.y + 1.0, auto.pos.y)), auto.pos.y); g.jebbe.last_v = Vector3(auto.vel.x, 0, auto.vel.y); g.jebbe.yaw = atan2(-auto.fwd.x, -auto.fwd.y)
 func camera(dt: float) -> bool:
 	if not auto and not mee: return false
 	var w = auto if auto else mee; var yw := atan2(-w.fwd.x, -w.fwd.y); var sp: float = w.vel.length(); var c: Camera3D = g.cam

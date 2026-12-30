@@ -22,7 +22,7 @@ func _k(a: Variant) -> int: return absi(hash([id, a]))
 # ------------------------------------------------------------------ de voordeur
 func _zoek_deur() -> Dictionary:
 	var p: Vector3 = g.jebbe.position; var best := {}; var bd := 1.35
-	if p.x < 3950.0 or p.x > 14000.0: return best
+	if p.x < 3870.0 or p.x > 14000.0: return best
 	for x in range(roundi((p.x - 2.0) / 60.0), roundi((p.x + 2.0) / 60.0) + 1):
 		for z in range(roundi((p.z - 2.0) / 120.0), roundi((p.z + 2.0) / 120.0) + 1):
 			for q in g.wereld.vakken.get(Vector2i(x, z), {}).get("deuren", []):

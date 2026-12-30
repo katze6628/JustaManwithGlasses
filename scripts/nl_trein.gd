@@ -40,7 +40,7 @@ func _maak(t: Trein) -> void:
 	for i in N: var x := MeshInstance3D.new(); x.mesh = _mesh(1 if i == 1 else 0); add_child(x); t.n.append(x)
 	t.geluid = AudioStreamPlayer3D.new(); var st = load("res://assets/geluid/%s.res" % ("motor" if ResourceLoader.exists("res://assets/geluid/motor.res") else "scooter")); t.geluid.stream = st; t.geluid.unit_size = 14.0; t.geluid.max_distance = 260.0; t.geluid.bus = "Voertuigen"; t.geluid.volume_db = -60; add_child(t.geluid); t.geluid.play()
 func na(dt: float) -> void:
-	if g.jebbe.position.x < 3950.0: visible = false; return
+	if g.jebbe.position.x < 3870.0: visible = false; return
 	if treinen.is_empty(): _begin()
 	visible = true; klok += dt; var jp: Vector3 = g.jebbe.position
 	for t in treinen: _rij(t, dt, jp)

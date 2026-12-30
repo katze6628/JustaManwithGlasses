@@ -46,10 +46,10 @@ if __name__=='__main__':
             nx=min(600,GX1-x0)//S+1; nz=min(600,GZ1-z0)//S+1; X,Z=np.meshgrid(x0+np.arange(nx)*S,z0+np.arange(nz)*S,indexing='ij'); i=np.clip((X-GX0)*2,0,R.shape[1]-1).astype(int); j=np.clip((Z-GZ0)*2,0,R.shape[0]-1).astype(int); c=R[j,i]; nat=(c==2)
             for a in(-12,0,12):
                 for b in(-12,0,12): nat|=R[np.clip(j+b,0,R.shape[0]-1),np.clip(i+a,0,R.shape[1]-1)]==2
-            y=Hr(X,Z)-np.where(nat,1.9,.55); V=np.c_[(X-x0).ravel(),y.ravel(),(Z-z0).ravel()]; K=np.array([(*KL.get(int(k),KL[0]),1) for k in c.ravel()]); I=[]
+            y=np.min([Hr(X+a,Z+b) for a in(-9,-4.5,0,4.5,9) for b in(-9,-4.5,0,4.5,9)],0); y=np.where(Hr(X,Z)-y>.5,y-.2,Hr(X,Z))-np.where(nat,1.9,.55); V=np.c_[(X-x0).ravel(),y.ravel(),(Z-z0).ravel()]; K=np.array([(*KL.get(int(k),KL[0]),1) for k in c.ravel()]); I=[]
             a=(np.arange(nx-1)[:,None]*nz+np.arange(nz-1)[None]).ravel(); I=np.stack([a,a+nz,a+1,a+1,a+nz,a+nz+1],1).ravel(); ver.append((x0,z0,oppervlak(V,np.tile([0,1.,0],(len(V),1)),np.tile([1.,0,0],(len(V),1)),np.zeros((len(V),2)),K,None,I)))
     vb=struct.pack('<I',len(ver))+b''.join(struct.pack('<iiI',a,b,len(c))+c for a,b,c in ver)
-    j=dict(vri=json.load(open('uit/stoplicht.json')),trein=json.load(open('uit/trein.json')),fE=fe,fkn=[[round(float(a),2),round(float(b),2)] for a,b in FK],E=E_,kn=[[round(float(a),2),round(float(b),2)] for a,b in NET['kn']],pad=Pd,link=LK,namen=namen,idx=idx,bi=bi,hoog=[GX0,GZ0,STAP,H.shape[0],H.shape[1]],gr=[GX0,GZ0,GX1,GZ1],npt=len(P)//8)
+    j=dict(fijn=[[int(k[0])+100,int(k[1])] for k in pickle.load(open('uit/fijn.pkl','rb'))],vri=json.load(open('uit/stoplicht.json')),trein=json.load(open('uit/trein.json')),fE=fe,fkn=[[round(float(a),2),round(float(b),2)] for a,b in FK],E=E_,kn=[[round(float(a),2),round(float(b),2)] for a,b in NET['kn']],pad=Pd,link=LK,namen=namen,idx=idx,bi=bi,hoog=[GX0,GZ0,STAP,H.shape[0],H.shape[1]],gr=[GX0,GZ0,GX1,GZ1],npt=len(P)//8)
     hoofd=[json.dumps(j,separators=(',',':'),ensure_ascii=False).encode(),np.round(np.clip(H,-30,300)*100).astype('<i2').tobytes(),P,np.array(bl,'<f4').tobytes(),vb]; h=b''
     for b in hoofd: c=br(b); h+=struct.pack('<II',len(b),len(c))+c; print('kop',len(b),len(c))
     with open('/home/claude/gfx/assets/bolle/stad.res.tmp','wb') as f:

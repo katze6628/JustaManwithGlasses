@@ -8,8 +8,9 @@ from multiprocessing import Pool
 from lagen import deel,geo,lees
 from huis import zaad,dozen,KOZ as KOZI
 from basis import *
+from fijn import Fijn
 MAT=['asfalt','keper','elleboog','parkeer','betonlicht','gras','fietspad','tegel','terras','aarde','wit','water','beton','steenkade','zand','grind','kunststof','hout','muur','pan','platdak','ver']
-CX,CZ=60,120; H=Rooster(np.load('uit/H2.npy',mmap_mode='r'),GX0,GZ0,STAP); R=np.load('uit/R.npy',mmap_mode='r'); Dk,DEK0=pickle.load(open('uit/dek2.pkl','rb')); NET=pickle.load(open('uit/net.pkl','rb'))
+CX,CZ=60,120; H0=Rooster(np.load('uit/H2.npy',mmap_mode='r'),GX0,GZ0,STAP); FIJN=pickle.load(open('uit/fijn.pkl','rb')); H=Fijn(H0,FIJN); R=np.load('uit/R.npy',mmap_mode='r'); Dk,DEK0=pickle.load(open('uit/dek2.pkl','rb')); NET=pickle.load(open('uit/net.pkl','rb'))
 def nrm(h,x,z): e=1.0; a=(h(x+e,z)-h(x-e,z))/2; b=(h(x,z+e)-h(x,z-e))/2; n=np.stack([-a,np.ones_like(a),-b],-1); return n/np.linalg.norm(n,axis=-1,keepdims=True)
 # dekhoogte als rooster van 1 m (dun bezet)
 class Dek:
@@ -77,6 +78,8 @@ def links(a,b,n):
     """lijnstuk zo draaien dat de kant waar je hem ziet links van de richting ligt: n = (-dz, dx)"""
     d=b-a; return (a,b) if -d[1]*n[0]+d[0]*n[1]>0 else (b,a)
 def celmaat(ox,oz):
+    if (round(ox/CX),round(oz/CZ)) in FIJN:
+        d=np.diff(FIJN[(round(ox/CX),round(oz/CZ))].astype(int),axis=0); return 3 if (np.abs(d)>60).any() else 5
     x=np.arange(ox-30,ox+31,2.);z=np.arange(oz-60,oz+61,2.); X,Z=np.meshgrid(x,z,indexing='ij'); y=H(X,Z)
     for c in(30,15,10,7.5):
         i=np.floor((X-ox)/c);j=np.floor((Z-oz)/c); x0=ox+i*c;z0=oz+j*c; a=(X-x0)/c;b=(Z-z0)/c; e=np.abs((H(x0,z0)*(1-a)+H(x0+c,z0)*a)*(1-b)+(H(x0,z0+c)*(1-a)+H(x0+c,z0+c)*a)*b-y)
@@ -117,6 +120,7 @@ def init():
         for f in lees(g,'scheiding_vlak'):      # keermuren en kademuren: met hun echte vorm
             for q in deel(geo(g,f['g'])):
                 if q.area>.15: KM.append(q.simplify(.03))
+        KM+=[q for g_,q in pickle.load(open('uit/landhoofd.pkl','rb')) if g_==g]
         for f in lees(g,'scheiding_lijn'):
             t=str(f['p'].get('plus_type') if f['p'].get('plus_type')!='niet-bgt' else '')or str(f['p'].get('bgt_type') or f['p'].get('type')); t=next((str(f['p'][k]) for k in('bgt_type','type','plus_type') if f['p'].get(k) and f['p'][k]!='niet-bgt'),'')
             if t in('muur','hek','geluidsscherm','draadraster'): MU.append((t,shapely.transform(G.shape(f['g']),lambda a: np.c_[plan(g,a[:,0],a[:,1])])))
@@ -152,6 +156,11 @@ def init():
                 if b.distance(G.Point(x+.5,z+.5))<1.5: Dk[(int(x),int(z))]=float(H(x+.5,z+.5))
     gr_=rand.difference(wg).difference(wu)
     for q in deel(gr_): LG.append(dict(g=q,m='gras',r=5,h=0,n=0,s='wei',syn=1))
+    bn=STRtree([G.LineString(e['p']).buffer(1.5) for e in NET['E'] if len(e['p'])>1 and not e['niv']]); nk=[]      # geen muurtje dwars over een rijbaan
+    for q in KM:
+        for i_ in bn.query(q,predicate='intersects'): q=q.difference(bn.geometries[i_])
+        nk+=[x for x in deel(q) if x.area>.1]
+    KM[:]=nk
     LT=STRtree([q['g'] for q in LG]); PT_=STRtree(PC); KMT=STRtree(KM); MT_=STRtree([m[1] for m in MU]); OT=STRtree([o[1] for o in OB]); DT=STRtree([d['g'] for d in DEK])
     HT={}; 
     global HA,HAT; HA=[u for l in HU.values() for u in l]; HAT=STRtree([G.Polygon(u['pol']) for u in HA]); 
@@ -289,8 +298,9 @@ def bouw(k):
     for i in KMT.query(bx):
         q=KM[i]; c=q.intersection(bx)
         if c.is_empty or c.area<.01: continue
+        br_=min(2.4,2*q.area/max(q.length,.1))      # zo dik is de muur: ook vanaf de lage rand moet je de hoge kant zien
         def top(x,z):
-            x=np.atleast_1d(np.asarray(x,float)); z=np.atleast_1d(np.asarray(z,float)); y=np.max([H(x+dx,z+dz) for dx,dz in((1.3,0),(-1.3,0),(0,1.3),(0,-1.3),(.9,.9),(-.9,-.9),(.9,-.9),(-.9,.9))],0)+.18; dk_=np.array([Dk.get((int(np.floor(a_)),int(np.floor(b_))),99.) for a_,b_ in zip(x,z)]); return np.minimum(y,dk_-.65)
+            x=np.atleast_1d(np.asarray(x,float)); z=np.atleast_1d(np.asarray(z,float)); y=np.max([H(x+dx,z+dz) for dx,dz in(((1.3,0),(-1.3,0),(0,1.3),(0,-1.3),(.9,.9),(-.9,-.9),(.9,-.9),(-.9,.9)) if k not in FIJN else [(math.cos(h_)*r_,math.sin(h_)*r_) for r_ in(.8,br_+.55) for h_ in np.arange(0,6.28,.785)])],0)+.18; dk_=np.array([Dk.get((int(np.floor(a_)),int(np.floor(b_))),99.) for a_,b_ in zip(x,z)]); return np.minimum(y,dk_-.65)
         for w in deel(c):
             for x in heel(w): T.add('beton',0,x,top)
         for a,b in ringen(q):
@@ -408,7 +418,7 @@ def bouw(k):
                 for a,b in vrijstuk(a,b,.4): X['m'].append([*np.round(a,2),*np.round(b,2),{'muur':0,'hek':1,'geluidsscherm':2,'draadraster':1}[t]])
     for l,dik,hg,wat in((X['s'],.05,1.85,1),(X['g'],.22,.95,3)):
         for a in l: p,q=np.array(a[:2]),np.array(a[2:4]); L=np.hypot(*(q-p)); d=(q-p)/L; m=(p+q)/2; y=float(H(*m)); obb.append([*m,*d,L/2,dik,-5.0,y+hg,wat])
-    for a in X['m']: p,q=np.array(a[:2]),np.array(a[2:4]); L=np.hypot(*(q-p)); d=(q-p)/L; m=(p+q)/2; y=float(H(*m)); obb.append([*m,*d,L/2,(.12,.04,.08)[a[4]],-5.0,y+(1.3,1.1,3.2)[a[4]],2 if a[4]!=2 else 0])
+    for a in X['m']: p,q=np.array(a[:2]),np.array(a[2:4]); L=np.hypot(*(q-p)); d=(q-p)/L; m=(p+q)/2; yd=Dk.get((int(np.floor(m[0])),int(np.floor(m[1])))); y=float(H(*m)) if yd is None else yd; obb.append([*m,*d,L/2,(.12,.04,.08)[a[4]],-5.0 if yd is None else yd-.5,y+(1.3,1.1,3.2)[a[4]],2 if a[4]!=2 else 0])
     for a in X['k']: p,q=np.array(a[:2]),np.array(a[2:4]); L=np.hypot(*(q-p)); d=(q-p)/L; m=(p+q)/2; y=(a[4]+a[5])/2; obb.append([*m,*d,L/2,.07,y-.8,y+1.05,2])
     # ------------------------------------------------ straatspullen
     sv=SV.get(k,{}); pts=lambda t: sv.get(t,[]); r2=lambda q,n: [round(float(v),3) for v in q[1:n]]
@@ -434,6 +444,8 @@ def bouw(k):
     else: A+=b'\0'
     # waterpeil van dit vak
     A+=struct.pack('<f',min([q['p'] for q,_ in wt]) if wt else -1.0)
+    if k in FIJN:
+        xx,zz=np.meshgrid(ox-30+np.arange(121)*.5,oz-60+np.arange(241)*.5); df=(np.round((FIJN[k]-np.round(H0(xx,zz)*100))/4)*4).astype('<i2'); df[np.abs(df)<=4]=0; A+=b'\x01'+df.tobytes()
     js=json.dumps(X,separators=(',',':')).encode(); D_=[b''.join(l) for l in(huisb,muurb,raamb,lijstb,dakb)]
     D_[2]=np.frombuffer(D_[2],np.uint8).reshape(-1,16).T.tobytes()
     B=struct.pack('<If',len(js),T.cel)+js+T.uit(); C=struct.pack('<8I',len(huisb),len(muurb),len(raamb),len(lijstb),*[len(q) for q in D_[1:]])+b''.join(D_)

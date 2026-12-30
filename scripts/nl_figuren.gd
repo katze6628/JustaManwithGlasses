@@ -12,7 +12,7 @@ var koos := {"hp": 5, "st": "", "t": 0.0, "fluit": 6.0, "verslagen": false, "ger
 var klus := {}; var gras := 0; var koper := 0; var politie_kent := false; var agent = null; var ag := {}; var lessen := 0; var sokken_geroken := 0; var pet_t := 35.0; var pet = null; var pet_st := {}
 func start(m, s) -> void: g = m; spel = s
 func _jp() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
-func stad() -> bool: return g.jebbe.position.x > 3950.0
+func stad() -> bool: return g.jebbe.position.x > 3870.0
 func euro(d: float, waarom := "") -> void: geld = maxf(0.0, geld + d); g.rijder.zeg("%s%s\nJe hebt nu %s." % [waarom + "\n" if waarom != "" else "", ("+ " if d >= 0 else "- ") + _bedrag(absf(d)), _bedrag(geld)], 4.5)
 static func _bedrag(b: float) -> String: return "%d euro" % roundi(b)
 # ------------------------------------------------------------------ neerzetten en opruimen

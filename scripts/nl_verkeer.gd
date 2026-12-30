@@ -135,7 +135,7 @@ func _verder(w: Wagen) -> void:
 # ------------------------------------------------------------------ komen en gaan
 func _nieuw(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-3, 3), floori(p.y / 120.0) + r.randi_range(-1, 1)); var d := r.randi() % 4
-	if p.x > 3950.0:
+	if p.x > 3870.0:
 		var q_: Array = Wereld.Bolle.laad().strook(p, klok, r)
 		if q_.is_empty(): return false
 		k = q_[0]; d = q_[1]
@@ -159,7 +159,7 @@ func _nieuw(begin := false) -> bool:
 func _zicht(q: Vector2) -> bool:
 	## staat er geen huizenrij tussen camera en deze plek?
 	var a := Vector3(q.x, 1.2, q.y); var c := kijk.global_position; c.y = 1.4
-	if q.x > 3950.0: return Wereld.Bolle.laad().zicht(a, c)
+	if q.x > 3870.0: return Wereld.Bolle.laad().zicht(a, c)
 	for k in wereld.vakken:
 		if Vector2(k.x * 60.0 - (a.x + c.x) * .5, k.y * 120.0 - (a.z + c.z) * .5).length() > 170.0: continue
 		for b in wereld.vakken[k].d:
@@ -203,7 +203,7 @@ var trein = null; var buiten := Vector2.ZERO      # waar je voor het laatst buit
 func tot_halt(w: Wagen) -> float:
 	## meters rijden tot de plek waar deze wagen moet stoppen
 	var h: Dictionary = w.halt; var x := -w.s; var l: Array = [w.pad] + w.plan
-	if trein != null and (not w.spoed or w.has_meta("race")) and w.f.x > 3950.0:      # voor een dichte overweg
+	if trein != null and (not w.spoed or w.has_meta("race")) and w.f.x > 3870.0:      # voor een dichte overweg
 		var y := -w.s; for p in l.slice(0, 3):
 			if not p.has("rail"): p["rail"] = trein.snij(p)
 			if p.rail >= 0.0 and y + p.rail - 4.2 > -1.2 and trein.dicht(p): return maxf(0.0, y + float(p.rail) - 4.2)
@@ -259,7 +259,7 @@ func _denk(w: Wagen) -> void:
 	## kijk vooruit langs de eigen rijlijn: bochten, voorgangers, voorrang en mensen
 	_verder(w); var D_ := 13.0 + w.v * 1.5 + w.v * w.v / 3.2; var bij := []; var jp := Vector2(jebbe.position.x, jebbe.position.z); var jv := Vector2(jebbe.last_v.x, jebbe.last_v.z)
 	for q in wagens:
-		if q != w:
+		if q != w and absf(q.y - w.y) < 2.2:
 			var u: Vector2 = q.midden() - w.f
 			if u.length() < D_ + 5.0 and u.dot(w.fwd) > -9.0: bij.append(q)
 	var pad: Dictionary = w.pad; var i := -1; var x0 := -w.s; var v0: float = pad.vm[clampi(int(w.s / pad.st), 0, pad.vm.size() - 1)] * w.factor; var a := w.trek * (1.0 - pow(w.v / maxf(v0, .5), 4.0)); a = maxf(a, -2.2); var x := .6; var klaar := false; var jh: bool = w.af < D_ + 8.0 and not rijdt; w.voor_jebbe = false; w.door = 0; var remv := 8.5 - 1.8 * nat

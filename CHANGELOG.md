@@ -1,5 +1,13 @@
 # Wat is er nieuw
 
+## 0.28.1-pre-alpha
+- Over de Stadsbrug kon je niet rijden: de auto botste tegen muren die onder de brug staan. Stapte je uit, dan viel je eronder. Dat gold ook voor de Voorsterbrug. Een vaste test rijdt nu over alle bruggen en stapt onderweg steeds uit
+- Haatland was voor de helft kapot. Het spel dacht daar nog dat je op de oude kaart liep
+- Station Stadshagen is opnieuw opgebouwd: rechte muren in de tunnelbak, geen bruine vlekken in de weg en geen bomen meer door de brug en het perron. De grond is bij alle keermuren en onderdoorgangen vier keer zo precies, dus andere tunnels zijn ook beter
+- 589 bomen weg die op het spoor, op een perron of door een brug groeiden
+- Lantaarns en hekken op een viaduct staan nu op het viaduct in plaats van eronder
+- Muurtjes die dwars over een rijbaan liepen zijn weg
+
 ## 0.28.0-pre-alpha
 **Een begin**
 - Het spel begint nu met een film: Jebbe in het bos, een rekening die op nul gaat, en een doosje tussen de bladeren. De eerste keer kijk je hem uit, daarna kun je hem overslaan met de spatiebalk

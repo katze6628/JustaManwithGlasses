@@ -9,7 +9,7 @@ func start(m, s) -> void: g = m; spel = s; B = s.binnen; F = s.figuren
 func na(dt: float) -> void:
 	teken_t -= dt
 	if straks.is_valid(): straks_t -= dt; if straks_t <= 0.0: var f := straks; straks = Callable(); f.call()
-	if g.jebbe.position.x > 3950.0 and teken_t <= 0.0:
+	if g.jebbe.position.x > 3870.0 and teken_t <= 0.0:
 		teken_t = .7
 		for k in NAAM: if F.Plek.BORD.has(k) and not F.ding.has("gevel_" + k) and F.plek(k).distance_to(_jp()) < 95.0 and g.wereld.vakken.has(Vector2i(roundi(F.plek(k).x / 60.0), roundi(F.plek(k).y / 120.0))): F._gevel(k)
 	if B.st != "in" and nu != "" and not B.bezig: nu = ""

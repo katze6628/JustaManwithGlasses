@@ -22,7 +22,7 @@ func na(dt: float) -> void:
 	t = .4; var jp: Vector3 = g.jebbe.position
 	for v in staat.keys():
 		if Vector2(v.x * 60.0 - jp.x, v.y * 120.0 - jp.z).length() > VER + 130.0 or not g.wereld.vakken.has(v): staat[v].n.queue_free(); staat.erase(v)
-	if jp.x < 3950.0 or jp.x > 14000.0: return
+	if jp.x < 3870.0 or jp.x > 14000.0: return
 	for x in range(roundi((jp.x - VER) / 60.0), roundi((jp.x + VER) / 60.0) + 1):
 		for z in range(roundi((jp.z - VER) / 120.0), roundi((jp.z + VER) / 120.0) + 1):
 			var v := Vector2i(x, z); if not vak.has(v) or not g.wereld.vakken.has(v): continue

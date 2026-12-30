@@ -16,7 +16,7 @@ func _ready() -> void:
 	licht_m = bord_m.duplicate(); licht_m.emission_enabled = true; licht_m.emission_texture = bord_m.albedo_texture; licht_m.emission = Color.WHITE; licht_m.emission_energy_multiplier = 0.0; licht_m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	var g = MeshInstance3D.new(); var p = PlaneMesh.new(); p.size = Vector2(3000, 3000); g.mesh = p; g.material_override = Bw.mat("gras"); g.position.y = -1.5; add_child(g); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 static func soort(cx: int, cz: int) -> String:
-	if cx >= 75: return "bolle"
+	if cx >= 65: return "bolle"
 	var a = posmod(cx + 4, 13); var b = posmod(cz + 2, 7)
 	if a == 5: return "hoofd" if b <= 4 else "laan"      # de hoofdweg loopt door de polder door
 	if a > 8 or b > 4: return "polder"

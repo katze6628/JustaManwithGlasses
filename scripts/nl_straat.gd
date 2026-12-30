@@ -9,7 +9,7 @@ func _jv() -> Vector2: return jv_proef if jv_proef != Vector2.INF else Vector2(g
 func _jp() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
 func vrij(w) -> bool:
 	## is hij gewoon aan het lopen, en hoort hij bij mij?
-	var d: Dictionary = w.deel; return w.baas == 0 and (g.Wereld.droog(Vector3(w.p.x, 0, w.p.y)) if w.p.x > 3950.0 else w.h) > g.buurt.NAT and w.n.visible and not w.over and w.mens.naam in NAMEN and not (d.has("stuurt") or d.has("film") or d.has("spring") or d.has("kijkt") or d.has("naaste") or d.has("klap") or d.has("om") or d.has("thuis") or d.get("wacht", false) or w.klok < d.get("bang", -9.0)) and not (d.has("gw") and d.gw.klap > 0)
+	var d: Dictionary = w.deel; return w.baas == 0 and (g.Wereld.droog(Vector3(w.p.x, 0, w.p.y)) if w.p.x > 3870.0 else w.h) > g.buurt.NAT and w.n.visible and not w.over and w.mens.naam in NAMEN and not (d.has("stuurt") or d.has("film") or d.has("spring") or d.has("kijkt") or d.has("naaste") or d.has("klap") or d.has("om") or d.has("thuis") or d.get("wacht", false) or w.klok < d.get("bang", -9.0)) and not (d.has("gw") and d.gw.klap > 0)
 func zeg(w, k: String, tekst := "", ver := 7.0) -> float:
 	## stem met ondertitel, maar alleen als je dichtbij genoeg bent om het te verstaan
 	var n: String = w.mens.naam; var s = Stem.st("%s_%s" % [k, n]); Stem.speel("%s_%s" % [k, n], w.n, 1.6, 0.0); var L: float = s.get_length() if s else 2.0

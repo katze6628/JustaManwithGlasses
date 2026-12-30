@@ -119,7 +119,7 @@ static func _erin(d: float, k: int, open: Array) -> void:
 		else: hi = m
 	open.insert(lo, [d, k])
 func _bereken() -> bool:
-	var B = Wereld.Bolle.laad(); var p := _ik(); if p.x < 3950.0: p = B.plek_[0] if B.plek_.size() else p
+	var B = Wereld.Bolle.laad(); var p := _ik(); if p.x < 3870.0: p = B.plek_[0] if B.plek_.size() else p
 	var a := _tak(p); var z := _tak(doel); if a[0] < 0 or z[0] < 0: return false
 	var Ta: Dictionary = B.tak[a[0]]; var Tz: Dictionary = B.tak[z[0]]; var La := _len(Ta.p); var Lz := _len(Tz.p); 
 	var K := func(T_: Dictionary, L: float) -> float: return L / maxf(float(T_.K[5]), 3.0)
