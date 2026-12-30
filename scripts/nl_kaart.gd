@@ -2,20 +2,48 @@ extends Control
 ## Kaart. Klein in de hoek, groot met M. Tekent uit dezelfde regels als de wereld zelf, dus hij klopt altijd. Ook de pijl naar je doel zit hier.
 const Wereld := preload("res://scripts/nl_wereld.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Sl := preload("res://scripts/nl_slagerij.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
 const KL := {"70": Color(.23, .25, .24), "30": Color(.25, .24, .23), "nieuw": Color(.22, .25, .27), "hoofd": Color(.24, .26, .22), "laan": Color(.17, .24, .15), "polder": Color(.13, .21, .11), "bedrijf": Color(.25, .25, .29)}
-const PLEK := [["De Uitbuiter", "restaurant", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter De Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij", Sl.O + Vector3(13.6, 0, 4.4), "S", Color(.55, .05, .20)], ["De Dijk", "winkelwagens en kliko's", Vector3(300, 0, -23), "D", Color(.20, .50, .25)], ["Parkeerplaats", "de laatste vrije plek", Vector3(43.5, 0, 9.5), "P", Color(.15, .35, .75)], ["De Laatste Rit", "autosloperij", Vector3(249, 0, 122.5), "L", Color(.62, .46, .05)], ["Bolle", "de binnenstad, bij de poort", Vector3(9387.4, 0, 6177.6), "B", Color(.10, .42, .62)], ["Stadshagen", "station en wijk", Vector3(6363.4, 0, 4171.2), "H", Color(.20, .45, .55)], ["Het Superdom", "school voor volwassenen", Vector3(8610.1, 0, 4978.7), "?", Color(.62, .40, .05)], ["Iesselmuden", "het dorp", Vector3(7560.3, 0, -961.4), "I", Color(.38, .30, .52)], ["Kampfen", "de oude stad aan de Iessel", Vector3(7109.5, 0, 461.1), "K", Color(.60, .30, .12)], ["Station Kampfen", "aan de Iesselmudense kant", Vector3(7331.1, 0, -97.4), "V", Color(.10, .22, .50)]]
+const PLEK := [["De Uitbuiter van Kampfen", "proberen en eten, aan de kade", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter de oude Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij, Oudestraat 212", Sl.SDEUR, "S", Color(.55, .05, .20)], ["De Dijk", "winkelwagens en kliko's", Vector3(300, 0, -23), "D", Color(.20, .50, .25)], ["Parkeerplaats", "de laatste vrije plek", Vector3(43.5, 0, 9.5), "P", Color(.15, .35, .75)], ["De Laatste Rit", "autosloperij, Dieselstraat 22", Vector3(4525.8, 0, -309.0), "L", Color(.62, .46, .05)], ["Bolle", "de binnenstad, bij de poort", Vector3(9387.4, 0, 6177.6), "B", Color(.10, .42, .62)], ["Stadshagen", "station en wijk", Vector3(6363.4, 0, 4171.2), "H", Color(.20, .45, .55)], ["Het Superdom", "school voor volwassenen", Vector3(8610.1, 0, 4978.7), "?", Color(.62, .40, .05)], ["Iesselmuden", "het dorp", Vector3(7560.3, 0, -961.4), "I", Color(.38, .30, .52)], ["Kampfen", "de oude stad aan de Iessel", Vector3(7109.5, 0, 461.1), "K", Color(.60, .30, .12)], ["Station Kampfen", "aan de Iesselmudense kant", Vector3(7331.1, 0, -97.4), "V", Color(.10, .22, .50)]]
 const TOETS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_H, KEY_J, KEY_I, KEY_K, KEY_V]; const TNAAM := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "H", "J", "I", "K", "V"]
 var g; var groot := false; var zoom := 2.6; var mid := Vector2.ZERO; var ft: Font; var vet: Font; var sleep := false
 func start(m) -> void: g = m; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; ft = O_.letter(); vet = O_.letter(true)
-func ik() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
+func ik() -> Vector2:
+	## waar je bent op de kaart. Binnen is een losse kamer, dan telt de voordeur
+	if g.spel and g.spel.uitb and g.spel.uitb.binnen(): return Vector2(Pl.DEUR.x, Pl.DEUR.z)
+	if g.spel and Sl.binnen(g.jebbe.position): return Vector2(Sl.SDEUR.x, Sl.SDEUR.z)
+	if g.spel and g.spel.binnen and g.spel.binnen.st == "in": return Vector2(g.spel.binnen.buiten.x, g.spel.binnen.buiten.z)
+	return Vector2(g.jebbe.position.x, g.jebbe.position.z)
 func open(ja: bool) -> void:
 	groot = ja; mid = ik(); mid = mid.lerp(Vector2(Pl.O.x, 0), .5) if mid.distance_to(Vector2(Pl.O.x, 0)) < 420 else mid; mouse_filter = Control.MOUSE_FILTER_STOP if ja else Control.MOUSE_FILTER_IGNORE; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ja else Input.MOUSE_MODE_CAPTURED
+var gesleept := 0.0
+func _wijs(p: Vector2) -> void:
+	## klik op de kaart: daar gaat de navigatie heen
+	var r := Rect2(70, 90, size.x - 470, size.y - 160); if not r.has_point(p): return
+	var q := mid + (p - r.position - r.size * .5) / zoom; if q.x < 3950.0: g.rijder.zeg("De navigatie werkt alleen in Kampfen, Iesselmuden en Bolle.", 3.0); return
+	g.spel.navi.naar(q)
+var rol := 0.0; const RH := 47.0
+func _lijst() -> Rect2: return Rect2(size.x - 370, 104, 330, size.y - 104 - 50)      # hier staat de taxilijst
+func _regel(p: Vector2) -> int: return int((p.y - _lijst().position.y + rol) / RH)
+func _taxi(n: int) -> void:
+	if n < 0 or n >= PLEK.size() or g.spel.keuzes.size(): return
+	if g.spel.reis(PLEK[n][2]): open(false); g.rijder.zeg("De taxi zet je af bij: %s." % PLEK[n][0], 3.0)
 func _gui_input(e: InputEvent) -> void:
+	if groot and e is InputEventMouse and _lijst().grow_side(SIDE_RIGHT, 40).has_point(e.position):
+		if e is InputEventMouseButton and e.pressed:
+			if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: rol += RH
+			elif e.button_index == MOUSE_BUTTON_WHEEL_UP: rol -= RH
+			elif e.button_index == MOUSE_BUTTON_LEFT: accept_event(); _taxi(_regel(e.position))
+		queue_redraw(); return
 	if not groot: return
 	if e is InputEventMouseButton:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: zoom = minf(zoom * 1.15, 5.0)
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: zoom = minf(zoom * 1.15, 14.0)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: zoom = maxf(zoom / 1.15, .07)
-		elif e.button_index == MOUSE_BUTTON_LEFT: sleep = e.pressed
-	elif e is InputEventMouseMotion and sleep: mid -= e.relative / zoom
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed: sleep = true; gesleept = 0.0; g.spel.navi.invoer.release_focus()
+			else:
+				if sleep and gesleept < 6.0 and not g.spel.navi.klik(e.position): _wijs(e.position)
+				sleep = false
+		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed: g.spel.navi.stop()
+	elif e is InputEventMouseMotion and sleep: mid -= e.relative / zoom; gesleept += e.relative.length()
 	accept_event()
 func _process(_d: float) -> void:
 	position = Vector2.ZERO; size = get_viewport_rect().size; var kan: bool = not groot and not g.spel.film.bezig; g.tekst.visible = kan; g.spel.hud.visible = kan; queue_redraw()
@@ -27,7 +55,7 @@ func _draw() -> void:
 func _tegels(r: Rect2, c: Vector2, z: float) -> void:
 	## alle vakken die in rechthoek r vallen; c = wereldpunt in het midden
 	var h := r.size * .5 / z; var P := func(x: float, y: float) -> Vector2: return r.position + r.size * .5 + (Vector2(x, y) - c) * z
-	if c.x > 4500.0: _bolle(r, c, z); return
+	if c.x > 3950.0: _bolle(r, c, z); return
 	var B := func(x0: float, y0: float, x1: float, y1: float, k: Color) -> void: draw_rect(Rect2(P.call(x0, y0), Vector2(x1 - x0, y1 - y0) * z).intersection(r), k)
 	for cx in range(roundi((c.x - h.x) / 60.0), roundi((c.x + h.x) / 60.0) + 1):
 		for cz in range(roundi((c.y - h.y) / 120.0), roundi((c.y + h.y) / 120.0) + 1):
@@ -37,7 +65,6 @@ func _tegels(r: Rect2, c: Vector2, z: float) -> void:
 				"hoofd": B.call(x - 39, y - 25, x - 27, y + 32.4, Color(.36, .46, .36)); B.call(x + 15.1, y - 36.5, x + 26.2, y - 5.3, hs); B.call(x + 15.1, y + 3.5, x + 26.2, y + 34.7, hs)
 				"bedrijf":
 					for i in 3:
-						if cx == Sl.VAK.x and cz == Sl.VAK.y and i == 1: B.call(x + 16, y - 14, x + 30, y + 6, Color(.50, .06, .18)); B.call(x - 30, y - 14, x - 16, y + 10, hs); continue
 						if cx == Pl.VAK.x and cz == Pl.VAK.y and i == 1: B.call(x + 16, y - 14, x + 30, y + 6, Color(.62, .20, .15)); B.call(x - 30, y - 14, x - 16, y + 10, Color(.20, .32, .12)); B.call(x - 28.5, y - 12.5, x - 22, y - 7.5, Color(.75, .60, .15)); continue
 						for t in [-1, 1]: B.call(x + (16.0 if t > 0 else -30.0), y - 44 + i * 30, x + (30.0 if t > 0 else -16.0), y - 20 + i * 30, hs)
 				"laan": pass
@@ -52,6 +79,8 @@ func _bolle(r: Rect2, c: Vector2, z: float) -> void:
 	if stad == null: stad = load("res://assets/bolle/kaart.png")
 	draw_rect(r, KL.polder); var h := r.size * .5 / z; var v := Rect2(c - h, h * 2.0); var a := Rect2(gr[0] + 6000.0, gr[1], stad.get_width() * SM, stad.get_height() * SM); var u := v.intersection(a)
 	if u.has_area(): draw_texture_rect_region(stad, Rect2(r.position + (u.position - v.position) * z, u.size * z), Rect2((u.position - a.position) / SM, u.size / SM))
+	if z > 2.4: _scherp(r, c, z)
+	if z > 1.7: _gebouwen(r, c, z)
 	if z < 1.3: return
 	var P := func(p: Vector2) -> Vector2: return r.position + r.size * .5 + (p - c) * z
 	var gehad := {}
@@ -62,6 +91,64 @@ func _bolle(r: Rect2, c: Vector2, z: float) -> void:
 		gehad[T.n] = 1
 		var i: int = T.p.size() / 2; var w: float = (T.p[mini(i + 3, T.p.size() - 1)] - T.p[maxi(i - 3, 0)]).angle(); if absf(w) > PI * .5: w -= signf(w) * PI
 		draw_set_transform(p, w); draw_string_outline(ft, Vector2(-b * .5, 4), T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, .8)); draw_string(ft, Vector2(-b * .5, 4), T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(.92, .92, .88)); draw_set_transform(Vector2.ZERO)
+const GKL := [Color(.44, .27, .20), Color(.33, .27, .23), Color(.30, .33, .38), Color(.37, .33, .34), Color(.55, .38, .20)]
+func _gebouwen(r: Rect2, c: Vector2, z: float) -> void:
+	## elk huis met zijn echte omtrek, en van dichtbij het huisnummer en de postcode
+	var N_ = g.spel.navi; if not N_.klaar: return
+	var h := r.size * .5 / z; var o := r.position + r.size * .5; var lo := c - h - Vector2(6000.0, 0); var hi := c + h - Vector2(6000.0, 0); var B: PackedByteArray = N_.GB
+	var vk_: Array = []
+	for kx in range(floori(lo.x / 240.0), floori(hi.x / 240.0) + 1): for kz in range(floori(lo.y / 240.0), floori(hi.y / 240.0) + 1): vk_.append(Vector2i(kx, kz))
+	for v_ in vk_:
+		var kx: int = v_.x; var kz: int = v_.y; var q = N_.vak.get("%d,%d" % [kx, kz]); if q == null: continue
+		var i := int(q[0]); var b := Vector2(kx * 240.0 + 6000.0, kz * 240.0)
+		for _n in int(q[1]):
+			var m := B[i]; var k := B[i + 1]; i += 2; var p := PackedVector2Array(); p.resize(m); var in_ := false
+			for j in m: var w := Vector2(b.x + B.decode_s16(i) / 20.0, b.y + B.decode_s16(i + 2) / 20.0); i += 4; p[j] = o + (w - c) * z; in_ = in_ or r.has_point(p[j])
+			if not in_: continue
+			var t := Geometry2D.triangulate_polygon(p); if t.is_empty(): continue
+			for j in m: p[j] = p[j].clamp(r.position, r.end)
+			if Geometry2D.triangulate_polygon(p).size() < 3: continue
+			draw_colored_polygon(p, GKL[k])
+			if z > 2.6: p.append(p[0]); draw_polyline(p, Color(.10, .08, .07, .9), 1.0, true)
+	if z < 3.4: return
+	var gezien := {}
+	for i in N_.rond(c, maxf(h.x, h.y)):
+		var p: Vector2 = o + (N_.plek(i) - c) * z; if not r.grow(-14).has_point(p): continue
+		var vk := Vector2i(p / Vector2(24, 13)); if gezien.has(vk): continue
+		gezien[vk] = 1; var tk: String = N_.nummer(i); var g_ := 11 if z < 6.0 else 14; draw_string_outline(ft, p + Vector2(-20, 4), tk, HORIZONTAL_ALIGNMENT_CENTER, 40, g_, 4, Color(0, 0, 0, .8)); draw_string(ft, p + Vector2(-20, 4), tk, HORIZONTAL_ALIGNMENT_CENTER, 40, g_, Color(1, .95, .78))
+		if z > 7.0: draw_string(ft, p + Vector2(-34, 17), N_.postcode(i), HORIZONTAL_ALIGNMENT_CENTER, 68, 10, Color(.80, .86, .90, .85))
+func _route(r: Rect2, c: Vector2, z: float) -> void:
+	var w: PackedVector2Array = g.spel.navi.weg; if w.size() < 2: return
+	var o := r.position + r.size * .5; var l := PackedVector2Array(); var rr := r.grow(-2)
+	for i in w.size():
+		var p := o + (w[i] - c) * z
+		if rr.has_point(p):
+			if l.is_empty() or l[-1].distance_to(p) > 2.0 or i == w.size() - 1: l.append(p)
+		else:
+			if l.size() > 1: _lijn(l)
+			l = PackedVector2Array()
+	if l.size() > 1: _lijn(l)
+	var e: Vector2 = (o + (g.spel.navi.doel - c) * z).clamp(rr.position, rr.end); draw_circle(e, 8, Color(0, 0, 0, .7), true, -1, true); draw_circle(e, 6, Color(.20, .62, 1.0), true, -1, true); draw_circle(e, 2.5, Color.WHITE, true, -1, true)
+func _lijn(l: PackedVector2Array) -> void: draw_polyline(l, Color(.02, .10, .22, .85), 8.0, true); draw_polyline(l, Color(.22, .64, 1.0), 4.5, true)
+const GROND := [Color(.40, .38, .34), Color(.56, .56, .55), Color(.16, .33, .46), Color(.50, .22, .18), Color(.44, .43, .40), Color(.20, .30, .14), Color(.29, .25, .22), Color(.15, .25, .11), Color(.28, .32, .16)]
+var scherp := {}; var sch_n := 0
+func _scherp(r: Rect2, c: Vector2, z: float) -> void:
+	## van dichtbij: de ondergrond op een halve meter nauwkeurig, per vak van 60 bij 120 m
+	var B = Wereld.Bolle.laad(); var h := r.size * .5 / z; var o := r.position + r.size * .5; sch_n = 3
+	if scherp.size() > 160: scherp.clear()
+	for kx in range(roundi((c.x - h.x) / 60.0), roundi((c.x + h.x) / 60.0) + 1):
+		for kz in range(roundi((c.y - h.y) / 120.0), roundi((c.y + h.y) / 120.0) + 1):
+			var k := Vector2i(kx, kz)
+			if not scherp.has(k):
+				if sch_n <= 0: continue
+				sch_n -= 1; var v = B._va(kx * 60.0 - B.OX, kz * 120.0); var im := Image.create_empty(120, 240, false, Image.FORMAT_RGB8)
+				if v.r.is_empty(): im.fill(GROND[clampi(v.een, 0, 8)])
+				else:
+					var d := PackedByteArray(); d.resize(86400); var kl := PackedByteArray(); for q in GROND: kl.append_array([q.r8, q.g8, q.b8])
+					for i in 28800: var j: int = mini(v.r[i] & 15, 8) * 3; var m := i * 3; d[m] = kl[j]; d[m + 1] = kl[j + 1]; d[m + 2] = kl[j + 2]
+					im = Image.create_from_data(120, 240, false, Image.FORMAT_RGB8, d)
+				scherp[k] = ImageTexture.create_from_image(im)
+			var a := Rect2(o + (Vector2(kx * 60.0 - 30.0, kz * 120.0 - 60.0) - c) * z, Vector2(60, 120) * z); var u := a.intersection(r); if u.has_area(): draw_texture_rect_region(scherp[k], u, Rect2((u.position - a.position) / z * 2.0, u.size / z * 2.0))
 func _speler(p: Vector2, yaw: float, k: Color, s := 1.0) -> void: var f := Vector2(-sin(yaw), -cos(yaw)); var z := f.orthogonal(); draw_colored_polygon(PackedVector2Array([p + f * 12 * s, p - f * 8 * s + z * 8 * s, p - f * 3 * s, p - f * 8 * s - z * 8 * s]), k); draw_polyline(PackedVector2Array([p + f * 12 * s, p - f * 8 * s + z * 8 * s, p - f * 3 * s, p - f * 8 * s - z * 8 * s, p + f * 12 * s]), Color(0, 0, 0, .8), 1.5, true)
 func _punten(r: Rect2, c: Vector2, z: float, namen: bool) -> void:
 	var P := func(p: Vector2) -> Vector2: return r.position + r.size * .5 + (p - c) * z
@@ -81,13 +168,22 @@ func _punten(r: Rect2, c: Vector2, z: float, namen: bool) -> void:
 		if namen: draw_string_outline(ft, p + Vector2(10, 5), s.naam, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, .85)); draw_string(ft, p + Vector2(10, 5), s.naam, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(.7, .9, 1))
 	_speler(P.call(ik()), g.jebbe.yaw, O_.ACC, 1.0 if namen else .75)
 func _klein() -> void:
-	var r := Rect2(24, size.y - 24 - 170, 230, 170); draw_rect(r.grow(3), Color(0, 0, 0, .55)); _tegels(r, ik(), 1.25); _punten(r, ik(), 1.25, false); draw_rect(r, Color(1, 1, 1, .25), false, 1.5); draw_string_outline(ft, r.position + Vector2(8, 20), "M  kaart", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(0, 0, 0, .8)); draw_string(ft, r.position + Vector2(8, 20), "M  kaart", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, .75))
+	var r := Rect2(24, size.y - 24 - 170, 230, 170); draw_rect(r.grow(3), Color(0, 0, 0, .55)); _tegels(r, ik(), 1.25); _route(r, ik(), 1.25); _punten(r, ik(), 1.25, false); draw_rect(r, Color(1, 1, 1, .25), false, 1.5); draw_string_outline(ft, r.position + Vector2(8, 20), "M  kaart", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(0, 0, 0, .8)); draw_string(ft, r.position + Vector2(8, 20), "M  kaart", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, .75))
 func _groot() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, .72)); var r := Rect2(70, 90, size.x - 470, size.y - 160); _tegels(r, mid, zoom); _punten(r, mid, zoom, true); draw_rect(r, Color(1, 1, 1, .25), false, 2); draw_string(vet, Vector2(70, 66), "Kaart", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, O_.WIT); var x := size.x - 370; var y := 120.0
-	draw_string(vet, Vector2(x, y), "Taxi", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, O_.ACC); y += 28; draw_string(ft, Vector2(x, y), "Druk op het cijfer om erheen te gaan", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, O_.ZACHT); y += 42
-	for i in PLEK.size(): var q: Array = PLEK[i]; draw_style_box(O_.vlak(Color(1, 1, 1, .10), 6), Rect2(x, y - 22, 32, 32)); draw_string(vet, Vector2(x, y), TNAAM[i], HORIZONTAL_ALIGNMENT_CENTER, 32, 18, O_.WIT); draw_string(vet, Vector2(x + 46, y - 4), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, O_.WIT); draw_string(ft, Vector2(x + 46, y + 14), "%s, %d m" % [q[1], roundi(Vector2(q[2].x, q[2].z).distance_to(ik()))], HORIZONTAL_ALIGNMENT_LEFT, 300, 14, O_.ZACHT); y += 56
-	draw_string(ft, Vector2(70, size.y - 36), "Slepen: verschuiven      Wiel: in- en uitzoomen      M of Esc: sluiten", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, O_.ZACHT)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, .72)); var r := Rect2(70, 90, size.x - 470, size.y - 160); _tegels(r, mid, zoom); _route(r, mid, zoom); _punten(r, mid, zoom, true); draw_rect(r, Color(1, 1, 1, .25), false, 2); draw_string(vet, Vector2(70, 66), "Kaart", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, O_.WIT); var x := size.x - 370; var y := 56.0
+	draw_string(vet, Vector2(x, y), "Taxi", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, O_.ACC); y += 28; draw_string(ft, Vector2(x, y), "Klik of druk op de toets. Wiel: scrollen", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, O_.ZACHT); y += 42
+	var vak := _lijst(); rol = clampf(rol, 0.0, maxf(0.0, PLEK.size() * RH - vak.size.y)); var muis := get_local_mouse_position()
+	for i in PLEK.size():
+		var q: Array = PLEK[i]; y = roundi(vak.position.y + 24 + i * RH - rol)
+		if y - 24 < vak.position.y - 1 or y + RH - 26 > vak.end.y + 1: continue      # past niet helemaal: dan maar even scrollen
+		if vak.has_point(muis) and _regel(muis) == i: draw_style_box(O_.vlak(Color(1, 1, 1, .10), 6), Rect2(x - 8, y - 25, 340, RH - 2))
+		draw_style_box(O_.vlak(Color(1, 1, 1, .10), 6), Rect2(x, y - 22, 32, 32)); draw_string(vet, Vector2(x, y), TNAAM[i], HORIZONTAL_ALIGNMENT_CENTER, 32, 18, O_.WIT)
+		draw_string(vet, Vector2(x + 46, y - 5), q[0], HORIZONTAL_ALIGNMENT_LEFT, 280, 18, O_.WIT); draw_string(ft, Vector2(x + 46, y + 12), "%s, %d m" % [q[1], roundi(Vector2(q[2].x, q[2].z).distance_to(ik()))], HORIZONTAL_ALIGNMENT_LEFT, 280, 13, O_.ZACHT)
+	if PLEK.size() * RH > vak.size.y:      # schuifbalkje: er staat meer
+		var deel := vak.size.y / (PLEK.size() * RH); var bx := vak.end.x + 6; draw_rect(Rect2(bx, vak.position.y, 5, vak.size.y), Color(1, 1, 1, .10)); draw_rect(Rect2(bx, vak.position.y + rol * deel, 5, vak.size.y * deel), O_.ACC)
+	draw_string(ft, Vector2(70, size.y - 36), "Klik: route erheen      Rechtermuis: route weg      Slepen: verschuiven      Wiel: zoomen tot op het huisnummer      M of Esc: sluiten", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, O_.ZACHT)
 func toets(k: int) -> bool:
+	if g.spel.navi and g.spel.navi.toets(k): return true
 	if k == KEY_M and not g.menu.open_:
 		if not groot and g.spel.keuzes.size(): g.rijder.zeg("Eerst even antwoord geven.", 2.0); return true      # anders kies je met een cijfer ineens een taxi
 		open(not groot); return true
@@ -96,7 +192,7 @@ func toets(k: int) -> bool:
 	elif k in TOETS and g.spel.keuzes.size(): return false      # het cijfer is voor het gesprek
 	elif k in TOETS:
 		var n := TOETS.find(k)
-		if g.spel.reis(PLEK[n][2]): open(false); g.rijder.zeg("De taxi zet je af bij: %s." % PLEK[n][0], 3.0)
+		_taxi(n)
 	return true
 func _pijl() -> void:
 	## naar het doel van de missie: in beeld een stip met afstand, uit beeld een pijl aan de rand

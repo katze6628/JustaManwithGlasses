@@ -17,6 +17,8 @@ def pui(U,x,z,naam,lijst):
 L=[]; BORD={}
 r=pui(HZ,2960,5960,'remco',L); P['remco']=(r[0],r[1]); BORD['remco']=r[2]
 r=pui(HK,900,150,'ridder',L); P['ridder']=(r[0],r[1]); BORD['ridder']=r[2]
+for naam_,U_,x_,z_ in(('klacht',HZ,3110,5880),('woede',HK,1010,400),('opslag',HK,1720,-760),('kip',HZ,760,4760),('dummy',HZ,2720,5420)):
+    r=pui(U_,x_,z_,naam_,L); P[naam_]=(r[0],r[1]); BORD[naam_]=r[2]
 def bij_pad(x,z,af=0.0,R_=80):
     """een plek op de stoep, kijkend langs de weg"""
     i=[j for j in KT.query((x,z),k=600)[1]]

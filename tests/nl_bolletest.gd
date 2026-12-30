@@ -1,6 +1,6 @@
 extends SceneTree
 ## Bolle zelf: lopen op de terp, tegen huizen en kade aan, met de auto tegen schuine muren, over de brug, instappen in een schuin geparkeerde auto
-var g; var f := 0; var s := 0; var t := 0.0; var goed := 0; var fout := 0; var w; var B; var W; var geval := 0; var o: Array; var n: Vector2; var p0: Vector2; var diep := 0.0; var hmax := 0.0; var vorig := Vector3.INF; var rek := {}
+var keus := 0; var g; var f := 0; var s := 0; var t := 0.0; var goed := 0; var fout := 0; var w; var B; var W; var geval := 0; var o: Array; var n: Vector2; var p0: Vector2; var diep := 0.0; var hmax := 0.0; var vorig := Vector3.INF; var rek := {}
 const TOCHT := [["Stadsbrug in Kampfen", 1165, -40, 940, 90], ["door de poort van Bolle", 3440, 6290, 3190, 6040], ["Iesselmuden", 1560, -961, 1700, -640], ["van Kampfen naar Bolle", 1900, 1300, 2600, 5200]]
 var ster: AStar2D
 func eis(ok: bool, wat: String) -> void:
@@ -47,13 +47,18 @@ func _process(d: float) -> bool:
 			if w != null and w in g.verkeer.wagens: g.verkeer.wagens.erase(w); if is_instance_valid(w.n): w.n.queue_free()
 			var l: Array = g.wereld.schuin.values().filter(func(q): return q[3] > 2.0 and q[2] > 2.0 and absf(q[1].x) > .2 and absf(q[1].x) < .98)
 			if geval >= 6 or l.is_empty(): eis(l.size() > 0, "%d schuine muren in de buurt" % l.size()); s = 5; t = 0.0; return false
-			o = l[(geval * 7) % l.size()]; n = Vector2(-o[1].y, o[1].x) * (1.0 if geval % 2 else -1.0); p0 = o[0] + n * (o[3] + 9.0); var ri: Vector2 = (-n + o[1] * .35).normalized(); zet(p0.x - 6000 + n.x * 6, p0.y + n.y * 6)
+			o = l[(geval * 7 + keus) % l.size()]; n = Vector2(-o[1].y, o[1].x) * (1.0 if geval % 2 else -1.0); p0 = o[0] + n * (o[3] + 9.0)
+			var vrij := func(m_: Vector2) -> bool: return [2.5, 4.0, 6.0, 9.0, 11.0].all(func(a_): var z_: Vector2 = o[0] + m_ * (o[3] + a_); return B.ruw(z_.x - 6000.0, z_.y) != 6)
+			if not vrij.call(n):      # aan die kant staat meteen het volgende huis: neem de andere kant, of een ander huis
+				n = -n; p0 = o[0] + n * (o[3] + 9.0)
+				if not vrij.call(n) and keus < 60: keus += 1; return false
+			var ri: Vector2 = (-n + o[1] * .35).normalized(); zet(p0.x - 6000 + n.x * 6, p0.y + n.y * 6)
 			w = g.verkeer.uit_parkeervak(g.wereld.autos.values()[0]) if g.wereld.autos.size() else null
 			if w == null: geval += 1; return false
 			w.los = true; w.pos = p0; w.fwd = ri; w.vel = ri * 11.0; w.gw = 0.0; g.verkeer.botsen._na(w); diep = -99.0; s = 4; t = 0.0
 		4:
 			var m: Vector2 = w.midden(); var e: Vector2 = m - o[0]; var di := minf(o[2] - absf(e.dot(o[1])), o[3] - absf(e.dot(Vector2(-o[1].y, o[1].x)))); diep = maxf(diep, di)
-			if t > 2.5: eis(diep < -.35 and w.pos.is_finite(), "tegen huis %d: midden blijft %.2f m buiten de muur, snelheid nu %.1f, deuk %s" % [geval, -diep, w.vel.length(), w.zacht != null]); geval += 1; s = 3
+			if t > 2.5: eis(diep < -.35 and w.pos.is_finite(), "tegen huis %d (%s): midden blijft %.2f m buiten de muur, snelheid nu %.1f, deuk %s" % [geval, [o[0] - Vector2(6000, 0), o.slice(1)], -diep, w.vel.length(), w.zacht != null]); geval += 1; s = 3
 		5: s = 6; t = 0.0
 		6:
 			if t < .5: return false

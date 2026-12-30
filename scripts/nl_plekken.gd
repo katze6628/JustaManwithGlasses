@@ -4,10 +4,13 @@ extends RefCounted
 const Bw := preload("res://scripts/nl_bouw.gd")
 const VAK := Vector2i(4, 0); const O := Vector3(240, 0, 0)
 const X := Vector3.RIGHT; const Z := Vector3.BACK
-const DEUR := O + Vector3(15.0, 0, -4.4); const KLANT := O + Vector3(20.4, 0, 2.32); const TAFEL := O + Vector3(20.4, 0, 1.62); const LUIK := O + Vector3(24.0, 0, 2.7); const KEUKEN := O + Vector3(26.9, 0, -3.6); const KNECHT := O + Vector3(26.0, 0, 2.7); const GAST := O + Vector3(18.0, 0, -7.0); const HOEK := O + Vector3(17.9, 0, 4.9)
+const UO := Vector3(15577, 0, 0)      # binnen in De Uitbuiter van Kampfen: de zalen staan los van de stad, zie nl_uitbuiter.gd
+const UN := Vector2(.8922, -.4517); const UGEVEL := Vector3(6719.42, 0, -243.77); const DEUR := UGEVEL + Vector3(UN.x, 0, UN.y) * 1.5; const UIN := UO + Vector3(18.6, 0, 14.3)      # de voordeur aan de kade, en waar je binnen staat
+const KLANT := UO + Vector3(20.4, 0, 2.32); const TAFEL := UO + Vector3(20.4, 0, 1.62); const LUIK := UO + Vector3(24.0, 0, 2.7); const KEUKEN := UO + Vector3(26.9, 0, -3.6); const KNECHT := UO + Vector3(26.0, 0, 2.7); const GAST := UO + Vector3(18.0, 0, -7.0); const HOEK := UO + Vector3(17.9, 0, 4.9)
 const BBQ := O + Vector3(21.5, 0, 9.6); const RUBY := O + Vector3(-19.6, 0, 1.4); const VOLIERE := AABB(O + Vector3(-28.5, 0, -12.5), Vector3(6.5, 2.5, 5.0)); const VDEUR := O + Vector3(-22.9, 0, -7.5); const DIXI := O + Vector3(-18.2, 0, -11.6); const POORT := O + Vector3(-15.6, 0, .6)
 const TAFELS := [Vector3(20.4, 0, 1.62), Vector3(18.0, 0, -7.7), Vector3(17.9, 0, 4.2), Vector3(22.4, 0, -9.6), Vector3(18.0, 0, -11.9)]
-static func binnen(p: Vector3) -> bool: var q := p - O; return q.x > 16.0 and q.x < 30.0 and q.z > -14.0 and q.z < 6.0 and q.y < 3.3
+static func _xz(p: Vector3) -> Vector2: return Vector2(p.x, p.z)
+static func binnen(p: Vector3) -> bool: var q := p - UO; return q.x > 16.0 and q.x < 30.0 and q.z > -14.0 and q.z < 16.0 and q.y < 4.7
 static func _stof() -> void:
 	if Bw._m.has("zk_vloer"): return
 	for q in [["zk_vloer", 0, Color(.72, .69, .62), Color(.045, .04, .04), .25], ["zk_keuken", 0, Color(.60, .60, .57), Color(.50, .50, .48), .3], ["zk_wand", 1, Color(.62, .47, .24), Color(.16, .05, .045), .8], ["zk_wit", 1, Color(.70, .69, .64), Color(.72, .73, .70), .5], ["zk_kleed", 2, Color(.80, .77, .70), Color(.50, .03, .03), .8], ["zk_plafond", 5, Color(.62, .57, .46), Color.BLACK, .95], ["zk_gaas", 3, Color(.42, .43, .42), Color.BLACK, .5], ["zk_dixi", 4, Color(.03, .17, .38), Color.BLACK, .45], ["zk_caravan", 4, Color(.74, .72, .62), Color.BLACK, .4], ["zk_roze", 4, Color(.62, .22, .33), Color.BLACK, .5], ["zk_rvs", 4, Color(.42, .43, .44), Color.BLACK, .28], ["zk_bruin", 4, Color(.10, .052, .024), Color.BLACK, .3]]:
@@ -37,41 +40,19 @@ static func _licht(v: Dictionary, p: Vector3, e: float, r: float, k := Color(1, 
 static func _bord(v: Dictionary, t: String, p: Vector3, yaw: float, maat: int, k: Color) -> void:
 	var l := Label3D.new(); l.text = t; l.font = preload("res://scripts/nl_menudelen.gd").letter(true); l.font_size = maat; l.pixel_size = .005; l.modulate = k; l.outline_size = 0; l.shaded = true; l.position = p; l.rotation.y = yaw; l.double_sided = false; v.n.add_child(l)
 static func _zaak(w, v: Dictionary) -> void:
+	## het oude pand van De Uitbuiter. Verhuisd naar Kampfen, dichtgetimmerd; alleen de barbecue staat er nog
 	var b = Bw.Bouw.new(); var H := 3.3; var g := [[9.0, .02, 1.2, 2.25], [1.0, .85, 3.2, 1.75], [5.0, .85, 3.2, 1.75], [11.2, .85, 3.2, 1.75], [15.4, .85, 3.2, 1.75]]; var fo := Vector3(16, 0, -14)
 	b.muur("steen", fo, Z, 20.0, H + .35, g, .2); b.muur("steen", Vector3(30, 0, 6), -Z, 20.0, H + .35, [], .1); b.muur("steen", Vector3(16, 0, 6), X, 14.0, H + .35, [], .1); b.muur("steen", Vector3(30, 0, -14), -X, 14.0, H + .35, [], .1)
-	for i in range(1, 5): _raam(b, fo + Vector3(.12, 0, 0), Z, g[i])
-	# binnen: zaal, keuken en wc
-	_wand(b, "zk_wand", fo + Vector3(.2, 0, 0), Z, 20.0, H, g, X); _wand(b, "zk_wand", Vector3(16.2, 0, 5.8), X, 8.3, H, [], -Z); _wand(b, "zk_wand", Vector3(16.2, 0, -13.8), X, 8.3, H, [], Z)
-	_wand(b, "zk_wit", Vector3(24.7, 0, 5.8), X, 5.1, H, [], -Z); _wand(b, "zk_wit", Vector3(24.7, 0, -13.8), X, 5.1, H, [], Z); _wand(b, "zk_wit", Vector3(29.8, 0, -14), Z, 20.0, H, [], -X); _wand(b, "zk_wit", Vector3(24.7, 0, -11.08), X, 5.1, H, [], -Z); _wand(b, "zk_wit", Vector3(24.7, 0, -10.96), X, 5.1, H, [], Z)
-	var mg := [[.8, .0, 1.05, 2.15], [11.2, .0, 1.3, 2.15], [15.0, 1.02, 3.4, 1.15]]; _wand(b, "zk_wand", Vector3(24.5, 0, -14), Z, 20.0, H, mg, -X); _wand(b, "zk_wit", Vector3(24.7, 0, -14), Z, 20.0, H, mg, X)
-	for q in mg:      # dagkanten
-		for s in [0.0, q[2]]: b.doos("hout", Vector3(24.6, q[1] + q[3] * .5, -14 + q[0] + s), Vector3(.26, q[3], .05))
-		b.doos("hout", Vector3(24.6, q[1] + q[3], -14 + q[0] + q[2] * .5), Vector3(.26, .06, q[2] + .05))
-	b.vlak("zk_vloer", Vector3(16.1, .015, 5.9), Vector3(24.6, .015, 5.9), Vector3(24.6, .015, -13.9), Vector3(16.1, .015, -13.9), Vector3.UP); b.vlak("zk_keuken", Vector3(24.6, .015, 5.9), Vector3(29.9, .015, 5.9), Vector3(29.9, .015, -13.9), Vector3(24.6, .015, -13.9), Vector3.UP)
-	b.vlak("zk_plafond", Vector3(16.1, H, 5.9), Vector3(29.9, H, 5.9), Vector3(29.9, H, -13.9), Vector3(16.1, H, -13.9), Vector3.DOWN); b.doos("dakleer", Vector3(23, H + .30, -4), Vector3(14, .12, 20)); b.doos("antraciet", Vector3(15.96, H + .42, -4), Vector3(.14, .2, 20.1)); b.doos("staal", Vector3(27.5, H + .9, -1), Vector3(1.4, 1.1, 1.4)); b.doos("rood", Vector3(15.90, 2.98, -4), Vector3(.10, .62, 9.0))
-	b.doos("hout", Vector3(15.6, 1.12, -5.08), Vector3(1.0, 2.2, .05)); b.doos("helder", Vector3(15.6, 1.5, -5.08), Vector3(.7, 1.1, .06)); b.doos("rubber", Vector3(15.4, .02, -4.4), Vector3(1.0, .03, 1.2)); b.doos("rood", Vector3(15.35, 2.42, -4.4), Vector3(1.3, .05, 1.7))
-	for i in TAFELS.size():
-		var t: Vector3 = TAFELS[i]; b.doos("zk_kleed", t + Vector3(0, .755, 0), Vector3(.92, .02, .82))
-		for s in [-1, 1]: b.doos("zk_kleed", t + Vector3(s * .46, .66, 0), Vector3(.012, .20, .82)); b.doos("zk_kleed", t + Vector3(0, .66, s * .41), Vector3(.92, .20, .012)); _stoel(b, t + Vector3(0, 0, s * .74), s)
-		b.rond("staal", t, t + Vector3(0, .74, 0), .04, .04, 10); b.rond("staal", t, t + Vector3(0, .03, 0), .24, .22, 16)
-		if i > 0: b.rond("wit", t + Vector3(.2, .765, 0), t + Vector3(.2, .87, 0), .022, .018, 8); b.rond("rood", t + Vector3(.27, .765, .05), t + Vector3(.27, .90, .05), .025, .02, 8)
-		w._dicht(v, t + Vector3(-.44, 0, -.40), t + Vector3(.44, .78, .40))
-	# luik, fornuis, werkbank, koelkast, wc
-	b.doos("zk_rvs", Vector3(24.6, .99, 2.7), Vector3(.80, .06, 3.5)); b.doos("zk_rvs", Vector3(29.35, .45, -2.0), Vector3(.8, .9, 7.0)); b.doos("zwart", Vector3(29.35, .93, -3.4), Vector3(.7, .05, 1.8)); b.doos("zk_rvs", Vector3(29.4, 2.45, -3.4), Vector3(.9, .5, 2.2)); b.doos("zk_rvs", Vector3(29.3, 1.0, 3.9), Vector3(.9, 2.0, 1.4)); b.doos("zwart", Vector3(28.83, 1.0, 3.9), Vector3(.02, 1.9, .02))
-	for i in 3: b.rond("zk_rvs", Vector3(29.35, .955, -4.0 + i * .6), Vector3(29.35, 1.12, -4.0 + i * .6), .16, .17, 18)
-	for i in 5: b.doos("hout", Vector3(29.6, 1.75, -.6 + i * .3), Vector3(.25, .22 + i % 2 * .1, .10))
-	b.rond("wit", Vector3(28.6, 0, -12.5), Vector3(28.6, .40, -12.5), .15, .21, 18); b.ring("wit", Vector3(28.6, .42, -12.5), Vector3.UP, .19, .035); b.doos("wit", Vector3(29.35, .75, -12.5), Vector3(.2, .4, .45)); b.rond("zk_bruin", Vector3(28.6, .30, -12.5), Vector3(28.6, .36, -12.5), .17, .17, 18)
-	# terras met barbecue
+	b.doos("dakleer", Vector3(23, H + .30, -4), Vector3(14, .12, 20)); b.doos("antraciet", Vector3(15.96, H + .42, -4), Vector3(.14, .2, 20.1))
+	for q in g:      # platen voor de ramen en de deur
+		var z: float = -14 + q[0] + q[2] * .5; var y: float = q[1] + q[3] * .5; b.doos("zwart", Vector3(16.16, y, z), Vector3(.02, q[3], q[2]))
+		for i in ceili(q[3] / .32): b.doos("hout", Vector3(15.97 + .012 * (i % 2), q[1] + .16 + i * .32, z + .05 * sin(i * 2.3)), Vector3(.03, .29, q[2] + .22), Basis(X, .03 * sin(i * 1.7 + z)))
 	b.vlak("tegel", Vector3(16, .03, 14), Vector3(27, .03, 14), Vector3(27, .03, 6.1), Vector3(16, .03, 6.1), Vector3.UP); var q := BBQ - O; b.rond("zwart", q + Vector3(0, .55, 0), q + Vector3(0, .78, 0), .22, .42, 22); b.ring("zwart", q + Vector3(0, .78, 0), Vector3.UP, .42, .02)
 	for i in 3: var a := i * TAU / 3; b.rond("zwart", q + Vector3(cos(a) * .15, .6, sin(a) * .15), q + Vector3(cos(a) * .42, 0, sin(a) * .42), .018, .018, 6)
 	for s in [-1, 1]: b.rond("staal", q + Vector3(s * .5, .5, 0), q + Vector3(s * .5, 1.10, 0), .012, .012, 6); b.doos("hout", q + Vector3(s * 1.6, .43, -1.3), Vector3(1.1, .05, .34)); b.doos("hout", q + Vector3(s * 1.6, .20, -1.3), Vector3(.9, .40, .06))
 	var mi = w._i(v.n, b.klaar(), Vector3.ZERO, 0, {"steen": Vector4(.26, .13, .09, .3)}); mi.name = "uitbuiter"
-	_bord(v, "DE UITBUITER", Vector3(15.83, 2.99, -4), -PI / 2, 120, Color(1, .92, .62)); _bord(v, "Eten zolang u kunt betalen", Vector3(15.83, 2.62, -1.0), -PI / 2, 38, Color(.95, .93, .88)); _bord(v, "WC", Vector3(24.47, 2.3, -12.7), -PI / 2, 50, Color(.9, .85, .7)); _bord(v, "Klagen kost 5 euro", Vector3(24.47, 2.55, 2.7), -PI / 2, 44, Color(.9, .85, .7)); _bord(v, "Barbecue. Eigen vlees meenemen.", Vector3(23, 2.2, 6.03), 0, 40, Color(.95, .93, .88))
-	for p in [Vector3(20.4, 2.1, -3.2)]: _licht(v, p, .5, 11.0)
-	w.rij.append([VAK, preload("res://scripts/nl_inboedel.gd").bouw.bind(w, v, TAFELS)]); _licht(v, Vector3(27.5, 2.6, -12.6), 1.0, 4.0, Color(.92, .96, 1.0))
-	# stevig: elke muur apart, zodat je door deuren kunt en er niet doorheen
-	for m in [[16, 16.25, -14, -5], [16, 16.25, -3.8, 6], [29.75, 30, -14, 6], [16, 30, -14, -13.75], [16, 30, 5.75, 6], [24.5, 24.7, -14, -13.2], [24.5, 24.7, -12.15, -2.8], [24.5, 24.7, -1.5, 1.0], [24.5, 24.7, 4.4, 6], [24.5, 30, -11.1, -10.95]]: w._dicht(v, Vector3(m[0], 0, m[2]), Vector3(m[1], H + .3, m[3]))
-	w._dicht(v, Vector3(24.2, 0, 1.0), Vector3(25.0, 1.02, 4.4)); w._dicht(v, Vector3(28.9, 0, -5.5), Vector3(29.8, .95, 1.5)); w._dicht(v, Vector3(28.8, 0, 3.2), Vector3(29.8, 2, 4.6)); w._dicht(v, Vector3(28.35, 0, -12.8), Vector3(29.6, .9, -12.2)); w._dicht(v, Vector3(16, H, -14), Vector3(30, H + .4, 6)); w._dicht(v, q + Vector3(-.42, 0, -.42), q + Vector3(.42, .8, .42)); w._dicht(v, Vector3(15.1, 0, -5.12), Vector3(16, 2.2, -5.03))
+	_bord(v, "VERHUISD", Vector3(15.83, 2.99, -4), -PI / 2, 120, Color(1, .92, .62)); _bord(v, "De Uitbuiter zit nu in Kampfen, aan de kade.\nDe schulden zijn meeverhuisd.", Vector3(15.83, 2.60, -1.0), -PI / 2, 38, Color(.95, .93, .88))
+	w._dicht(v, Vector3(16, 0, -14), Vector3(30, H + .4, 6)); w._dicht(v, q + Vector3(-.4, 0, -.4), q + Vector3(.4, .8, .4))
 static func _erf(w, v: Dictionary) -> void:
 	var b = Bw.Bouw.new(); b.vlak("gras", Vector3(-30, .03, 10), Vector3(-15.7, .03, 10), Vector3(-15.7, .03, -14), Vector3(-30, .03, -14), Vector3.UP); b.vlak("tegel", Vector3(-24, .045, 1.4), Vector3(-15.6, .045, 1.4), Vector3(-15.6, .045, -.2), Vector3(-24, .045, -.2), Vector3.UP)
 	for m in [[-30, -15.8, -14, -13.9], [-30, -15.8, 9.9, 10], [-30, -29.9, -14, 10], [-15.9, -15.8, -14, -.4], [-15.9, -15.8, 1.6, 10]]:

@@ -49,7 +49,7 @@ if __name__=='__main__':
             y=Hr(X,Z)-np.where(nat,1.9,.55); V=np.c_[(X-x0).ravel(),y.ravel(),(Z-z0).ravel()]; K=np.array([(*KL.get(int(k),KL[0]),1) for k in c.ravel()]); I=[]
             a=(np.arange(nx-1)[:,None]*nz+np.arange(nz-1)[None]).ravel(); I=np.stack([a,a+nz,a+1,a+1,a+nz,a+nz+1],1).ravel(); ver.append((x0,z0,oppervlak(V,np.tile([0,1.,0],(len(V),1)),np.tile([1.,0,0],(len(V),1)),np.zeros((len(V),2)),K,None,I)))
     vb=struct.pack('<I',len(ver))+b''.join(struct.pack('<iiI',a,b,len(c))+c for a,b,c in ver)
-    j=dict(trein=json.load(open('uit/trein.json')),fE=fe,fkn=[[round(float(a),2),round(float(b),2)] for a,b in FK],E=E_,kn=[[round(float(a),2),round(float(b),2)] for a,b in NET['kn']],pad=Pd,link=LK,namen=namen,idx=idx,bi=bi,hoog=[GX0,GZ0,STAP,H.shape[0],H.shape[1]],gr=[GX0,GZ0,GX1,GZ1],npt=len(P)//8)
+    j=dict(vri=json.load(open('uit/stoplicht.json')),trein=json.load(open('uit/trein.json')),fE=fe,fkn=[[round(float(a),2),round(float(b),2)] for a,b in FK],E=E_,kn=[[round(float(a),2),round(float(b),2)] for a,b in NET['kn']],pad=Pd,link=LK,namen=namen,idx=idx,bi=bi,hoog=[GX0,GZ0,STAP,H.shape[0],H.shape[1]],gr=[GX0,GZ0,GX1,GZ1],npt=len(P)//8)
     hoofd=[json.dumps(j,separators=(',',':'),ensure_ascii=False).encode(),np.round(np.clip(H,-30,300)*100).astype('<i2').tobytes(),P,np.array(bl,'<f4').tobytes(),vb]; h=b''
     for b in hoofd: c=br(b); h+=struct.pack('<II',len(b),len(c))+c; print('kop',len(b),len(c))
     with open('/home/claude/gfx/assets/bolle/stad.res.tmp','wb') as f:

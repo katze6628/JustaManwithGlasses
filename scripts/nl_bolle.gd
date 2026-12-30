@@ -37,7 +37,7 @@ func _va(x: float, z: float) -> Vak:
 func _va_lees(k: Vector2i) -> Vak:
 	if not idx.has(k): return LEEG
 	if va.size() > 1100:
-		for n in va.keys(): if n.x < 240 and absi(n.x - k.x) > 8 or absi(n.y - k.y) > 5: va.erase(n)
+		for n in va.keys(): if n.x < 240 and (absi(n.x - k.x) > 8 or absi(n.y - k.y) > 5): va.erase(n)      # de losse kamers blijven
 	var b := _deel(k, 0); var v := Vak.new(); var p := 1; v.een = b[0]
 	if v.een == 255: v.r = b.slice(1, 28801); p = 28801
 	var n := b.decode_u32(p); p += 4
@@ -371,6 +371,8 @@ func _spul(w, k: Vector2i, v: Dictionary) -> void:
 	for i in 3600:      # gras waar gras ligt, struiken in de perken, riet langs de sloot
 		var x: float = q.randf_range(-30, 30); var z: float = q.randf_range(-60, 60); var c: int = va_.een if va_.r.is_empty() else va_.r[clampi(int((z + 60.0) * 2.0), 0, 239) * 120 + clampi(int((x + 30.0) * 2.0), 0, 119)]
 		if c == 5: w._mm(v, "gras:%d" % (i % 3), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.8, 1.5)), Vector3(x, land(x + ox, z + oz) + .01, z)))
+		elif c == 7 and Vector2(x + ox - 1636.9, z + oz - 2151.8).length() < 16.5:      # de open plek waar het begin zich afspeelt
+			if i % 3 > 0: w._mm(v, "gras:%d" % (i % 3), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.5, .9)), Vector3(x, land(x + ox, z + oz) - .02, z)))
 		elif c == 7: w._mm(v, "struik:%d" % (i % 3), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.7, 1.3)), Vector3(x, land(x + ox, z + oz) - .02, z)))
 		elif c == 8: w._mm(v, "riet:%d" % (i % 2), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.8, 1.2)), Vector3(x, land(x + ox, z + oz) - .05, z)))
 		if i % 200 == 199 and await w._adem(v): return
@@ -398,7 +400,9 @@ static func ondergrond() -> Node3D:
 	var pl := PlaneMesh.new(); pl.size = Vector2(16000, 16000); var y := MeshInstance3D.new(); y.mesh = pl; var t := StandardMaterial3D.new(); t.albedo_color = Color(.095, .125, .042); t.roughness = .95; y.material_override = t; y.position = Vector3((b.gr[0] + b.gr[2]) * .5 + OX, -4.2, (b.gr[1] + b.gr[3]) * .5); y.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.add_child(y); return n
 # ------------------------------------------------------------------ verkeer: knooppunten en takken
 var keer_: Array = []; var arm_: Array = []; var tak: Array = []; var zone_: Array = []; var plek_: Array = []; var paden := {}; var takvak := {}; const TV := 120.0
+var vri: Array = []
 func _net_klaar(j: Dictionary) -> void:
+	vri = j.get("vri", [])
 	for p in j.kn: arm_.append([]); plek_.append(Vector2(p[0] + OX, p[1]))
 	for e in j.E:
 		var q := pt.slice(int(e[2]), int(e[2]) + int(e[3])); for i in q.size(): q[i].x += OX

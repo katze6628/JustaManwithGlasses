@@ -24,7 +24,7 @@ static func soort(cx: int, cz: int) -> String:
 	if a == 4 and b == 2: return "70"
 	return ["70", "30", "nieuw", "70", "30"][posmod(a * 7 + b * 3 + cx / 13, 5)]
 var verte
-const VAST := [Plekken.VAK, Slagerij.VAK, Dijk.VAK]      # duur om te bouwen en er is er maar een van: die blijven staan
+const VAST := [Plekken.VAK, Dijk.VAK]      # duur om te bouwen en er is er maar een van: die blijven staan
 signal verder; var _alles := false; var _t0 := 0; var _tot := 1000; var _loopt := false; var midden := Vector2i(99999, 0); var _ver := -1; var _weg: Array = []
 func _adem(v: Dictionary) -> bool:
 	## tussen twee stukken bouwwerk: is de tijd van dit beeld op, wacht dan op het volgende. Waar = het vak is intussen opgeruimd, stop maar
@@ -98,8 +98,8 @@ func _nieuw(k: Vector2i) -> void:
 		"bedrijf":
 			rij.append([k, _bedrijf.bind(k, v)])
 			if k == Plekken.VAK: rij.append([k, Plekken.bouw.bind(self, v)])
-			if k == Slagerij.VAK: rij.append([k, Slagerij.bouw.bind(self, v)]); rij.append([k, Batterij.bouw.bind(self, v)])
-			if k == Sloperij.VAK: rij.append([k, Sloperij.bouw.bind(self, v)])
+			if k == Slagerij.OUD: Plekken._bord(v, "Slagerij Het Lieve Mensje is verhuisd.\nOudestraat 212, Kampfen. De mensen zijn meeverhuisd.", Vector3(15.8, 2.2, 0), -PI / 2, 44, Color(.45, .02, .03))
+			if k == Sloperij.OUD: Plekken._bord(v, "Autosloperij De Laatste Rit is verhuisd.\nDieselstraat 22, Haatland. Kom met de auto, ga te voet.", Vector3(15.8, 2.2, 0), -PI / 2, 44, Color(.62, .46, .04))
 		"polder": rij.append([k, _polder.bind(k, v) if k != Dijk.VAK else Dijk.bouw.bind(self, v)])
 		"laan": rij.append([k, _laan.bind(k, v)])
 		_:
@@ -622,7 +622,6 @@ func _bedrijf(k: Vector2i, v: Dictionary) -> void:
 	var q = _rng(k, 1)
 	for s in [-1, 1]:
 		for i in 3:
-			if k in [Slagerij.VAK, Sloperij.VAK] and i == 1 and s == 1: continue      # hier staat Slagerij Het Lieve Mensje
 			if k == Plekken.VAK and i == 1: continue      # hier staan De Uitbuiter en het erf van Ruby
 			if await _adem(v): return
 			var z = -44.0 + i * 30.0; var c: Color = [Color(.42, .44, .45), Color(.16, .24, .33), Color(.55, .54, .50), Color(.25, .30, .27)][q.randi() % 4]; var o = Vector3(s * 16.0, 0, z + (24.0 if s < 0 else 0.0)); _z(v, "loods", o, -s * PI / 2, {"steen": Vector4(.28, .20, .16, .2), "verf_i": _kl(c), "ruit_i": Vector4(q.randf(), 0, 0, 1)}); _dicht(v, Vector3(s * 16, 0, z), Vector3(s * 30, 7, z + 24)); _dicht(v, Vector3(s * 12.4, 0, z + (0.0 if s > 0 else 16.0)), Vector3(s * 16, 3.4, z + (8.0 if s > 0 else 24.0)))

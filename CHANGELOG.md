@@ -1,5 +1,44 @@
 # Wat is er nieuw
 
+## 0.28.0-pre-alpha
+**Een begin**
+- Het spel begint nu met een film: Jebbe in het bos, een rekening die op nul gaat, en een doosje tussen de bladeren. De eerste keer kijk je hem uit, daarna kun je hem overslaan met de spatiebalk
+- Speel je met zijn tweeën, dan zie je allebei ook Juan. Net ontslagen, en van zijn fiets is alleen het slot er nog
+- Het begin is somber. Er staat bij waar je terechtkunt als je het zelf herkent: 113.nl of 0800-0113
+
+**De Uitbuiter van Kampfen**
+- Het restaurant is verhuisd naar de Oudestraat in Kampfen, aan de kade. Gevel, eetzaal, bar en keuken zijn nieuw. Op het oude pand zitten planken
+- Daan, Naomi en Lotte werken er. Je kunt ze aan het werk zetten, naar huis sturen of slaan. Wie je slaat komt die dag niet meer terug
+- Aan de kade liggen zeven zeilschepen
+
+**Verhuisd**
+- Slagerij Het Lieve Mensje zit nu op Oudestraat 212 in Kampfen, met een echte winkelpui. Achter het slachthuis ligt een binnenplaats, daar staat de batterij
+- Autosloperij De Laatste Rit staat op het erf achter Dieselstraat 22 in Haatland
+- Op de oude plekken hangt een bordje
+
+**Stoplichten en verkeersborden**
+- 4000 verkeersborden: eenrichting, voorrang, rotondes, zone 30, erven, doodlopend en parkeren. Waar de overheid een bordpaal heeft ingetekend staat het bord op die paal. De rest staat waar de verkeersregels het eisen
+- 49 kruispunten hebben werkende stoplichten, op de plek waar ze echt staan. Auto's stoppen. De meeste fietsers ook
+- Door rood rijden kan je een flits opleveren
+
+**Navigatie en een echte kaart**
+- 66.000 echte adressen, met straatnaam, huisnummer en postcode. Alleen de plaatsnamen zijn anders
+- Typ een adres of een postcode in, of klik op de kaart, en een stem wijst de weg
+- Zoom in en je ziet elk huis met zijn nummer
+
+**Groter en completer**
+- Haatland hoort er nu bij, het bedrijventerrein aan de westkant van Kampfen
+- De kaartgegevens misten alles wat er na 1 december was veranderd. Daardoor lag er soms gras waar een parkeerplaats of een straat hoort. Dat is opnieuw opgehaald
+- 1600 daken met gaten erin zijn dicht
+
+**Fouten eruit**
+- De taxilijst paste niet op het scherm. Nu kun je scrollen, en klikken
+- Bij Stadshagen liep er een muur door het spoor, en op de spoorbrug ontbraken de rails
+- De school bij het Superdom stond op de weg. Nu loopt de weg eronderdoor, zoals het hoort
+- Van het perron stappen kon soms niet
+- De kazerne had kerkramen
+- Ging je ergens naar binnen, dan was je auto weg als je weer buiten kwam. Hij blijft nu voor de deur staan
+
 ## 0.27.0-pre-alpha
 **Een grote fout eruit**
 - In Kampfen, Bolle en overal waar de grond hoger ligt, liep en reed je boven de grond, met de camera erbij. Soms wel vier meter. Dat zat in 0.26.0 en 0.26.1. Nu sta je overal gewoon op straat, en een vaste test let erop

@@ -32,7 +32,7 @@ func _stationair(w, dt: float) -> void:
 func _deelstap(w, h: float) -> void:
 	var f: Vector2 = w.fwd; var r := rechts(f); var vx: float = w.vel.dot(f); var vy: float = w.vel.dot(r); var af: float = -w.M.voor; var ar: float = w.M.achter; var L := af + ar; var g := 9.81; var m: float = w.massa
 	var mu := .98 - .22 * nat
-	if (Wereld.op_gras(Vector3(w.pos.x, 0, w.pos.y)) if w.pos.x > 4500.0 else Wereld.hoogte(Vector3(w.pos.x, 0, w.pos.y)) < -.3): mu = .42 if w.pos.x < 4500.0 else .55      # weiland
+	if (Wereld.op_gras(Vector3(w.pos.x, 0, w.pos.y)) if w.pos.x > 3950.0 else Wereld.hoogte(Vector3(w.pos.x, 0, w.pos.y)) < -.3): mu = .42 if w.pos.x < 3950.0 else .55      # weiland
 	var over: float = m * clampf(w.a, -9, 5) * .52 / L; var zf := maxf(500, m * g * ar / L - over); var zr := maxf(500, m * g * af / L + over)
 	var Fd: float = Aandr.stap(w, h, vx, mu * zf * .97); var rem: float = w.rem * mu * m * g * .94; var hr: float = (mu * zr * .8 if w.hand else 0.0); var Fb := minf(rem + hr, m * absf(vx) / h) * signf(vx) if absf(vx) > .01 else 0.0
 	var ax: float = (Fd - Fb - .42 * vx * absf(vx) - m * (.13 + w.sleep * 6.5 + .10 * absf(sin(w.stuur))) * clampf(vx * 4, -1, 1)) / m; var st: float = w.stuur + w.scheef; var ay := 0.0; var ak := 0.0

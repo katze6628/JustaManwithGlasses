@@ -46,7 +46,7 @@ func _tijd(a: float) -> float: return a + maxf(0.0, r.get("ver", 0.0) - 8.0) * .
 func _dichtstbij(p: Vector2) -> Dictionary:
 	## de rijstrook waar hij kan stoppen, vlak voor het slachtoffer
 	var b := {"d": 1e9}
-	if p.x > 4500.0:
+	if p.x > 3950.0:
 		var B = Wereld.Bolle.laad()
 		for i in B.dichtbij(p):
 			for om in 2:
@@ -72,7 +72,7 @@ func stuur_wagen(doel: Vector2, kleur: Color, factor: float):
 	## een busje dat buiten beeld begint en over de weg naar deze plek rijdt. Lukt het niet, dan null
 	var b := _dichtstbij(doel); if b.d > 30.0: return null
 	var halt: float = clampf(b.s - (6.2 if b.d < 3.0 else 3.5), 1.0, b.L - 2.0); var wegen := [[{"k": b.k, "d": b.e}]]; var best = null; var jp := _jp()
-	for diep in (6 if doel.x > 4500.0 else 3):      # terugrekenen: van welke straten kan hij komen?
+	for diep in (6 if doel.x > 3950.0 else 3):      # terugrekenen: van welke straten kan hij komen?
 		var nieuw_: Array = []
 		for pad in wegen:
 			var k0: Vector2i = pad[0].k; var d0: int = pad[0].d; var q: Dictionary = V.baan(k0, d0); var lim: float = halt - 30.0 if pad.size() == 1 else q.L - 4.0; var x := lim

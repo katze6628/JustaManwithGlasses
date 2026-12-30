@@ -33,7 +33,10 @@ func _process(d: float) -> bool:
 			if H.net.spelers.size() and G.net.spelers.size() and H.spel._met("jebbe"): zet(H, Sl.SLEUTEL); zet(G, Sl.BALIE + Vector3(-2.6, 0, 3)); verder()
 			elif f > 3000: print("FOUT geen verbinding"); return true
 		1: if t > 1.0: eis(H.jebbe.position.distance_to(Sl.SLEUTEL) < .5, "bij de sleutels kun je staan"); hint("busje pakken"); H.spel.e(); eis(S._wagen_ok() and S.wagen.n.has_node("reclame"), "busje met reclame"); verder()
-		2: if t > .5: H.rijder.instappen(S.wagen); H.rijder.invoer = _stil; verder()
+		2:
+			if t < .5: return false
+			if not m.has("uit"): m.uit = 1; t = 0.0; eis(S._wagen_ok(), "het busje blijft staan terwijl je binnen bent"); zet(H, Sl.SDEUR); return false
+			H.rijder.instappen(S.wagen); H.rijder.invoer = _stil; verder()
 		3: if t > 2.0: eis(H.verkeer.rijdt == S.wagen, "je kunt erin rijden"); H.rijder.uitstappen(); verder()
 		4: if t > 1.0: eis(H.verkeer.rijdt == null, "en uitstappen"); H.verkeer._weg(S.wagen); zet(H, Vector3(-3.5, 0, 33)); verder()
 		5: # iemand ophalen
@@ -44,7 +47,7 @@ func _process(d: float) -> bool:
 		7: if t > 14.0 or S.lading.size() and t > 1.6: eis(S.lading.size() == 1 and S.lading[0].wie == m.wie and not w in H.buurt.lopers, "%s ligt in het busje" % m.wie); H.jebbe.plaats(Vector3(S.wagen.pos.x + 1.6, 0, S.wagen.pos.y), 0); H.vorig_p = Vector3.INF; H.spel.menu_open(); eis(kies("loslaten"), "loslaten kan"); verder()
 		8: if t > .3: eis(S.lading.is_empty() and H.buurt.lopers.any(func(q): return q.mens.naam == m.wie and q.v0 > 2.0), "en dan rent hij weg"); verder()
 		9: # uitladen
-			H.verkeer._weg(S.wagen); zet(H, Sl.SLEUTEL); S._bus(); S.lading = [{"wie": "henk", "kl": [Color(.3, .28, .2), 0.0, Color(.4, .4, .4)]}]; zet(H, Vector3(Sl.BUS.x, 0, Sl.BUS.z + 2.0)); verder()
+			H.verkeer._weg(S.wagen); zet(H, Sl.SLEUTEL); S._bus(); S.lading = [{"wie": "henk", "kl": [Color(.3, .28, .2), 0.0, Color(.4, .4, .4)]}]; zet(H, Vector3(Sl.SDEUR.x, 0, Sl.SDEUR.z)); verder()
 		10: if t > .5: hint("uitladen"); H.spel.e(); verder()
 		11: if t > .5: eis(S.hok.size() == 1 and T.hok.size() == 1 and S.lading.is_empty(), "henk staat in de scharrelruimte, bij allebei"); zet(H, Sl.STROOM + Vector3(.1, 0, -1.2)); zet(G, Sl.STROOM + Vector3(1.4, 0, -2.4)); verder()
 		12: if t > .5: eis(S.stal.size() == 1 and T.stal.size() == 1, "en is te zien"); hint("volgende: Henk"); H.spel.e(); eis(H.spel.keuzes.size() == 4, "keuze: slachten, onverdoofd, loslaten of niet"); eis(kies("Toch even niet"), "niets doen kan"); verder()

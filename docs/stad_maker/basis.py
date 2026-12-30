@@ -1,7 +1,7 @@
 import numpy as np, json, os
-REG={'k':dict(X0=188900,Y0=505900,X1=193200,Y1=510300,dx=190000,dz=508100),'z':dict(X0=198600,Y0=501700,X1=204000,Y1=506400,dx=199700,dz=508860)}
+REG={'k':dict(X0=188300,Y0=505900,X1=193200,Y1=510300,dx=190000,dz=508100),'z':dict(X0=198600,Y0=501700,X1=204000,Y1=506400,dx=199700,dz=508860)}
 # wereldgrens in plan-coordinaten (x oost, z zuid)
-GX0,GX1,GZ0,GZ1=-1380,4560,-2460,7440     # veelvoud van 60 (x) en 120 (z) komt van de vakken
+GX0,GX1,GZ0,GZ1=-1980,4560,-2460,7440     # veelvoud van 60 (x) en 120 (z) komt van de vakken
 STAP=2.0
 def plan(g,x,y): r=REG[g]; return np.asarray(x)-r['dx'],r['dz']-np.asarray(y)
 def vlak(g): r=REG[g]; a=plan(g,r['X0'],r['Y1']); b=plan(g,r['X1'],r['Y0']); return float(a[0]),float(a[1]),float(b[0]),float(b[1])   # x0,z0,x1,z1

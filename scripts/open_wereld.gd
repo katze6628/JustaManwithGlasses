@@ -42,6 +42,7 @@ func _ready() -> void:
 	var kc := OS.get_environment("KWAL"); kwal = int(kc) if kc != "" else (2 if DisplayServer.get_name() != "headless" else 0); _kwaliteit(); _licht(1.0); Bw.warm(); wereld.tik(jebbe.position, true)
 	verkeer = Verkeer.new(); if_verkeer(); add_child(verkeer); cam.global_position = jebbe.position + Vector3(0, 1.6, 2.4); cam.doppler_tracking = Camera3D.DOPPLER_TRACKING_IDLE_STEP; verkeer.geraakt = _aangereden; verkeer.start(wereld, jebbe, cam); buurt = Buurt.new(); add_child(buurt); if_verkeer(); buurt.sfx = sfx; buurt.start(wereld, jebbe, cam, verkeer); rijder = Rijder.new(); add_child(rijder); rijder.start(self); roof = load("res://scripts/nl_roof.gd").new(); add_child(roof); roof.start(self); net = load("res://scripts/nl_net.gd").new(); add_child(net); net.start(self); menu = load("res://scripts/nl_menu.gd").new(); add_child(menu); menu.start(self); spel = Spel.new(); add_child(spel); spel.start(self)
 	if tour == "" and not OS.has_environment("KWAL"): Inst.scherm(); Inst.beeld(self)
+	if tour == "" and not "-s" in OS.get_cmdline_args() and DisplayServer.get_name() != "headless" and not " ".join(OS.get_cmdline_user_args()).contains("--meting"): preload("res://scripts/nl_intro.gd").start(self, false, jebbe.position)
 	if tour == "": Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else: load("res://tests/nl_tour.gd").new().start(self, tour)
 const Kar := preload("res://scripts/karakters.gd"); var karakter := "jebbe"
@@ -99,11 +100,13 @@ var vorig_p := Vector3.INF; var vorig_rijdt := false
 func _geen_sprong(dt: float) -> void:
 	## Jebbe kan zich per beeld nooit meters verplaatsen, behalve bij uitstappen. Zit hij toch ineens ergens anders, dan is hij door een blok heen geduwd: terug naar de laatste goede plek
 	var rijdt: bool = verkeer.rijdt != null
-	if vorig_p != Vector3.INF and not rijdt and not vorig_rijdt and tour == "" and jebbe.position.distance_to(vorig_p) > .9 + 14.0 * dt: push_warning("sprong voorkomen: %s naar %s, toestand %s %s" % [vorig_p, jebbe.position, jebbe.state, jebbe.clip_name]); jebbe.position = vorig_p; jebbe.walk = Vector3.ZERO; jebbe.vel = Vector3.ZERO
+	if vorig_p != Vector3.INF and not rijdt and not vorig_rijdt and tour == "" and Vector2(jebbe.position.x - vorig_p.x, jebbe.position.z - vorig_p.z).length() > .9 + 14.0 * dt:      # van een perron of kade stappen is geen sprong
+		push_warning("sprong voorkomen: %s naar %s, toestand %s %s" % [vorig_p, jebbe.position, jebbe.state, jebbe.clip_name]); jebbe.position = vorig_p; jebbe.walk = Vector3.ZERO; jebbe.vel = Vector3.ZERO
 	vorig_p = jebbe.position; vorig_rijdt = rijdt
 func _besturing() -> void:
 	var x := float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 	var z := float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+	if spel and spel.navi and spel.navi.invoer.has_focus(): x = 0.0; z = 0.0      # je typt een adres
 	var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
 	if j.length() > .22:
 		x += j.x

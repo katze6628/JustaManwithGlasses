@@ -24,11 +24,11 @@ func _process(d: float) -> bool:
 	match st:
 		1: g.kies_karakter("juan"); eis(S.reis(Pl.DEUR), "taxi naar het restaurant"); g.wereld.tik(Pl.O, true); S.uitkomst = ""; g.verkeer.aantal = 0; g.buurt.aantal_l = 0
 		2:
-			var a := Vector3(Pl.DEUR); var v := true      # lopend door de deur naar het luik, om de tafel heen
-			for q in [Pl.O + Vector3(17.0, 0, -4.4), Pl.O + Vector3(22.8, 0, -3.0), Pl.O + Vector3(22.9, 0, -2.1), Pl.O + Vector3(26.5, 0, -2.1), Pl.KNECHT]:
-				for k in 60: a = a.lerp(q, (k + 1) / 60.0); var b: Vector3 = g.wereld.duw_stil(a, .3); if b.distance_to(a) > .12: v = false; print("   klem bij ", a - Pl.O, " -> ", b - Pl.O); break
+			var a := Vector3(Pl.UIN); var v := true      # lopend door de deur naar het luik, om de tafel heen
+			for q in [Pl.UO + Vector3(20.3, 0, 13.5), Pl.UO + Vector3(20.3, 0, 5.0), Pl.UO + Vector3(22.0, 0, 3.5), Pl.UO + Vector3(22.9, 0, -2.1), Pl.UO + Vector3(26.5, 0, -2.1), Pl.KNECHT]:
+				for k in 60: a = a.lerp(q, (k + 1) / 60.0); var b: Vector3 = g.wereld.duw_stil(a, .3); if b.distance_to(a) > .12: v = false; print("   klem bij ", a - Pl.UO, " -> ", b - Pl.UO); break
 				a = q
-			eis(v, "looproute van buiten naar de keuken is vrij"); var m: Vector3 = g.wereld.duw_stil(Pl.O + Vector3(16.1, 0, 1), .3); eis(m.distance_to(Pl.O + Vector3(16.1, 0, 1)) > .2, "door de muur kan niet")
+			eis(v, "looproute van buiten naar de keuken is vrij"); var m: Vector3 = g.wereld.duw_stil(Pl.UO + Vector3(16.1, 0, 4.9), .3); eis(m.distance_to(Pl.UO + Vector3(16.1, 0, 4.9)) > .2, "door de muur kan niet")
 			zet(Pl.LUIK)
 		3: e("dienst"); eis(S.dienst == 1, "dienst begonnen")
 		4: zet(Pl.KNECHT)

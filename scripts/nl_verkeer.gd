@@ -135,7 +135,7 @@ func _verder(w: Wagen) -> void:
 # ------------------------------------------------------------------ komen en gaan
 func _nieuw(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-3, 3), floori(p.y / 120.0) + r.randi_range(-1, 1)); var d := r.randi() % 4
-	if p.x > 4500.0:
+	if p.x > 3950.0:
 		var q_: Array = Wereld.Bolle.laad().strook(p, klok, r)
 		if q_.is_empty(): return false
 		k = q_[0]; d = q_[1]
@@ -159,7 +159,7 @@ func _nieuw(begin := false) -> bool:
 func _zicht(q: Vector2) -> bool:
 	## staat er geen huizenrij tussen camera en deze plek?
 	var a := Vector3(q.x, 1.2, q.y); var c := kijk.global_position; c.y = 1.4
-	if q.x > 4500.0: return Wereld.Bolle.laad().zicht(a, c)
+	if q.x > 3950.0: return Wereld.Bolle.laad().zicht(a, c)
 	for k in wereld.vakken:
 		if Vector2(k.x * 60.0 - (a.x + c.x) * .5, k.y * 120.0 - (a.z + c.z) * .5).length() > 170.0: continue
 		for b in wereld.vakken[k].d:
@@ -199,11 +199,11 @@ func _inhalen(w: Wagen) -> void:
 		if l > -3.0 and l < 38.0 and absf(z - br) < 1.5: tegen = true
 	if w.zij_doel == 0.0 and voor < 13.0 and w.stil > .8 and not tegen and not w.pad.knoop and w.pad.L - w.s > 24.0: w.zij_doel = br
 	elif w.zij_doel > 0.0 and (voor == INF and w.zij > .1 or w.pad.knoop or w.pad.L - w.s < 9.0): w.zij_doel = 0.0
-var trein = null
+var trein = null; var buiten := Vector2.ZERO      # waar je voor het laatst buiten stond
 func tot_halt(w: Wagen) -> float:
 	## meters rijden tot de plek waar deze wagen moet stoppen
 	var h: Dictionary = w.halt; var x := -w.s; var l: Array = [w.pad] + w.plan
-	if trein != null and (not w.spoed or w.has_meta("race")) and w.f.x > 4500.0:      # voor een dichte overweg
+	if trein != null and (not w.spoed or w.has_meta("race")) and w.f.x > 3950.0:      # voor een dichte overweg
 		var y := -w.s; for p in l.slice(0, 3):
 			if not p.has("rail"): p["rail"] = trein.snij(p)
 			if p.rail >= 0.0 and y + p.rail - 4.2 > -1.2 and trein.dicht(p): return maxf(0.0, y + float(p.rail) - 4.2)
@@ -217,9 +217,11 @@ func _weg(w: Wagen) -> void: botsen.vergeet(w); w.n.queue_free(); wagens.erase(w
 # ------------------------------------------------------------------ rijden
 func tik(dt: float) -> void:
 	if dt <= 0: return
-	klok += dt; teller += 1; var jp := Vector2(jebbe.position.x, jebbe.position.z); dichtbij.clear()
+	klok += dt; teller += 1; var jp := Vector2(jebbe.position.x, jebbe.position.z); dichtbij.clear(); var binnen: bool = jp.x > 14000.0
+	if not binnen: buiten = jp
 	for w in wagens.duplicate():
 		w.af = w.f.distance_to(jp)
+		if binnen and w.los and not w.speler and not w.op_afstand and w.f.distance_to(buiten) < 215.0: continue      # je bent ergens naar binnen: je auto blijft voor de deur staan
 		if w.op_afstand or w.speler or w.spoed and w.af < 230.0: pass
 		elif w.los and w.af < 215.0: pass      # een auto die geraakt of gebruikt is, blijft staan
 		elif not wereld.vakken.has(Vector2i(roundi(w.f.x / 60.0), roundi(w.f.y / 120.0))) or w.af > 215.0 or (not w.speler and not w.los and w.stil > 30.0 and w.af > 40.0 and not _in_beeld(w)):
@@ -264,6 +266,7 @@ func _denk(w: Wagen) -> void:
 	# voorrang op het eerstvolgende knooppunt
 	var kn: Dictionary = pad if pad.knoop else w.plan[0]; var tot: float = (kn.stop - w.s if pad.knoop else pad.L - w.s + kn.stop) - w.neus
 	var terug := 3.6 if kn.d % 2 == 0 and not kn.ring else .3      # zolang de neus nog in de zijstraat staat, kan de beurt terug naar de anderen
+	if w.toegang and stoplicht != null and not pad.knoop and tot > .6 and kn.van.x >= KN and not w.spoed and not stoplicht.mag(kn, w, tot): w.toegang = false      # stond nog in de rij toen het rood werd
 	if w.toegang and w.stil > 2.5 and tot > -terug and w.door != 0: w.toegang = false; w.straf = klok + 1.5
 	if not pad.knoop or tot > -terug:
 		if (not w.toegang and klok > w.straf and tot < w.v * w.v / 3.0 + 7.0) or (w.toegang and kn.ring and tot > w.v * w.v / 9.0 + .3): w.toegang = _mag(w, kn, tot)      # bij een rotonde blijf je kijken tot je er bent
@@ -325,7 +328,9 @@ func _stop(w: Wagen, gat: float) -> float:
 	return -n if n > 1.15 else (w.trek if gat > 6.0 else (.55 if w.v < .8 and gat > .7 else (-n if w.v > .5 else -.4)))
 func _volg(w: Wagen, gat: float, vq: float) -> float:
 	var s_ := 1.9 + maxf(0, w.v * 1.15 + w.v * (w.v - vq) / (2.0 * sqrt(w.trek * 2.2))); return w.trek * (1.0 - pow(w.v / maxf(w.pad.vm[0], 5.0), 4.0) - pow(s_ / maxf(gat, .25), 2.0))
+var stoplicht = null      # nl_stoplicht: rood is rood, behalve met zwaailicht
 func _mag(w: Wagen, kn: Dictionary, tot: float) -> bool:
+	if stoplicht != null and kn.van.x >= KN and not w.spoed and not stoplicht.mag(kn, w, tot): return false
 	for q in wagens:
 		if q == w: continue
 		if q.los:      # die houdt zich nergens aan: alleen afwachten als hij eraan komt

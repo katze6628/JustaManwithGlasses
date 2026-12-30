@@ -19,6 +19,7 @@ func tot(ok: bool, wat: String, max_ := 6.0) -> bool:
 	return false
 func _process(d: float) -> bool:
 	if not H.is_node_ready() or not G.is_node_ready(): return false
+	for q_ in [H, G]: q_.spel.pers.gezien = q_.dag.dag      # de scene met het personeel heeft een eigen test
 	f += 1; t += d; var h = H.spel; var g = G.spel; var P = h.Pl
 	if f == 5:
 		for w in [H, G]: w.verkeer.aantal = 0; w.buurt.aantal_f = 0; w.nat = 0.0

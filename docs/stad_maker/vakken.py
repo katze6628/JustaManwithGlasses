@@ -6,7 +6,7 @@ from shapely import prepared
 from collections import defaultdict,Counter
 from multiprocessing import Pool
 from lagen import deel,geo,lees
-from huis import zaad,KOZ as KOZI
+from huis import zaad,dozen,KOZ as KOZI
 from basis import *
 MAT=['asfalt','keper','elleboog','parkeer','betonlicht','gras','fietspad','tegel','terras','aarde','wit','water','beton','steenkade','zand','grind','kunststof','hout','muur','pan','platdak','ver']
 CX,CZ=60,120; H=Rooster(np.load('uit/H2.npy',mmap_mode='r'),GX0,GZ0,STAP); R=np.load('uit/R.npy',mmap_mode='r'); Dk,DEK0=pickle.load(open('uit/dek2.pkl','rb')); NET=pickle.load(open('uit/net.pkl','rb'))
@@ -82,6 +82,17 @@ def celmaat(ox,oz):
         i=np.floor((X-ox)/c);j=np.floor((Z-oz)/c); x0=ox+i*c;z0=oz+j*c; a=(X-x0)/c;b=(Z-z0)/c; e=np.abs((H(x0,z0)*(1-a)+H(x0+c,z0)*a)*(1-b)+(H(x0,z0+c)*(1-a)+H(x0+c,z0+c)*a)*b-y)
         if np.percentile(e,97)<.035: return c
     return 6
+_spy=None
+def SPY(q):
+    """hoogte van de rails: het lengteprofiel van de spoorlijn, of anders de grond"""
+    global _spy
+    if _spy is None:
+        from scipy.spatial import cKDTree
+        P=[]
+        for l in json.load(open('uit/trein.json')):
+            a=np.array(l,float); s=np.r_[0,np.cumsum(np.hypot(np.diff(a[:,0]),np.diff(a[:,2])))]; t=np.arange(0,s[-1],.5); P.append(np.c_[np.interp(t,s,a[:,0]),np.interp(t,s,a[:,1]),np.interp(t,s,a[:,2])])
+        P=np.concatenate(P); _spy=(cKDTree(P[:,[0,2]]),P[:,1])
+    d,k=_spy[0].query(np.asarray(q)[:2]); h_=Dk.get((int(np.floor(q[0])),int(np.floor(q[1]))),float(H(*np.asarray(q)[:2]))); return _spy[1][k] if d<1.8 else h_
 def init():
     global BRD
     BRD=pickle.load(open('uit/borden.pkl','rb')); WEGH=set()
@@ -92,8 +103,8 @@ def init():
             x0,z0,x1,z1=vlak(g); a,b=u['pol'].min(0),u['pol'].max(0)
             if (a[0]<x0+3 or a[1]<z0+3 or b[0]>x1-3 or b[1]>z1-3) and G.Polygon(u['pol']).buffer(0).intersects(sy): WEGH.add(u['id'])
     print('huizen op de ringweg weggelaten',len(WEGH))
-    global LG,LT,HU,HT,PC,PT_,SP,SV,MU,MT_,OB,OT,RNG,NAMEN,DEK,DT,SPOOR,GEVEL
-    LG=[]; HU=defaultdict(list); PC=[]; MU=[]; OB=[]; DEK=[dict(d) for d in DEK0]; SPOOR=[]
+    global KM,KMT,LG,LT,HU,HT,PC,PT_,SP,SV,MU,MT_,OB,OT,RNG,NAMEN,DEK,DT,SPOOR,GEVEL
+    KM=[]; LG=[]; HU=defaultdict(list); PC=[]; MU=[]; OB=[]; DEK=[dict(d) for d in DEK0]; SPOOR=[]
     for g in REG:
         LG+=[q for q in pickle.load(open(f'uit/lagen_{g}.pkl','rb')) if not q['dek']]
         if os.path.exists(f'uit/huis_{g}.pkl'):
@@ -103,12 +114,17 @@ def init():
         for f in json.load(open(f'ruw/perceel_{g}.json')):
             for q in deel(geo(g,f['g'])):
                 if q.area<60000: PC.append(q)
-        for f in lees(g,'scheiding_lijn')+lees(g,'scheiding_vlak'):
+        for f in lees(g,'scheiding_vlak'):      # keermuren en kademuren: met hun echte vorm
+            for q in deel(geo(g,f['g'])):
+                if q.area>.15: KM.append(q.simplify(.03))
+        for f in lees(g,'scheiding_lijn'):
             t=str(f['p'].get('plus_type') if f['p'].get('plus_type')!='niet-bgt' else '')or str(f['p'].get('bgt_type') or f['p'].get('type')); t=next((str(f['p'][k]) for k in('bgt_type','type','plus_type') if f['p'].get(k) and f['p'][k]!='niet-bgt'),'')
             if t in('muur','hek','geluidsscherm','draadraster'): MU.append((t,shapely.transform(G.shape(f['g']),lambda a: np.c_[plan(g,a[:,0],a[:,1])])))
         for f in lees(g,'overigbouwwerk'):
             t=next((str(f['p'][k]) for k in('plus_type','type','bgt_type') if f['p'].get(k) and f['p'][k]!='niet-bgt'),'')
-            for q in deel(geo(g,f['g'])): OB.append((t,q.simplify(.05),g))
+            for q in deel(geo(g,f['g'])):
+                if g=='k' and q.intersects(G.box(-1479.0,-326.0,-1449.7,-297.0)): continue      # hier staat de sloperij
+                OB.append((t,q.simplify(.05),g))
         for f in lees(g,'kunstwerkdeel_vlak'):
             if 'steiger' in json.dumps(f['p']) or 'perron' in json.dumps(f['p']):
                 for q in deel(geo(g,f['g'])): DEK.append(dict(g=q.simplify(.05),m='hout' if 'steiger' in json.dumps(f['p']) else 'tegel',r=0,h=0,s='steiger',soort=1,reg=g))
@@ -136,21 +152,32 @@ def init():
                 if b.distance(G.Point(x+.5,z+.5))<1.5: Dk[(int(x),int(z))]=float(H(x+.5,z+.5))
     gr_=rand.difference(wg).difference(wu)
     for q in deel(gr_): LG.append(dict(g=q,m='gras',r=5,h=0,n=0,s='wei',syn=1))
-    LT=STRtree([q['g'] for q in LG]); PT_=STRtree(PC); MT_=STRtree([m[1] for m in MU]); OT=STRtree([o[1] for o in OB]); DT=STRtree([d['g'] for d in DEK])
+    LT=STRtree([q['g'] for q in LG]); PT_=STRtree(PC); KMT=STRtree(KM); MT_=STRtree([m[1] for m in MU]); OT=STRtree([o[1] for o in OB]); DT=STRtree([d['g'] for d in DEK])
     HT={}; 
     global HA,HAT; HA=[u for l in HU.values() for u in l]; HAT=STRtree([G.Polygon(u['pol']) for u in HA]); 
     SP=pickle.load(open('uit/spul.pkl','rb')); SV=defaultdict(lambda: defaultdict(list)); NAMEN={n:i for i,n in enumerate(sorted({q[4] for q in SP['naam']}|{e['n'] for e in NET['E'] if e['n']}))}
     for t,l in SP.items():
         for q in l: SV[(round(q[1]/CX),round(q[2]/CZ))][t].append(q)
 TOR={q['id']:q for q in json.load(open('uit/torens.json')).values()}
-SUPER={'0193100000059708','0193100000059709','0193100000064316','0193100000062895','0193100000067485','0193100000071322'}; SKL=[(.34,.035,.03),(.62,.42,.03),(.05,.22,.09),(.16,.085,.05),(.04,.12,.34),(.50,.17,.03)]      # rood geel groen bruin blauw oranje
+UITB='0166100000013335'; SLAG='0166100000013622'; SUPER={'0193100000059708','0193100000059709','0193100000064316','0193100000062895','0193100000067485','0193100000071322'}; SKL=[(.34,.035,.03),(.62,.42,.03),(.05,.22,.09),(.16,.085,.05),(.04,.12,.34),(.50,.17,.03)]      # rood geel groen bruin blauw oranje
 VZM=['terras','tegel','gras','aarde','elleboog','gras','tegel']; AZM=['gras','terras','gras','tegel','gras','elleboog']
 _ln=[None,None]
+_sp=[None]
+def SPG():
+    if _sp[0] is None: _sp[0]=O.unary_union(SPOOR) if SPOOR else G.Point(9e9,9e9); shapely.prepare(_sp[0])
+    return _sp[0]
+_tr=[None]
+def perronh(g):
+    """een perron ligt net boven het spoor ernaast, niet op de hoogte van de tunnel eronder"""
+    from scipy.spatial import cKDTree
+    if _tr[0] is None: p=np.concatenate([np.array(t,float) for t in json.load(open('uit/trein.json'))]); _tr[0]=(cKDTree(p[:,[0,2]]),p[:,1])
+    c=np.array(g.exterior.coords)[:,:2]; d,i=_tr[0][0].query(c)
+    return float(np.median(_tr[0][1][i]))+.62 if np.median(d)<30 else float(np.median(H(c[:,0],c[:,1])))+.55
 def vrijstuk(a,b,mi):
     """een schutting of muur niet over een rijstrook of looppad: alleen de vrije stukken"""
     from scipy.spatial import cKDTree
     if _ln[0] is None: _ln[0]=cKDTree(np.load('uit/stroken.npy')); _ln[1]=cKDTree(np.load('uit/lopen.npy'))
-    L=np.hypot(*(b-a)); n=max(2,int(L/.35)+1); p=a+(b-a)*np.linspace(0,1,n)[:,None]; ok=(_ln[0].query(p)[0]>1.15)&(_ln[1].query(p)[0]>.42)
+    L=np.hypot(*(b-a)); n=max(2,int(L/.35)+1); p=a+(b-a)*np.linspace(0,1,n)[:,None]; ok=(_ln[0].query(p)[0]>1.15)&(_ln[1].query(p)[0]>.42)&(shapely.distance(SPG(),shapely.points(p))>1.75)
     if ok.all(): return [(a,b)]
     u=[]; i=0
     while i<n:
@@ -172,7 +199,7 @@ def bouw(k):
     hu=HU.get(k,[]); buurt=[HA[i] for i in HAT.query(bx.buffer(6))]
     vp=O.unary_union([G.Polygon(u['pol']).buffer(0) for u in buurt]) if buurt else G.Polygon()
     if buurt: 
-        im=teken([(q,1) for q in deel(vp)],ox-30,oz-60,120,240,0); ras[(im==1)&(ras!=1)&(ras!=2)]=6
+        tun=[G.Polygon(t_).buffer(.1) for u in buurt for t_ in u.get('tun',[])]; im=teken([(q,1) for q in deel(vp.difference(O.unary_union(tun)) if tun else vp)],ox-30,oz-60,120,240,0); ras[(im==1)&(ras!=1)&(ras!=2)]=6
     # vlakken knippen; wat later komt (kleiner of hoger) wint
     geh=[]; bezet=G.Polygon()
     for q in reversed(ls):
@@ -242,7 +269,7 @@ def bouw(k):
             st=d['s']=='steiger'; c=d['g'].intersection(bx)
             if st: 
                 b=d['g'].centroid; nw=[q['p'] for q,_ in wt]; yy=(min(nw) if nw else float(H(b.x,b.y))-.6)+.65; hf=lambda x,z,yy=yy: np.full(np.shape(np.atleast_1d(x)),yy); 
-                if d['m']=='tegel': yy=float(H(b.x,b.y))+.55
+                if d['m']=='tegel': yy=perronh(d['g'])
             else: hf=D
             d['hf']=hf
             for w in deel(c): vlak_(T,d['m'],w,hf if st else D,(-.07 if d['r']==1 else 0)+(0 if st else 0),7.5,(ox,oz))
@@ -257,7 +284,21 @@ def bouw(k):
             if dd is None: continue
             y=dd['hf'](np.array([a[0],b[0]]),np.array([a[1],b[1]])); buiten=mid+n*.9; yb=float(H(*buiten)); i=int((buiten[0]-GX0)*2);j=int((buiten[1]-GZ0)*2); c0=R[j,i] if 0<=j<R.shape[0] and 0<=i<R.shape[1] else 5; diep=c0==2 or y.mean()-yb>.7
             g_=links(a,b,n); yy=y if g_[0] is a else y[::-1]; T.wand('beton' if dd['m']!='hout' else 'hout',2,*g_,(yy[0],yy[1],yy[0]-.63,yy[1]-.63))
-            if diep and dd['s']!='steiger' and L>.25: X['k'].append([*np.round(a,2),*np.round(b,2),round(float(y[0]),2),round(float(y[1]),2)])
+            if diep and dd['s']!='steiger' and L>.25 and SPG().distance(G.LineString([a,b]))>1.6: X['k'].append([*np.round(a,2),*np.round(b,2),round(float(y[0]),2),round(float(y[1]),2)])
+    # ------------------------------------------------ keermuren
+    for i in KMT.query(bx):
+        q=KM[i]; c=q.intersection(bx)
+        if c.is_empty or c.area<.01: continue
+        def top(x,z):
+            x=np.atleast_1d(np.asarray(x,float)); z=np.atleast_1d(np.asarray(z,float)); y=np.max([H(x+dx,z+dz) for dx,dz in((1.3,0),(-1.3,0),(0,1.3),(0,-1.3),(.9,.9),(-.9,-.9),(.9,-.9),(-.9,.9))],0)+.18; dk_=np.array([Dk.get((int(np.floor(a_)),int(np.floor(b_))),99.) for a_,b_ in zip(x,z)]); return np.minimum(y,dk_-.65)
+        for w in deel(c):
+            for x in heel(w): T.add('beton',0,x,top)
+        for a,b in ringen(q):
+            mid=(a+b)/2; d=b-a; L=np.hypot(*d)
+            if L<.05 or not bi.contains(G.Point(mid)): continue
+            for a_,b_ in ((a+(b-a)*k/max(1,int(L/3)),a+(b-a)*(k+1)/max(1,int(L/3))) for k in range(max(1,int(L/3)))):
+                n=np.array([-d[1],d[0]])/L; n=-n if q.contains(G.Point(mid+n*.02)) else n; g_=links(a_,b_,n); y=top(np.array([g_[0][0],g_[1][0]]),np.array([g_[0][1],g_[1][1]])); on=np.array([float(np.min([H(p_[0]+n[0]*r_,p_[1]+n[1]*r_) for r_ in(.3,1.0,2.0)])) for p_ in g_[:2]])-.35; on=np.minimum(on,y-.2); T.wand('beton',2,*g_,(float(y[0]),float(y[1]),float(on[0]),float(on[1])))
+        for d_ in dozen(q): obb.append([*d_[:6],-5.0,float(top(d_[0],d_[1])[0]),2])
     # witte strepen
     for e in SE.get(k,[]):
         for a,b,br in e:
@@ -268,7 +309,7 @@ def bouw(k):
         c=s.intersection(bx)
         for l in ([c] if c.geom_type=='LineString' else getattr(c,'geoms',[])):
             if l.geom_type=='LineString' and l.length>.5:
-                n=max(1,int(l.length/6)); p=np.array([l.interpolate(v).coords[0][:2] for v in np.linspace(0,l.length,n+1)]); X.setdefault('r',[]).extend([[*np.round(a,2),*np.round(b,2)] for a,b in zip(p[:-1],p[1:])])
+                n=max(1,int(l.length/6)); p=np.array([l.interpolate(v).coords[0][:2] for v in np.linspace(0,l.length,n+1)]); X.setdefault('r',[]).extend([[*np.round(a,2),*np.round(b,2),*[round(float(SPY(q_)),2) for q_ in(a,b)]] for a,b in zip(p[:-1],p[1:])])
     # ------------------------------------------------ gebouwen
     huisb=[]; muurb=[]; raamb=[]; lijstb=[]; dakb=[]; sch=[]; u8=lambda v: [int(min(255,max(0,round(float(c)*255)))) for c in v]
     def huis_(kl,zd,wt,pan,y0,rm,muren,dak):
@@ -288,6 +329,8 @@ def bouw(k):
                     if pc_ is None or pc_.area<.3: continue
                     p=np.array(G.polygon.orient(pc_).exterior.coords)[:-1]; ra=[r for r in ra if r[2]+r[4]/2<tr['cut']-.3]; li=[l for l in li if max(l[1],l[3])<tr['cut']-.3]
             if tr and tr.get('kaal') and rect.contains(G.Point(mx,mz)): ra=[]
+            if u['id']==UITB and u['front'] and math.cos(hk-math.atan2(u['front'][2],u['front'][3]))>.97: ra=[]; li=[]      # de gevel van De Uitbuiter staat in het spel zelf
+            if u['id']==SLAG and u['front'] and math.cos(hk-math.atan2(u['front'][2],u['front'][3]))>.97: yb_=p[:,1].min()+3.35; ra=[r for r in ra if r[2]-r[4]/2>yb_]; li=[l for l in li if min(l[1],l[3])>yb_]      # de pui van de slagerij ook
             ms.append((mx,mz,hk,p,[struct.pack('<4B4h4B',r[0],int(r[5])+2*int(r[6]==2)+4*KOZI.index(u['koz'])+32*int(r[0]==6 and r[6]==1),zaad(u['id'],round(r[1],1),round(r[2],1))%256,0,*map(int,cm(r[1:5])),*u8(u['dk'] if r[0] in(5,7,8,9) or (r[0]==6 and r[6]==1) else u['kl']),0) for r in ra[:250]],[struct.pack('<4hBB',*map(int,cm(l[:4])),l[4],0) for l in li[:250]]))
         t,nn=u['dak']; t=t.astype(float)
         if tr and len(t): weg_=np.array([rect.contains(G.Point(q_[0],q_[2])) for q_ in t.mean(1)])&(t[:,:,1].max(1)>tr['cut']-.5); t,nn=t[~weg_],nn[~weg_]; r_=tr['rect']; pl_=np.zeros((0,3,3)) if tr.get('kaal') else np.array([[[r_[a][0],tr['cut'],r_[a][1]] for a in q_] for q_ in((0,1,2),(0,2,3))]); t=np.concatenate([t,pl_]); nn=np.concatenate([nn,[[0,1.,0]]*len(pl_)]) if len(pl_) else nn
@@ -375,7 +418,7 @@ def bouw(k):
         l=[q for q in pts(t) if vrij(q)]
         if l: X.setdefault(c,[]).extend([[*r2(q,3),richting(q)] for q in l])
     X['wz']=[q for q in BRD[0] if (round(q[0]/CX),round(q[1]/CZ))==k]; X['kom']=[q for q in BRD[1] if (round(q[0]/CX),round(q[1]/CZ))==k]
-    X['f']=[[*[round(v,2) for v in u['front']],u['soort'],u['jr'],u['id'],1 if 'winkel' in u['doel'] or 'bijeenkomst' in u['doel'] else 0] for u in hu if u['front']]
+    X['f']=[[*[round(v,2) for v in u['front']],u['soort'],u['jr'],u['id'],1 if 'winkel' in u['doel'] or 'bijeenkomst' in u['doel'] else 0] for u in hu if u['front'] and u['id'] not in(UITB,SLAG,'0166100000000668')]
     # deel A: raster + dozen + dek
     u_=np.unique(ras); A=struct.pack('<B',int(u_[0]) if len(u_)==1 else 255)+(b'' if len(u_)==1 else ras.tobytes()); ob=np.array(obb,np.float32).reshape(-1,9); A+=struct.pack('<I',len(ob))+ob.tobytes()
     if ras2 is not None and ras2.any():

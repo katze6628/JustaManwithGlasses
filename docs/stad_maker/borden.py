@@ -44,7 +44,7 @@ if __name__=='__main__':
     for e in E:
         if e.get('syn') and e['g']=='r' and e['n'] not in N['ring']:
             for s,z in((e['p'],0),(e['p'][::-1],1)):
-                x0=min(abs(s[0][0]-v) for v in(-1230,3330,4430)); z0=min(abs(s[0][1]-v) for v in(-2330,2330,7290))
+                x0=min(abs(s[0][0]-v) for v in(-1830,3330,4430)); z0=min(abs(s[0][1]-v) for v in(-2330,2330,7290))
                 if min(x0,z0)<8 or (e['r'] and z==0): continue      # s begint bij de plaats
                 d=(s[0]-s[min(4,len(s)-1)]); d/=np.hypot(*d); rn=np.array([-d[1],d[0]]); p=next((q_ for m_ in(3,5,8,12,16) for o_ in(1.5,2.2,3.0) for q_ in[s[min(m_,len(s)-1)]+rn*(e['w']/2+o_)] if naast(q_) and ras(q_) not in(1,2,3,6)),None)
                 if p is not None: KOM.append([round(float(p[0]),2),round(float(p[1]),2),round(math.atan2(-d[0],-d[1]),3),plaats(*s[0])])

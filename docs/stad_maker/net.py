@@ -7,6 +7,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.ndimage import gaussian_filter1d,median_filter
 from raster import C,teken
 from basis import *
+def plaats(s):      # straatnamen blijven echt, alleen de plaatsnamen niet
+    import re; return re.sub(r'\b(Kampen|Zwolle|IJsselmuiden)\b',lambda m:{'Kampen':'Kampfen','Zwolle':'Bolle','IJsselmuiden':'Iesselmuden'}[m[1]],s)
 def naam(s):
     for a,b in(('IJsselmuiden','Iesselmuden'),('IJssel','Iessel'),('Zwolle','Bolle'),('Zwolse','Bolse'),('Zwols','Bols'),('Kamper','Kampfer'),('Kampen','Kampfen')): s=s.replace(a,b)
     return s
@@ -40,7 +42,7 @@ for g in REG:
             kr=min(n,9)|1; dr=median_filter(dr,kr); dl=median_filter(dl,kr); br=float(np.median(dr+dl)) if ok.sum()>=2 else 4.5; sh=np.clip((dr-dl)/2,-2.2,2.2)
             if kr>3: sh=gaussian_filter1d(sh,2.0)
             s2=s+nn*sh[:,None]; hw=Counter(rb[i]['m'] for i in rt.query(l) if rb[i]['g'].intersects(l)).most_common(1); hw=hw[0][0] if hw else 'asfalt'; niv=max([rb[i]['n'] for i in rt.query(k) if rb[i]['g'].intersection(k).length>.4*k.length] or [0])
-            E.append(dict(a=aa,b=bb,p=s2,w=br,r={'B':0,'H':1,'T':-1}[p['rijrichtng']],n=naam(p['sttNaam'] or ''),m=hw,frc=int(p['frc'] or 7),beh=p['wegbehsrt'],bst=p['bstCode'],niv=niv,g=g,L=k.length))
+            E.append(dict(a=aa,b=bb,p=s2,w=br,r={'B':0,'H':1,'T':-1}[p['rijrichtng']],n=plaats(p['sttNaam'] or ''),m=hw,frc=int(p['frc'] or 7),beh=p['wegbehsrt'],bst=p['bstCode'],niv=niv,g=g,L=k.length))
     print(g,'wegvakken',sum(e['g']==g for e in E),af.most_common(9),flush=True)
 # T omdraaien
 for e in E:

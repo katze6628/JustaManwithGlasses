@@ -63,7 +63,7 @@ static func bouw(b, n: String, v: int) -> void:
 		"halte": b.rond("mast", Vector3.ZERO, Vector3(0, 2.6, 0), .03, .03, 8); b.doos("blauw", Vector3(0, 2.4, .04), Vector3(.45, .45, .03)); b.doos("creme", Vector3(0, 1.4, .05), Vector3(.32, .45, .03))
 static func _blad(b, k: String, r: RandomNumberGenerator, p: Vector3, m: float) -> void:
 	var n := Vector3(r.randf_range(-1, 1), r.randf_range(.1, 1), r.randf_range(-1, 1)).normalized(); var u := n.cross(Vector3(r.randf() - .5, r.randf() - .5, r.randf() - .5)).normalized() * m; var w := n.cross(u); b.vlak(k, p - u, p - w * .75, p + u, p + w * .75, n, [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)], u.normalized(), Vector2.ZERO, Color(r.randf_range(.45, 1.0), r.randf(), 0))
-const LOS := {"bk": "bank", "af": "afvalbak:1", "pt": "picknick", "pa": "paaltje", "bo": "paaltje", "br": "brievenbus", "rz": "zuil", "ku": "kunst", "ft": "fontein", "vm": "vlag", "bb": "bloembak", "bm": "bovenleiding", "sb": "slagboom", "co": "container", "vr": "stoplicht", "hp": "halte", "ka": "kast", "ab": "abri", "fr": "nietje"}
+const LOS := {"bk": "bank", "af": "afvalbak:1", "pt": "picknick", "pa": "paaltje", "bo": "paaltje", "br": "brievenbus", "rz": "zuil", "ku": "kunst", "ft": "fontein", "vm": "vlag", "bb": "bloembak", "bm": "bovenleiding", "sb": "slagboom", "co": "container", "hp": "halte", "ka": "kast", "ab": "abri", "fr": "nietje"}
 const BREED := {"bk": Vector3(.9, .5, .3), "pt": Vector3(.9, .7, .8), "rz": Vector3(.6, 3, .6), "ku": Vector3(.5, 2, .5), "ft": Vector3(1.7, .5, 1.7), "bb": Vector3(.55, .5, .55), "co": Vector3(.7, 1.2, .55), "ka": Vector3(.6, 1.1, .25), "br": Vector3(.43, 1.3, .2), "vr": Vector3(.06, 3, .06), "vm": Vector3(.06, 5, .06), "bm": Vector3(.12, 6, .12), "pa": Vector3(.055, .9, .055)}
 static func zet(S, w, k: Vector2i, v: Dictionary, o: Dictionary, q: RandomNumberGenerator) -> void:
 	for c in LOS:
@@ -81,6 +81,7 @@ static func zet(S, w, k: Vector2i, v: Dictionary, o: Dictionary, q: RandomNumber
 		for i in c: w._mm(v, "hekwerk", Transform3D(Basis(d, Vector3.UP, d.normalized().cross(Vector3.UP).normalized()), x + d * i))
 	for a in o.get("r", []): lijn(S, w, k, v, a, "rails", 1.0)
 static func lijn(S, w, k: Vector2i, v: Dictionary, a: Array, n: String, maat: float) -> void:
-	var x: Vector3 = S._op(a[0], a[1], k); var y: Vector3 = S._op(a[2], a[3], k); var L := x.distance_to(y); if L < .1: return
+	var x: Vector3 = S._op(a[0], a[1], k); var y: Vector3 = S._op(a[2], a[3], k); if a.size() > 5: x.y = a[4]; y.y = a[5]
+	var L := x.distance_to(y); if L < .1: return
 	var c := maxi(1, roundi(L / maat)); var d := (y - x) / c
 	for i in c: w._mm(v, n, Transform3D(Basis(d / maat, Vector3.UP, d.normalized().cross(Vector3.UP).normalized()), x + d * i))

@@ -4,7 +4,7 @@ var g; var f := 0; var s := 0; var t := 0.0; var goed := 0; var fout := 0; var a
 func eis(ok: bool, wat: String) -> void:
 	if ok: goed += 1; print("goed  ", wat)
 	else: fout += 1; print("FOUT  ", wat)
-func ga(p: Vector3) -> void: g.jebbe.plaats(Vector3(p.x, 0, p.z), PI / 2); g.vorig_p = Vector3.INF; g.cy = PI
+func ga(p: Vector3) -> void: g.jebbe.plaats(Vector3(p.x, g.Wereld.hoogte(p), p.z), PI / 2); g.vorig_p = Vector3.INF; g.cy = PI
 func verder() -> void: s += 1; t = 0.0
 func auto_(klem: String):
 	var w = g.verkeer.uit_parkeervak(g.wereld.autos.values()[0]); var P: Vector3 = g.spel.sloop.PERS; w.pos = Vector2(P.x, P.z); w.fwd = Vector2(1, 0); w.vel = Vector2.ZERO; g.verkeer.botsen._na(w); w.set_meta("klem", klem); return w

@@ -13,7 +13,7 @@ const ORDERS := [
 	["Knorretje_NL", "Drie bakjes gehakt van iemand met een vast contract.", {"gehakt": 3}, "", 330], ["De Stal, afdeling inkoop", "Twee benen en een lever. Op factuur. Onder vermelding van 'kantinefeest'.", {"been": 2, "lever": 1}, "", 450]]
 const VRIJ := ["%s is vrij en laat een recensie achter: 'Vriendelijk personeel, weinig beenruimte.'", "%s rent weg en eet voortaan alleen nog bonen.", "%s bedankt je, en vraagt of je ook naar het station rijdt.", "%s is weer thuis. Niemand gelooft het verhaal."]
 var g; var spel; var wagen = null; var lading: Array = []; var geld := 0; var vrd := {}; var gezegend := 0; var up := {}; var hok: Array = []; var order := -1; var gedaan := 0; var teller := 0; var stijl := ""
-var node: Node3D; var stal: Array = []; var bak: Node3D; var vak_oud := ""; var klanten: Array = []; var kl_t := 4.0; var mach_t := 0.0; var bons := 9.0; var klok := 0.0; var machine: Node3D; var molen: Node3D; var altaar: Node3D; var krat; var bezig := 0.0; var staat := {}
+var pand: Node3D; var pui: Node3D = null; var pui_t := 0.0; var node: Node3D; var stal: Array = []; var bak: Node3D; var vak_oud := ""; var klanten: Array = []; var kl_t := 4.0; var mach_t := 0.0; var bons := 9.0; var klok := 0.0; var machine: Node3D; var molen: Node3D; var altaar: Node3D; var krat; var bezig := 0.0; var staat := {}
 static var _mat := {}
 static func stuk(n: String) -> Mesh: return load("res://assets/slager/%s.res" % n)
 static func huid(ruw := .32) -> StandardMaterial3D:
@@ -26,7 +26,7 @@ func start(m, s) -> void:
 		geld = maxi(0, int(cf.get_value("zaak", "geld", 0))); gezegend = maxi(0, int(cf.get_value("zaak", "gezegend", 0))); var a = cf.get_value("zaak", "voorraad", {}); var u = cf.get_value("zaak", "upgrades", [])
 		if a is Dictionary: for k in DEEL: vrd[k] = clampi(int(a.get(k, 0)), 0, 999)
 		if u is Array: for k in u: if UP.has(k): up[k] = true
-	_bouw_up()
+	_bouw_up(); _pand()
 func bewaar() -> void:
 	if spel.samen() and not g.net.is_host(): return      # bij samen spelen is het de zaak van de host
 	var cf := ConfigFile.new(); cf.set_value("zaak", "geld", geld); cf.set_value("zaak", "voorraad", vrd); cf.set_value("zaak", "upgrades", up.keys()); cf.set_value("zaak", "gezegend", gezegend); cf.save(PAD)
@@ -46,9 +46,11 @@ func ruimte() -> int: return 4 if up.has("bus") else 1
 func wagen_bij(d: float) -> bool: return _wagen_ok() and Vector2(wagen.pos.x - g.jebbe.position.x, wagen.pos.y - g.jebbe.position.z).length() < d
 func wat() -> Array:
 	if spel.film.bezig or g.verkeer.rijdt or bezig > 0.0: return []
-	if _bij(Sl.O + Vector3(22, 0, -4), 26.0):
-		if _bij(Sl.SLEUTEL, 1.5): return ["sl_bus", "E   bedrijfsbusje pakken"] if not _wagen_ok() or not wagen_bij(25.0) else ["", "Het busje staat klaar op de oprit"]
-		if lading.size() and _wagen_ok() and Vector2(wagen.pos.x - Sl.LAAD.x, wagen.pos.y - Sl.LAAD.z).length() < 15.0 and (_bij(Sl.LAAD, 4.0) or wagen_bij(3.6)): return ["sl_uit", "E   %s uitladen      G   loslaten" % _namen(lading)] if hok.size() + lading.size() <= 8 else ["", "De scharrelruimte is vol"]
+	if lading.size() and _wagen_ok() and Vector2(wagen.pos.x - Sl.SDEUR.x, wagen.pos.y - Sl.SDEUR.z).length() < 26.0 and (_bij(Sl.SDEUR, 3.0) or wagen_bij(3.6)): return ["sl_uit", "E   %s uitladen      G   loslaten" % _namen(lading)] if hok.size() + lading.size() <= 8 else ["", "De scharrelruimte is vol"]
+	if _bij(Sl.SDEUR, 1.7): return ["sl_in", "E   Slagerij Het Lieve Mensje"]
+	if _bij(Sl.O + Vector3(22, 0, 1), 26.0):
+		if _bij(Sl.UIT, 1.1): return ["sl_weg", "E   naar buiten"]
+		if _bij(Sl.SLEUTEL, 1.5): return ["sl_bus", "E   bedrijfsbusje pakken"] if not _wagen_ok() or Vector2(wagen.pos.x - Sl.BUS.x, wagen.pos.y - Sl.BUS.z).length() > 25.0 else ["", "Het busje staat klaar voor de deur"]
 		if _bij(Sl.STROOM, 1.7): return ["sl_slacht", "E   volgende: %s" % hok[0].wie.capitalize()] if hok.size() else ["", "De scharrelruimte is leeg. Haal eerst iemand op."]
 		if hok.size() and _bij(Sl.HOK + Vector3(-1.6, 0, -1.4), 2.2): return ["sl_hok", "E   hek openzetten en iedereen loslaten"]
 		if _bij(Sl.KANTOOR, 1.4): return ["sl_pc", "E   computer: uitbreiden en bestellingen"]
@@ -68,8 +70,10 @@ func _namen(l: Array) -> String: return ", ".join(l.map(func(q): return q.wie.ca
 func doe(w: String) -> void:
 	match w:
 		"sl_bus": _bus()
+		"sl_in": spel.uitb._stap(Sl.BINNEN, -PI / 2)
+		"sl_weg": spel.uitb._stap(Vector3(Sl.SDEUR.x, g.Wereld.hoogte(Sl.SDEUR), Sl.SDEUR.z), atan2(-Sl.SN.x, -Sl.SN.y))
 		"sl_pak": _pak(_prooi())
-		"sl_uit": spel.meld("slager", {"a": "uitladen", "l": lading.duplicate(true)}); lading = []; g.sfx.speel("deur", Sl.LAAD, 2)
+		"sl_uit": spel.meld("slager", {"a": "uitladen", "l": lading.duplicate(true)}); lading = []; g.sfx.speel("deur", g.jebbe.position, 2)
 		"sl_hok": spel.meld("slager", {"a": "vrij"})
 		"sl_slacht": _slachtkeus()
 		"sl_pc": _pc()
@@ -94,7 +98,8 @@ func _bus() -> void:
 	if _wagen_ok():
 		if lading.size(): g.rijder.zeg("Je busje staat ergens met %s erin. Ga dat eerst halen." % _namen(lading), 4.0); return
 		if not wagen.op_afstand: g.verkeer._weg(wagen)
-	wagen = g.verkeer.uit_parkeervak({"p": Sl.BUS, "yaw": PI / 2, "t": 2, "c": Color(.80, .78, .74), "k": 5, "nodes": [], "v": {"d": []}, "box": AABB()}); _beplak(); g.sfx.speel("tik", Sl.SLEUTEL, 2, .8); g.rijder.zeg("Het busje staat op de oprit. Haal iemand van straat: zet het busje in de buurt, stap uit en ga naast iemand staan.", 8.0)
+	if g.jebbe.position.x > 14000.0: g.verkeer.buiten = Vector2(Sl.SDEUR.x, Sl.SDEUR.z)
+	wagen = g.verkeer.uit_parkeervak({"p": Sl.BUS, "yaw": atan2(-.672, -.741), "t": 2, "c": Color(.80, .78, .74), "k": 5, "nodes": [], "v": {"d": []}, "box": AABB()}); _beplak(); g.sfx.speel("tik", Sl.SLEUTEL, 2, .8); g.rijder.zeg("Het busje staat voor de deur, in de Oudestraat. Haal iemand van straat: zet het busje in de buurt, stap uit en ga naast iemand staan.", 8.0)
 func _beplak() -> void:
 	## naam op de zijkanten, en de grote versie heeft een koelbak op het dak
 	if not _wagen_ok(): return
@@ -187,10 +192,10 @@ func gebeurt(d: Dictionary, wie: int) -> void:
 				var o: Array = ORDERS[order]
 				for k in o[2]: vrd[k] -= o[2][k]
 				geld += ORDERS[order][4]; gedaan += 1; _zeg("Verstuurd aan %s. + € %d\nRecensie: \"Discreet verpakt. Zat een haar in.\"" % [ORDERS[order][0], ORDERS[order][4]], 6.0); order = -1; g.sfx.speel("kassa", Sl.KANTOOR + Vector3(0, 1, 0), 2); bewaar()
-func _zeg(t: String, d := 5.0) -> void: if _bij(Sl.O + Vector3(22, 0, -2), 26.0): g.rijder.zeg(t, d)
+func _zeg(t: String, d := 5.0) -> void: if _bij(Sl.O + Vector3(22, 0, 1), 26.0): g.rijder.zeg(t, d)
 func _laat(q: Dictionary, ik_: bool) -> void:
 	_zeg(VRIJ.pick_random() % q.wie.capitalize(), 6.0)
-	if ik_ or g.net.spelers.is_empty(): _terug(q, Sl.LAAD)
+	if ik_ or g.net.spelers.is_empty(): _terug(q, Sl.SDEUR)
 func geslacht(d: Dictionary) -> void:
 	## van het hok naar de toonbank; de scene is alleen beeld
 	for i in hok.size(): if hok[i].wie == str(d.get("wie", "")): hok.remove_at(i); break
@@ -205,9 +210,26 @@ func _in_machine() -> void:
 	var q: Dictionary = hok.pop_front(); mach_t = 9.0; staat["mach"] = q; staat["uit"] = 0
 	if aan(): Stem.speel("film_%s_vang" % q.wie, machine, 1.2, 2.0)
 # ------------------------------------------------------------------ elk beeld
-func aan() -> bool: return g.wereld.vakken.has(Sl.VAK) and _bij(Sl.O, 120.0)
+func aan() -> bool: return _bij(Sl.O + Vector3(22, 0, 1), 60.0)
+class Los:      # doet voor het losse pand wat de wereld voor een vak doet
+	var W; var vak
+	func _init(w) -> void: W = w; vak = w.Bolle.Vak.new(); vak.een = 0
+	func _i(o: Node3D, m: Mesh, p: Vector3, yaw: float, inst := {}, _v := 0.0, _w := 0.0) -> MeshInstance3D:
+		var n := MeshInstance3D.new(); n.mesh = m; n.position = p; n.rotation.y = yaw; o.add_child(n)
+		for q in inst: n.set_instance_shader_parameter(q, inst[q])
+		return n
+	func _dicht(_v: Dictionary, a: Vector3, e: Vector3) -> void: var B = W.Bolle.laad(); var m := (a + e) * .5 + Sl.O; B._zet_in(vak, Sl.TEGEL, B._o(m.x - B.OX, m.z, 1.0, 0.0, absf(e.x - a.x) * .5, absf(e.z - a.z) * .5, minf(a.y, e.y) if minf(a.y, e.y) > 1.0 else -1.0, maxf(a.y, e.y), 0))
+func _pand() -> void:
+	pand = Node3D.new(); pand.name = "slagerij_kampfen"; g.add_child(pand); pand.position = Sl.O; var w := Los.new(g.Wereld); var v := {"n": pand}
+	Sl.bouw(w, v); preload("res://scripts/nl_batterij.gd").bouw(w, v); g.Wereld.Bolle.laad().va[Sl.TEGEL] = w.vak
+func _pui() -> void:
+	## de gevel aan de Oudestraat, bijgezet als je in de buurt bent
+	pui_t = .7; var d: float = Vector2(g.jebbe.position.x - Sl.SGEVEL.x, g.jebbe.position.z - Sl.SGEVEL.z).length(); pand.visible = aan() or spel.film.bezig or (g.cam.global_position - Sl.O).length() < 80.0
+	if pui == null and d < 230.0 and g.wereld.vakken.has(Vector2i(roundi(Sl.SGEVEL.x / 60.0), roundi(Sl.SGEVEL.z / 120.0))): pui = Sl.pui(); g.add_child(pui); pui.position.y = g.Wereld.hoogte(Sl.SGEVEL + Vector3(Sl.SN.x, 0, Sl.SN.y) * .6)
+	elif pui != null and d > 280.0: pui.queue_free(); pui = null
 func baas() -> bool: return not spel.samen() or g.net.is_host()
 func na(dt: float) -> void:
+	pui_t -= dt; if pui_t <= 0.0: _pui()
 	klok += dt; bezig = maxf(0.0, bezig - dt); node.visible = aan() or spel.film.bezig and spel.film.naam == "slacht"; _bus_tik(dt); _machine_tik(dt)
 	if baas() and (aan() or up.has("machine")): _klanten_komen(dt)
 	_klanten_lopen(dt)
@@ -276,7 +298,7 @@ func _klanten_lopen(dt: float) -> void:
 	krat.visible = eend
 	var l := klanten.duplicate()
 	for i in l.size(): _loop(l[i], [Sl.O + Vector3(16.9, 0, -4.4), Sl.O + Vector3(17.6, 0, -6.4), Sl.RIJ + Vector3(.0, 0, i * 1.0)], dt, i)
-	for k in staat.get("weg", []).duplicate(): _loop(k, [Sl.O + Vector3(16.7, 0, -7.0), Sl.O + Vector3(16.9, 0, -4.4), Sl.DEUR, Sl.O + Vector3(9.5, 0, -9.0)], dt, -1); if k.klaar: k.n.queue_free(); staat.weg.erase(k)
+	for k in staat.get("weg", []).duplicate(): _loop(k, [Sl.O + Vector3(16.7, 0, -7.0), Sl.O + Vector3(16.9, 0, -4.4), Sl.DEUR], dt, -1); if k.klaar: k.n.queue_free(); staat.weg.erase(k)
 func _loop(k: Dictionary, pad: Array, dt: float, plek: int) -> void:
 	if k.weg and not k.has("i2"): k.i2 = 0; k.klaar = false; k.i = 0
 	var i: int = k.get("i", 0); var n: Node3D = k.n; var doel: Vector3 = pad[mini(i, pad.size() - 1)]; var d: Vector3 = doel - Vector3(n.position.x, 0, n.position.z); var af := d.length(); var v: float = {"koe": 1.0, "varken": 1.15, "schaap": 1.2, "eend": .8}[k.dier]; var krat: float = .32 if k.dier == "eend" and plek == 0 and i >= pad.size() - 1 and af < .5 else 0.0
@@ -340,5 +362,5 @@ func paneel() -> Array:
 	if lading.size(): t += "\nIn het busje: " + _namen(lading)
 	elif not hier: t += "\nZoek iemand op straat."
 	if order >= 0: t += "\n" + _ordertekst()
-	if hier and hok.is_empty() and lading.is_empty() and not _wagen_ok(): t += "\nSleutels van het busje: aan de muur naast het rechterraam."
+	if hier and hok.is_empty() and lading.is_empty() and not _wagen_ok(): t += "\nSleutels van het busje: in het kastje op de binnenplaats."
 	return ["Slagerij Het Lieve Mensje", t]

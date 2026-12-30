@@ -15,6 +15,7 @@ func verder() -> void: stap += 1; t = 0.0
 func klanken(g) -> int: return g.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(q): return q.stream and q.stream.resource_path.contains("scheet_")).size()
 func _process(d: float) -> bool:
 	if not H.is_node_ready() or not G.is_node_ready(): return false
+	for q_ in [H, G]: q_.spel.pers.gezien = q_.dag.dag      # de scene met het personeel heeft een eigen test
 	f += 1; t += d; var S = H.spel.scheet; var P = H.spel.Pl
 	if f == 5:
 		for x in [H, G]: x.verkeer.aantal = 0; x.buurt.aantal_f = 0

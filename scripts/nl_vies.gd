@@ -127,7 +127,7 @@ class Vogel extends Node3D:
 # ------------------------------------------------------------------ figuranten
 class Figurant extends Node3D:
 	## iemand met een vaste plek: staan, zitten, eten, kotsen, schrikken. Alles loopt vloeiend in elkaar over
-	var mens; var klok := randf() * 9.0; var naam := ""; var zit := 0.0; var hap := 0.0; var kots := 0.0; var schrik := 0.0; var buig := 0.0; var kijk := 0.0; var knik := 0.0; var wijs := 0.0; var telefoon := 0.0; var lach := 0.0; var tafel := true; var slap := 0.0
+	var mens; var klok := randf() * 9.0; var naam := ""; var zit := 0.0; var hap := 0.0; var kots := 0.0; var schrik := 0.0; var buig := 0.0; var kijk := 0.0; var knik := 0.0; var wijs := 0.0; var telefoon := 0.0; var lach := 0.0; var tafel := true; var slap := 0.0; var houd := 0.0
 	var _h := {}
 	func start(n: String, jas: Color, soort := 0.0, broek := Color(.5, .5, .55)) -> void: naam = n; mens = Mens.new(); add_child(mens); mens.maak(n, jas, soort, broek)
 	func mond() -> Vector3: return global_transform * (mens.loc[4] * mens.maat + mens.B[4] * Vector3(0, .045, -.11) * mens.maat)
@@ -149,6 +149,9 @@ class Figurant extends Node3D:
 				if ha > .4: hb = Mens.handstand(1, Vector3(-.7, .6, .2), Vector3(-.2, .1, 1))
 				elif wi > .4: hb = Mens.handstand(1, Vector3(0, .1, -1), Vector3(0, -1, 0))
 				elif te > .4: hb = Mens.handstand(1, Vector3(-.35, .5, -.8), Vector3(-.1, .8, .6))
+			elif houd > 0.0 or _h.get("houd", 0.0) > .01:      # iets voor zich houden, de hand eronder
+				var hd := _z("houd", houd, dt, 8.0); h = h.lerp((m.loc[2] * ma) + Vector3(-.05, -.02, -.33), hd)
+				if hd > .4: hb = Mens.handstand(0, Vector3(.35, 0, -1), Vector3(0, 1, 0))
 			h = h.lerp(rust + Vector3(s * .12, .0, .02), ko); h = h.lerp(m.schouder(i) + Vector3(s * .16, .16, -.26), sc)
 			if slap > 0.0: h = m.schouder(i) + Vector3(s * (.03 + .05 * sin(klok * 1.1 + i)), .52, -.10 + .05 * sin(klok * 1.7)); hb = Mens.handstand(i, Vector3(0, 1, 0), Vector3(-s, 0, 0)); pl = Vector3(s, .2, .3)
 			if sc > .5: hb = Mens.handstand(i, Vector3(0, 1, -.15), Vector3(0, .1, -1))

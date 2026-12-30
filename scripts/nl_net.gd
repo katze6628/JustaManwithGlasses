@@ -2,12 +2,13 @@ extends Node
 ## Samen spelen. Een speler maakt een kamer en geeft de code door (nl_kamer.gd), of host met een IP-adres (UDP-poort 24565).
 ## Gedeeld: spelers, meerijden, hun auto's met schade, geluid en lichten, geparkeerde auto's die van hun plek zijn, dagdeel en regen. Nog niet gedeeld: verkeer, fietsers en slachtoffers.
 ## Elke speler rekent zijn eigen lijf en auto uit en stuurt de stand 30 keer per seconde, met de tijd erbij; de host geeft alles door.
-const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 21; const Houding := preload("res://scripts/nl_houding.gd"); const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
+const Kar := preload("res://scripts/karakters.gd"); const VERSIE := 22; const Houding := preload("res://scripts/nl_houding.gd"); const POORT := 24565; const HZ := 30.0; const PLEKKEN := 2      # later omhoog: de rest van de code gaat al uit van een lijst spelers
 const Mens := preload("res://scripts/nl_mens.gd")
 const Mensen := preload("res://scripts/nl_buurtnet.gd"); var mensen; const Fiets := preload("res://scripts/nl_fiets.gd"); const Kamer := preload("res://scripts/nl_kamer.gd"); var kamer; var code_l: Label; var veld_code: LineEdit; var extra: VBoxContainer; var kopie: Button
 var g; var V; var U; var mij := "Jebbe"; var spelers := {}; var acc := 0.0; var eigen_id := 0; var schade_h := 0; var bekend := {}; var paneel: PanelContainer; var veld_naam: LineEdit; var veld_ip: LineEdit; var veld_poort: LineEdit; var status: Label; var knoppen := {}; var plekken := PLEKKEN; var klok := 0.0; var poort := POORT; var weer := -9; var weer_t := 0.0
 class Speler:
 	var id := 0; var naam := ""; var kar := "jebbe"; var lijf = null; var bord: Label3D; var auto = null; var mee = null; var knal_t := -9.0; var fiets = null; var mes = null; var lem = null; var doek = null; var buf: Array = []; var speel := -1.0; var voor := .06; var zwabber := .01; var fout := Vector2.ZERO; var gezet := Vector2.INF; var doel := {}; var p := Vector2.ZERO; var oud := 0.0; var klaar := false; var schade := {}
+var begin_samen := false; var begin_gehad := false; var begin_t := 0.0; var schermloos_begin := false
 func start(m) -> void:
 	name = "Net"; g = m; V = m.verkeer; U = m.buurt; multiplayer.peer_connected.connect(_erbij); multiplayer.peer_disconnected.connect(_weg); multiplayer.connected_to_server.connect(_verbonden); multiplayer.connection_failed.connect(_mislukt); multiplayer.server_disconnected.connect(func(): _los("De host is gestopt."))
 	_menu(); kamer = Kamer.new(); add_child(kamer); kamer.start(self); mensen = Mensen.new(); add_child(mensen); mensen.start(g, self); U.bn = mensen; var cf := ConfigFile.new()
@@ -89,13 +90,14 @@ func _weg(id: int) -> void:
 	welkom.rpc_id(id, anderen, Vector2(jp.x + 1.4, jp.z + .8), g.dag.stand(), g.wereld.genomen.keys())
 	for i in spelers: nieuw.rpc_id(i, id, naam, kar)
 	mensen.opnieuw(); _maak(id, naam, kar); g.rijder.zeg("%s doet mee." % naam, 4.0); schade_h = 0; _losse_autos(id); _lijst()
+	begin_samen = Time.get_ticks_msec() < 900000 and not g.rijder.auto      # wie al lang bezig is wordt niet midden in iets weggehaald
 @rpc("authority", "call_remote", "reliable") func nee(waarom: String) -> void: _los(waarom.left(200))
 @rpc("authority", "call_remote", "reliable") func welkom(anderen: Dictionary, plek: Vector2, lucht_: Array, weg: Array) -> void:
 	for i in anderen: if anderen[i] is Array and anderen[i].size() == 2: _maak(int(i), _net_naam(str(anderen[i][0])), Kar.goed(anderen[i][1]))
 	g.dag.lees(lucht_); _haal_weg(weg)
 	if g.rijder.auto: g.rijder.auto.vel = Vector2.ZERO; g.rijder.uitstappen()
 	if g.rijder.mee: g.rijder.mee_uit(true)
-	g.wereld.tik(Vector3(plek.x, 0, plek.y), true); g.jebbe.plaats(g.wereld.duw_uit(Vector3(plek.x, 0, plek.y), .3), g.jebbe.yaw); g.vorig_p = Vector3.INF; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); schade_h = 0; paneel.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; g.rijder.zeg("Je speelt samen met %s." % ", ".join(spelers.values().map(func(s): return s.naam)), 5.0); _lijst()
+	g.wereld.tik(Vector3(plek.x, 0, plek.y), true); g.jebbe.plaats(g.wereld.duw_uit(Vector3(plek.x, 0, plek.y), .3), g.jebbe.yaw); g.vorig_p = Vector3.INF; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0); schade_h = 0; paneel.visible = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; g.rijder.zeg("Je speelt samen met %s." % ", ".join(spelers.values().map(func(s): return s.naam)), 5.0); _lijst(); begin_samen = true
 @rpc("authority", "call_remote", "reliable") func nieuw(id: int, naam: String, kar: String) -> void: _maak(id, _net_naam(naam), Kar.goed(kar)); mensen.opnieuw(); g.rijder.zeg("%s doet mee." % _net_naam(naam), 4.0); schade_h = 0; _lijst()
 func karakter_ook() -> void: if aan(): ander_karakter.rpc(g.karakter)
 @rpc("any_peer", "call_remote", "reliable") func ander_karakter(k: String) -> void:
@@ -125,13 +127,24 @@ func meerijder(w):
 	for i in spelers: if spelers[i].mee == w: return spelers[i]
 	return null
 # ------------------------------------------------------------------ standen
+func in_begin() -> bool: return g.spel and g.spel.film.bezig and g.spel.film.naam == "intro"
+func _begin() -> void:
+	## het begin met zijn tweeën: allebei zien ze Jebbe en Juan elkaar vinden. Een keer per sessie, ook als de verbinding even wegvalt
+	if g.spel == null or g.spel.film.bezig or not (schermloos_begin or DisplayServer.get_name() != "headless" and not "-s" in OS.get_cmdline_args()): return
+	begin_samen = false
+	if begin_gehad or spelers.is_empty(): return
+	begin_gehad = true; paneel.visible = false; preload("res://scripts/nl_intro.gd").start(g, true, Vector3.INF)
 func tik(dt: float) -> void:
 	klok += dt; mensen.tik(dt)
+	if begin_samen: begin_t += dt      # eerst even over en weer sturen waar we staan
+	if begin_samen and begin_t > 1.0: _begin()
 	if not g.sfx.door.is_valid() and g.spel and g.spel.overal: g.sfx.door = klank_door; g.spel.overal.door = spat_door
 	if not aan(): return
 	acc += dt
 	if acc >= 1.0 / HZ and (is_host() or spelers.size() > 0):
-		acc = fmod(acc, 1.0 / HZ); _stuur()
+		acc = fmod(acc, 1.0 / HZ)
+		if in_begin(): return      # de film speelt in het bos: de ander ziet mij gewoon staan waar ik stond
+		_stuur()
 		weer_t -= 1.0 / HZ
 		if is_host() and (weer != g.dag.weer or weer_t <= 0.0 or g.dag.spoel > 0.0 and weer_t < 4.8): weer = g.dag.weer; weer_t = 5.0; lucht.rpc(g.dag.stand())
 	for i in spelers: _beweeg(spelers[i], dt)
@@ -264,7 +277,7 @@ func toeter_ook(w) -> void: if aan() and w.net_id: toeter.rpc(w.net_id)
 @rpc("any_peer", "call_remote", "reliable") func schade(nid: int, d: Dictionary) -> void:
 	if not spelers.has(multiplayer.get_remote_sender_id()): return
 	for w in V.wagens: if w.net_id == nid: _pak_uit(w, d); return
-@rpc("authority", "call_remote", "reliable") func lucht(s: Array) -> void: g.dag.lees(s)
+@rpc("authority", "call_remote", "reliable") func lucht(s: Array) -> void: if not in_begin(): g.dag.lees(s)
 func _auto(nid: int, t: int, kent: int, kleur: Color, p: Vector2, fwd: Vector2):
 	for w in V.wagens: if w.net_id == nid: return w
 	for w in V.wagens:      # allebei tegelijk dezelfde auto gepakt: het blijft een auto, met het nummer van de speler met het laagste nummer

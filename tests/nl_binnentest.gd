@@ -78,7 +78,7 @@ func _process(d: float) -> bool:
 			if m.in == 1: eis(B.bew != null, "en wordt wakker van lawaai"); m.in = 2
 			if m.in == 2 and t > 3.0 and not m.has("om"): m["om"] = 1; g.buurt.omver(B.bew, null, Vector3(1, .3, .2)); g.spel.vies.plas(g.jebbe.position, Color(.4, .0, .0))
 			if m.in == 2 and t > 7.0: eis(g.buurt.slacht.size() > 0, "je kunt de bewoner omver lopen"); B.eruit(); m.in = 3; t = 0.0
-			if m.in == 3 and t > 1.2: eis(B.st == "" and not g.buurt.lopers.any(func(x): return x.p.x > 14000.0) and not g.buurt.slacht.any(func(x): return x.p.x > 14000.0) and not g.spel.vies.get_children().any(func(x): return not x.is_queued_for_deletion() and x.position.x > 14000.0), "niemand en niets blijft achter"); print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
+			if m.in == 3 and t > 1.2: eis(B.st == "" and not g.buurt.lopers.any(func(x): return absf(x.p.x - 15000.0) < 300.0) and not g.buurt.slacht.any(func(x): return absf(x.p.x - 15000.0) < 300.0) and not g.spel.vies.get_children().any(func(x): return not x.is_queued_for_deletion() and absf(x.position.x - 15000.0) < 300.0), "niemand en niets blijft achter"); print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true
 	return false
 func zoek(th: String) -> void:
 	for q in dl:

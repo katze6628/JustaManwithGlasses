@@ -417,7 +417,7 @@ func plaats(p: Vector3, y: float) -> void:
 
 var gy := 0.0      # hoogte van de grond onder zijn voeten; in de oude wijk altijd nul, in Bolle niet
 func _grond_(dt: float) -> void:
-	var h: float = game.wereld.grond(position) if position.x > 4500.0 and game.wereld.has_method("grond") else 0.0
+	var h: float = game.wereld.grond(position) if position.x > 3950.0 and game.wereld.has_method("grond") else 0.0
 	var nu: float = h if dt <= 0.0 or absf(h - gy) > .6 else lerpf(gy, h, 1.0 - exp(-dt * 14.0))
 	if nu != gy: for i in 2: foot[i].y += nu - gy; foot_a[i].y += nu - gy      # de voeten gaan met de stoep mee omhoog
 	gy = nu; position.y = gy

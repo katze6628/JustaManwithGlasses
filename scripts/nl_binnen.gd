@@ -22,7 +22,7 @@ func _k(a: Variant) -> int: return absi(hash([id, a]))
 # ------------------------------------------------------------------ de voordeur
 func _zoek_deur() -> Dictionary:
 	var p: Vector3 = g.jebbe.position; var best := {}; var bd := 1.35
-	if p.x < 4500.0 or p.x > 14000.0: return best
+	if p.x < 3950.0 or p.x > 14000.0: return best
 	for x in range(roundi((p.x - 2.0) / 60.0), roundi((p.x + 2.0) / 60.0) + 1):
 		for z in range(roundi((p.z - 2.0) / 120.0), roundi((p.z + 2.0) / 120.0) + 1):
 			for q in g.wereld.vakken.get(Vector2i(x, z), {}).get("deuren", []):
@@ -299,7 +299,7 @@ func _lucht(in_: bool) -> void:
 	elif lucht.size():
 		for k in lucht: e.set(k, lucht[k])
 		lucht = {}
-func _process(_dt: float) -> void: if g: _lucht(st == "in")      # na het weer, dat elk beeld zijn eigen mist zet
+func _process(_dt: float) -> void: if g: _lucht(st == "in" or spel.uitb != null and spel.uitb.binnen())      # na het weer, dat elk beeld zijn eigen mist zet
 func na(dt: float) -> void:
 	klok += dt
 	if straks.is_valid(): straks_t -= dt; if straks_t <= 0.0: var f := straks; straks = Callable(); f.call()

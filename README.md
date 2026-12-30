@@ -102,7 +102,7 @@ De speler krijgt de vrijheid om de wereld te verkennen, voertuigen te gebruiken 
 
 ### 🍽️ De Uitbuiter
 
-Restaurant De Uitbuiter staat op het bedrijventerrein. Juan werkt er, Jebbe komt er op bezoek. Klagen kost 5 euro.
+Restaurant De Uitbuiter staat in de Oudestraat in Kampfen, aan de kade tussen de zeilschepen. Juan werkt er, Jebbe komt er op bezoek. Klagen kost 5 euro. Daan, Naomi en Lotte doen het werk. Hoe je met ze omgaat is jouw keuze.
 
 Speel je Juan, dan haal je een bord in de keuken en krijg je onderweg vreemde appjes van Jebbe. *"Zijn glas is halfleeg. Doe er iets aan."* Doe je het, dan zie je in een scène precies wat er gebeurt, en wat de klant er daarna van vindt. Doe je het niet, dan serveer je gewoon een gehaktbal en krijg je fooi. Dat kan ook.
 
@@ -121,6 +121,8 @@ En dan is er nog Pietje, de gele parkiet op haar schouder.
 Een parodie op de vleesindustrie, maar dan omgedraaid. De koe, het varken, het schaap en de eend zijn de klant. De mens ligt in de toonbank.
 
 *"Al onze mensen hebben een naam gehad."*
+
+Je vindt hem op Oudestraat 212 in Kampfen.
 
 Pak het bedrijfsbusje, haal iemand van straat en breng hem naar de scharrelruimte. Daarna kies je: slachten of loslaten. Loslaten kan tot het laatste moment. Een oor, een oog, een half hoofd of een been verkoop je aan de balie, en van het geld breid je uit:
 
@@ -219,6 +221,8 @@ Met `P` plas je waar je maar wilt: op straat, tegen een muur of tegen iemand die
 ### 🗺️ De kaart
 
 Met `M` open je de kaart, met alle plekken, je missie en de andere speler. Je kunt vanaf de kaart ook een taxi nemen.
+
+De straten, huisnummers en postcodes zijn echt. Typ een adres in of klik op de kaart, en de navigatie wijst je de weg.
 
 ![De kaart](docs/kaart.jpg)
 

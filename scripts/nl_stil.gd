@@ -38,7 +38,7 @@ static func _maak_stoel() -> ArrayMesh:
 	b.doos(w, Vector3(0, .90, .285), Vector3(.47, .05, .03), Basis(Vector3.RIGHT, .16)); return b.klaar()
 func _stoel() -> void:
 	if int(klok * 60.0) % 30 != 0: return
-	if g.jebbe.position.x < 4500.0: _ruim(); return
+	if g.jebbe.position.x < 3950.0: _ruim(); return
 	if st_dag != g.dag.dag and stoelen.any(func(q): return g.cam.is_position_in_frustum(q.position) and q.position.distance_to(g.jebbe.position) < 90.0): return      # nooit terwijl je kijkt
 	if st_dag != g.dag.dag: _ruim(); st_dag = g.dag.dag
 	if stoelen.size(): if stoelen[0].position.distance_to(g.jebbe.position) > 160.0: _ruim()

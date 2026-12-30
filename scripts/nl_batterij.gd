@@ -1,7 +1,7 @@
 extends Node3D
 ## De batterij voor Slagerij Het Lieve Mensje: twaalf volwassen mensen in twee lagen hokken, een A4'tje de man. Zoals we dat met kippen heel gewoon vinden.
 const Sl := preload("res://scripts/nl_slagerij.gd"); const Bw := preload("res://scripts/nl_bouw.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Vies := preload("res://scripts/nl_vies.gd"); const Mens := preload("res://scripts/nl_mens.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const T := preload("res://scripts/nl_stemtekst.gd")
-const P := Sl.O + Vector3(14.55, 0, .9); const KOL := 6; const B := .80; const H := .80; const VOET := .34; const PRAAT := ["kees", "lotte", "daan", "truus"]
+const P := Sl.O + Vector3(29.2, 0, 11.4); const KOL := 6; const B := .80; const H := .80; const VOET := .34; const PRAAT := ["kees", "lotte", "daan", "truus"]
 var g; var spel; var node: Node3D; var mens: Array = []; var t := 0.0; var klok := 0.0; var open_ := false; var dicht_na := 0.0; var zeg_t := 6.0; var deur: Array = []
 func start(m, s) -> void: g = m; spel = s
 func _jp() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
@@ -35,7 +35,7 @@ func _pose(e: Dictionary, dt: float) -> void:
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; m.been(i, Vector3(s * .13, .085, -.20 - .03 * i), Vector3(s * .55, 1.0, -.15), Basis(Vector3.UP, -s * .25)); m.arm(i, Vector3(s * (.20 + .05 * sin(e.z + i)), .34 + .12 * sin(e.z * 3.0 + i * 2.0), -.40), Vector3(s * 1.0, -.2, .2), Mens.handstand(i, Vector3(-s * .3, .7, -.5), Vector3(0, 0, -1)))
 	m.greep(true); m.klaar()
-func _staat() -> bool: var v = g.wereld.vakken.get(Sl.VAK); return v != null and is_instance_valid(v.n) and v.n.get_node_or_null("batterij") != null
+func _staat() -> bool: return is_instance_valid(spel.slager.pand)
 func na(dt: float) -> void:
 	klok += dt; t -= dt; zeg_t -= dt; var af := _af()
 	if t <= 0.0:

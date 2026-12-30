@@ -103,12 +103,13 @@ def dozen(q):
             if uit and abs(uit[-1][1]-s0)<.05 and abs(uit[-1][2]-y0)<.12 and abs(uit[-1][3]-y1)<.12: uit[-1][1]=s1
             else: uit.append([s0,s1,y0,y1])
     return [(*(m+u*(a+b)/2+w*(c_+d)/2),u[0],u[1],(b-a)/2,(d-c_)/2) for a,b,c_,d in uit]
+KERK={'0193100000042358','0193100000042359','0193100000017814'}      # de Broerenkerk is een boekwinkel, maar blijft een kerk
 def verwerk(i):
     id_,p,q=PD[i]; c=q.centroid
     if not(x0<c.x<X1_ and z0<c.y<Z1_): return None
     t,n,y0=model(i); jr=int(p.get('bouwjaar') or 1970); tw=tijd(jr); ad=ADR.get(id_,[]); doel=(p.get('gebruiksdoel') or '')+','+','.join(a[0] for a in ad); na=len(ad); opp=q.area; yt=t[:,:,1].max(); hoog=yt-y0
     rz=np.random.default_rng(zaad(id_)); blokz=zaad(jr,round(c.x/260),round(c.y/260)) if tw!='oud' else zaad(id_); rb=np.random.default_rng(blokz)
-    woon='woon' in doel; winkel='winkel' in doel or 'bijeenkomst' in doel and opp<400 and tw=='oud'; ind='industrie' in doel or (na==0 and opp>120); kerk=('bijeenkomst' in doel and hoog>13 and jr<1965 and opp>250); klein=na==0 and opp<60; kantoor=not woon and not ind and na>0; flat=woon and na>=6 and hoog>8.5
+    woon='woon' in doel; winkel='winkel' in doel or 'bijeenkomst' in doel and opp<400 and tw=='oud'; ind='industrie' in doel or (na==0 and opp>120); kerk=('bijeenkomst' in doel and hoog>13 and jr<1965 and opp>250 and ('winkel' not in doel and 'kantoor' not in doel or id_ in KERK)); klein=na==0 and opp<60; kantoor=not woon and not ind and na>0; flat=woon and na>=6 and hoog>8.5
     soort='kerk' if kerk else 'schuur' if klein else 'flat' if flat else 'woon' if woon else 'loods' if ind else 'kantoor' if kantoor else 'schuur'
     # kleuren
     wt=0

@@ -10,7 +10,7 @@ func _wereld(n: String): var s = load(PAD).instantiate(); s.name = "W"; root.get
 func eis(ok: bool, wat: String) -> void:
 	if ok: goed += 1; print("goed  ", wat)
 	else: fout += 1; print("FOUT  ", wat)
-func zet(g, p: Vector3, y := 0.0) -> void: g.wereld.tik(p, true); g.jebbe.plaats(p, y); g.cy = y; g.vorig_p = Vector3.INF
+func zet(g, p: Vector3, y := 0.0) -> void: g.wereld.tik(p, true); p.y = g.Wereld.hoogte(p); g.jebbe.plaats(p, y); g.cy = y; g.vorig_p = Vector3.INF
 func verder() -> void: stap += 1; t = 0.0
 func tot(ok: bool, wat: String, max_ := 6.0) -> bool:
 	if ok: eis(true, "%s (%.2f s)" % [wat, t]); verder(); return true
@@ -35,7 +35,7 @@ func _process(d: float) -> bool:
 	f += 1; t += d
 	if f == 5:
 		for w in [H, G]: w.verkeer.aantal = 0; w.buurt.aantal_l = 0; w.buurt.aantal_f = 0; w.nat = 0.0; w.net.mij = w.name; w.spel.geweld.vast = _vast; w.dag.uur = 13.0
-		H.kies_karakter("jebbe"); G.kies_karakter("juan"); H.net.host(); zet(H, Vector3(257.9, 0, 124.4)); zet(G, Vector3(255.0, 0, 125))
+		H.kies_karakter("jebbe"); G.kies_karakter("juan"); H.net.host(); zet(H, (H.spel.sloop.O + Vector3(17.9, 0, 4.4))); zet(G, (H.spel.sloop.O + Vector3(15.0, 0, 5.0)))
 	if f == 8: G.net.verbind("127.0.0.1")
 	if f < 12: return false
 	match stap:
@@ -44,7 +44,7 @@ func _process(d: float) -> bool:
 			elif f > 3000: print("FOUT geen verbinding"); return true
 		1:
 			if t > 3.0:
-				eis(H.spel.sloop.kast != null and G.spel.sloop.kast != null, "de pers staat er bij allebei"); s = H.verkeer.uit_parkeervak(H.wereld.autos.values()[0]); s.pos = Vector2(262.2, 120); s.fwd = Vector2(1, 0); H.verkeer.botsen._na(s); s.set_meta("klem", "kees"); verder()
+				eis(H.spel.sloop.kast != null and G.spel.sloop.kast != null, "de pers staat er bij allebei"); s = H.verkeer.uit_parkeervak(H.wereld.autos.values()[0]); s.pos = Vector2(H.spel.sloop.PERS.x, H.spel.sloop.PERS.z); s.fwd = Vector2(1, 0); H.verkeer.botsen._na(s); s.set_meta("klem", "kees"); verder()
 		2:
 			var b = null
 			for w in G.verkeer.wagens: if w.net_id == s.net_id and s.net_id: b = w

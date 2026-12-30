@@ -1,5 +1,5 @@
 import requests,json,sys,os,concurrent.futures as cf,time
-GEB={'k':(188900,505900,193200,510300),'z':(198600,501700,204000,506400)}
+GEB={'k':(188300,505900,193200,510300),'z':(198600,501700,204000,506400)}
 CRS='http://www.opengis.net/def/crs/EPSG/0/28992'
 BGT=['wegdeel','ondersteunendwegdeel','onbegroeidterreindeel','begroeidterreindeel','waterdeel','ondersteunendwaterdeel','overbruggingsdeel','tunneldeel','kunstwerkdeel_vlak','kunstwerkdeel_lijn','overigbouwwerk','scheiding_lijn','scheiding_vlak','paal','mast','bord','straatmeubilair','bak','kast','vegetatieobject_punt','vegetatieobject_lijn','vegetatieobject_vlak','spoor','openbareruimtelabel','pand_nummeraanduiding','weginrichtingselement_lijn','weginrichtingselement_vlak','weginrichtingselement_punt','gebouwinstallatie','installatie','put']
 def get(s,u,**k):

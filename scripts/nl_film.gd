@@ -2,9 +2,10 @@ extends Node
 ## Filmscenes: shots met een rijdende camera, echte personages, ondertitels en geluid. Bij samen spelen speelt dezelfde scene bij allebei.
 ## Overslaan met spatie of Enter. Wat er na de scene anders is, staat in nl_spel.gd; hier alleen wat je ziet.
 const Vies := preload("res://scripts/nl_vies.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const Kar := preload("res://scripts/karakters.gd"); const Fighter := preload("res://scripts/fighter.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
-var g; var spel; var bezig := false; var naam := ""; var S: Array = []; var i := 0; var t := 0.0; var tt := 0.0; var A: Array = []; var klaar_: Callable; var V; var los: Array = []; var br := {}; var bs := {}; var weg: Array = []; var m := {}; var laag: CanvasLayer; var onder: Label; var lens: Control; var lenzen: Array = []; var strook: Array = []; var zwart: ColorRect; var oud_fov := 62.0; var schud := 0.0; var over: Label; var gl: AudioStreamPlayer3D
+var g; var spel; var bezig := false; var naam := ""; var S: Array = []; var i := 0; var t := 0.0; var tt := 0.0; var A: Array = []; var klaar_: Callable; var V; var los: Array = []; var br := {}; var bs := {}; var weg: Array = []; var m := {}; var laag: CanvasLayer; var onder: Label; var lens: Control; var lenzen: Array = []; var strook: Array = []; var zwart: ColorRect; var oud_fov := 62.0; var schud := 0.0; var over: Label; var waas: ColorRect; var gl: AudioStreamPlayer3D
 func start(m_, s) -> void:
 	g = m_; spel = s; laag = CanvasLayer.new(); laag.layer = 30; laag.visible = false; add_child(laag); lens = Control.new(); lens.set_anchors_preset(Control.PRESET_FULL_RECT); lens.mouse_filter = Control.MOUSE_FILTER_IGNORE; lens.draw.connect(_lens); laag.add_child(lens)
+	waas = ColorRect.new(); waas.set_anchors_preset(Control.PRESET_FULL_RECT); waas.mouse_filter = Control.MOUSE_FILTER_IGNORE; var wm := ShaderMaterial.new(); wm.shader = load("res://shaders/nl_waas.gdshader"); waas.material = wm; waas.visible = false; laag.add_child(waas)
 	for k in 2: var b := ColorRect.new(); b.color = Color.BLACK; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if k == 0 else Control.PRESET_BOTTOM_WIDE); laag.add_child(b); strook.append(b)
 	zwart = ColorRect.new(); zwart.color = Color(0, 0, 0, 0); zwart.set_anchors_preset(Control.PRESET_FULL_RECT); zwart.mouse_filter = Control.MOUSE_FILTER_IGNORE; laag.add_child(zwart)
 	onder = O_.tekst(laag, "", 26, O_.WIT, true); onder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); onder.offset_top = -170; onder.offset_bottom = -104; onder.offset_left = 160; onder.offset_right = -160; onder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; onder.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; onder.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; onder.add_theme_constant_override("outline_size", 8); onder.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85))
@@ -20,7 +21,7 @@ func stop() -> void:
 		i += 1
 	_opruimen()
 func _opruimen() -> void:
-	bezig = false; laag.visible = false; g.cam.fov = oud_fov; g.cam.attributes = null; g.jebbe.visible = true; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0)
+	bezig = false; laag.visible = false; waas.visible = false; over.visible = true; g.cam.fov = oud_fov; g.cam.attributes = null; g.jebbe.visible = true; g.cpos = g.jebbe.position + Vector3(0, 1.45, 0)
 	for n in weg: if is_instance_valid(n): n.visible = true
 	weg = []
 	for a in A: a.queue_free()
@@ -59,22 +60,26 @@ func na(dt: float) -> void:
 	t += dt; tt += dt; var q: Dictionary = S[i]; var x := clampf(t / q.d, 0, 1); x = x * x * (3 - 2 * x)
 	for a in A:
 		if a.state == Fighter.S.DOET and a.clip.is_empty(): a.zet(Fighter.S.VRIJ)
-		a.wil.move = Vector3.ZERO; a.adem = 100.0; a.tick(dt)
+		a.wil.move = a.get_meta("loop", Vector3.ZERO); a.adem = 100.0; a.tick(dt)
 	for k in br: br[k].emitting = false
 	if q.has("tik"): q.tik.call(t, dt)
 	if m.has("f"): m.f.tik(dt, g.cam.global_position)
 	for k in bs: Vies.stroom(bs[k], dt)
 	schud = maxf(0.0, schud - dt * .8); var p: Vector3 = q.a.lerp(q.b, x) + Vector3(sin(tt * 37.0), cos(tt * 31.0), sin(tt * 43.0)) * schud * .035 + Vector3(sin(tt * 1.1), cos(tt * .8), 0) * .004; var k_: Vector3 = q.ka.lerp(q.kb, x)
 	g.cam.global_transform = Transform3D(Basis.looking_at((k_ - p).normalized(), Vector3.UP), p); g.cam.fov = q.fov; (g.cam.attributes as CameraAttributesPractical).dof_blur_far_distance = p.distance_to(k_) * 1.5 + .25; (g.cam.attributes as CameraAttributesPractical).dof_blur_far_transition = p.distance_to(k_) * 1.8 + .3
+	if q.has("rol"): g.cam.rotate_object_local(Vector3.BACK, lerpf(q.rol.x, q.rol.y, x))
+	over.visible = not m.get("vast", false); waas.visible = m.get("wazig", 0.0) > .001 or m.get("trip", 0.0) > .001
+	if waas.visible: waas.material.set_shader_parameter("wazig", m.get("wazig", 0.0)); waas.material.set_shader_parameter("trip", m.get("trip", 0.0))
 	var h: float = get_viewport().get_visible_rect().size.y * .105 * minf(1.0, tt * 2.5); strook[0].offset_bottom = h; strook[1].offset_top = -h; zwart.color.a = maxf(1.0 - tt * 2.2, 0.0)
 	if i == S.size() - 1: zwart.color.a = maxf(zwart.color.a, clampf((t - q.d + .5) * 2.2, 0, 1))
+	zwart.color.a = maxf(zwart.color.a, m.get("zw", 0.0))
 	for l in lenzen: l[1] += dt * l[3] * (.02 + .05 * sin(l[4] + tt * .7)); l[2] = minf(l[2] + dt * .4, l[5])
 	lens.queue_redraw()
 	if m.has("lap") and is_instance_valid(m.lap.n): spel.herstel.leg(m.lap)
 	if t >= q.d: _volgende()
 func toets(k: int) -> bool:
 	if not bezig: return false
-	if k in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] and tt > .6: stop()
+	if k in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] and tt > .6 and not m.get("vast", false): stop()      # het begin kijk je de eerste keer helemaal
 	return k != KEY_ESCAPE
 # ------------------------------------------------------------------ hulp
 func ruim(p: Vector3, r: float) -> void:
@@ -220,7 +225,7 @@ func _smeer(kl) -> void:
 # de klant kotst de hele zaak onder
 func _raakt(van: Vector3, h: float, ver: float) -> Array:
 	## waar komt een straal in de zaal terecht: vloer of muur. Geeft [punt, normaal]
-	var r := Vector3(sin(h), 0, -cos(h)); var o: Vector3 = Pl.O; var tx := ((o.x + (24.48 if r.x > 0 else 16.22)) - van.x) / (r.x if absf(r.x) > .001 else .001); var tz := ((o.z + (5.78 if r.z > 0 else -13.78)) - van.z) / (r.z if absf(r.z) > .001 else .001); var tm := minf(absf(tx), absf(tz))
+	var r := Vector3(sin(h), 0, -cos(h)); var o: Vector3 = Pl.UO; var tx := ((o.x + (24.48 if r.x > 0 else 16.22)) - van.x) / (r.x if absf(r.x) > .001 else .001); var tz := ((o.z + (15.8 if r.z > 0 else -13.78)) - van.z) / (r.z if absf(r.z) > .001 else .001); var tm := minf(absf(tx), absf(tz))
 	if ver >= tm: return [Vector3(van.x + r.x * tm, randf_range(.5, 2.1), van.z + r.z * tm), Vector3(-signf(r.x), 0, 0) if absf(tx) < absf(tz) else Vector3(0, 0, -signf(r.z))]
 	var p := van + r * ver; p.y = .015
 	for q in Pl.TAFELS: if absf(p.x - o.x - q.x) < .46 and absf(p.z - o.z - q.z) < .41: p.y = .768
@@ -233,7 +238,7 @@ func _straalt(kl, h: float, ver: float, dt: float, n := 1) -> void:
 		if randf() < .4: V.spat(a[0], Vies.KOTS, 16, 2.2, .008); geluid("splat", a[0], -4, randf_range(.8, 1.2))
 func _dweil(dt: float) -> void: for q in m.pl: Vies.groei(q[0], dt * .9, q[1])
 func _feest(kl) -> void:
-	var o: Vector3 = Pl.O; var p: Vector3 = kl.global_position; m.pl = []; var bek := p + Vector3(0, 1.22, -.32); var gast = spel.gast
+	var o: Vector3 = Pl.UO; var p: Vector3 = kl.global_position; m.pl = []; var bek := p + Vector3(0, 1.22, -.32); var gast = spel.gast
 	shot(1.7, p + Vector3(-.10, 1.18, -1.15), p + Vector3(0, 1.18, -.85), bek, bek, 30, func(): kl.hap = 0.0; kl.schrik = 0.0; kl.knik = 6.0; geluid("gerommel0", p, 8, .7); onder.text = "", func(x: float, _dt: float): kl.kots = .25 * absf(sin(x * 7.0)); schud = .15 * x)
 	shot(3.4, p + Vector3(-1.05, 1.15, -1.9), p + Vector3(-.8, 1.05, -1.5), bek + Vector3(0, -.05, -.2), bek + Vector3(0, -.1, -.5), 44, func(): kl.kots = 1.0; kl.knik = 0.0; geluid("kots", p, 8, .85); stemgeluid("roep_" + spel.klant_n, kl, -4, .8), func(x: float, dt: float):
 		_straalt(kl, sin(x * 2.2) * .35, .5 + x * 1.0, dt); _dweil(dt)
@@ -294,6 +299,30 @@ func _beurt(d: Dictionary) -> void:
 		if x > .7 and m.n == 0: m.n = 1; Stem.speel("echt_beurt_" + w, f, 1.5, 3.0); onder.text = "\"%s\"" % Stem.ECHT["beurt_" + w]
 		f.schrik = smoothstep(.2, 1.6, x) * .55)
 	shot(1.0, y + p + zij * 2.1 + ri * .9 + Vector3(0, 1.30, 0), y + p + zij * 1.9 + ri * .8 + Vector3(0, 1.30, 0), y + p + ri * .55 + Vector3(0, 1.30, 0), y + p + ri * .5 + Vector3(0, 1.32, 0), 40, func(): doe(a, "haal" if spel.geweld.mes_uit else "cross"); f.schrik = 1.0; geluid("zwiep0", p + Vector3(0, 1.3, 0), -3))
+func _intro(d: Dictionary) -> void: preload("res://scripts/nl_intro.gd").maak(self, d)
+# ------------------------------------------------------------------ Juan en het personeel van De Uitbuiter
+func _personeel(d: Dictionary) -> void:
+	var o: Vector3 = Pl.UO; var R := preload("res://scripts/nl_figurentekst.gd").R; var J := o + Vector3(21.3, 0, -1.7); var a := acteur("juan", J, J + Vector3(0, 0, -1)); var L := {}; for n in d.ploeg: L[n] = d.ploeg[n].x
+	var lp := Node3D.new(); V.add_child(lp); los.append(lp); Vies.ding(lp, Vies.buis(.011, .011, .38, 8), Vector3(0, .17, 0), Vies.stof(Color(.34, .20, .09), .6)); Vies.ding(lp, Vies.bol(.045), Vector3(0, .38, 0), Vies.stof(Color(.34, .20, .09), .6)).scale = Vector3(1, 1.3, .45)
+	m.n = 0; m.loop = 0.0
+	var zegt := func(w: String, k: String, bij: Node3D) -> void: onder.text = "%s:  %s" % ["Juan" if w == "baas" else w.capitalize(), R[w][k]]; Stem.speel("fg_%s_%s" % [w, k], bij, 1.5, 4.0)
+	var lang := func(w: String, k: String, mn: float) -> float: var s = Stem.st("fg_%s_%s" % [w, k]); return maxf(mn, (s.get_length() if s else 2.6) + .7)
+	var lepel := func(x: float, _dt: float) -> void:
+		var h := hand(a); var u: Vector3 = (h - (g.houder.global_position + a.jp[6])).normalized(); lp.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, (u + Vector3(0, .9, 0)).normalized())), h - Vector3(0, .05, 0))
+		if x > .5 and int(x * 1.4) > int(m.loop * 1.4) and randf() < .8: g.sfx.speel("tik", h, -4, .7)
+		m.loop = x
+	# het fluitje, en de rij
+	shot(2.4, o + Vector3(22.7, 1.75, 1.7), o + Vector3(22.4, 1.70, 1.0), o + Vector3(21.3, 1.2, -2.6), o + Vector3(21.3, 1.25, -3.2), 50, func(): m.loop = 0.0; spel.geluid_op("ratel", J + Vector3(0, 1.5, 0), 4.0, 2.0); spel.geluid_op("piep", J + Vector3(0, 1.5, 0), 2.0, 1.6); onder.text = "(fluitje)", lepel)
+	shot(lang.call("baas", "rij", 3.2), o + Vector3(20.2, 1.55, -3.0), o + Vector3(20.5, 1.58, -2.9), J + Vector3(0, 1.55, 0), J + Vector3(0, 1.57, 0), 38, func(): m.loop = 0.0; doe(a, "cross"); zegt.call("baas", "rij", a), lepel)
+	var stap_ := func(n: String, k: String, r: String) -> void:
+		var x_ = L[n]; var p := Vector3(x_.p.x, 0, x_.p.y)
+		shot(lang.call("baas", k, 2.8), p + Vector3(.75, 1.62, .35), p + Vector3(.62, 1.62, .30), Vector3(p.x, 1.58, J.z - .4), Vector3(p.x, 1.60, J.z - .5), 40, func(): m.loop = 0.0; a.plaats(Vector3(p.x, 0, p.z + 1.05), 0.0); a.tick(.016); doe(a, "blokstoot"); zegt.call("baas", k, a), lepel)
+		shot(lang.call(n, r, 2.4), Vector3(p.x - .38, 1.62, p.z + 1.25), Vector3(p.x - .30, 1.60, p.z + 1.05), p + Vector3(0, 1.50, 0), p + Vector3(0, 1.52, 0), 32, func(): zegt.call(n, r, x_.n); preload("res://scripts/nl_gebaar.gd").zet(x_, "praat"), Callable(), func(): preload("res://scripts/nl_gebaar.gd").weg(x_))
+	stap_.call("daan", "pauze", "film"); stap_.call("naomi", "adem", "film"); stap_.call("lotte", "vraag", "film")
+	# medewerker van de maand
+	var E_ := o + Vector3(22.55, 0, -1.0); var em := Node3D.new(); V.add_child(em); em.global_position = E_; los.append(em); Vies.ding(em, Vies.buis(.13, .16, .27, 20), Vector3(0, .14, 0), Vies.stof(Color(.10, .22, .42), .45)); Vies.ding(em, Vies.blok(Vector3(.20, .13, .006)), Vector3(0, .17, -.165), Vies.stof(Color(.72, .58, .18), .4))
+	shot(lang.call("baas", "emmer", 3.2), E_ + Vector3(-.75, .55, -1.05), E_ + Vector3(-.42, .38, -.70), E_ + Vector3(0, .30, 0), E_ + Vector3(0, .17, 0), 36, func(): a.plaats(E_ + Vector3(.55, 0, .25), PI * .6); a.tick(.016); doe(a, "reikt"); zegt.call("baas", "emmer", a))
+	shot(lang.call("baas", "los", 2.6), o + Vector3(19.7, 1.7, -.2), o + Vector3(20.0, 1.66, -.5), o + Vector3(21.5, 1.35, -2.4), o + Vector3(21.5, 1.35, -2.6), 52, func(): m.loop = 0.0; a.plaats(J, PI); a.tick(.016); doe(a, "duw"); zegt.call("baas", "los", a), lepel)
 # ------------------------------------------------------------------ de parkieten van Ruby
 func _braden(d: Dictionary) -> void:
 	var B := Pl.BBQ; var wie: Array = d.kar; var a1 := acteur(wie[0], B + Vector3(-.05, 0, .80), B); var a2: Fighter = null

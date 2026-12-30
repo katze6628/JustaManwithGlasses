@@ -2,9 +2,10 @@ extends Node3D
 ## Autosloperij De Laatste Rit. Zet een auto in de pers, haal de hendel over, en er blijft een blokje over.
 ## Soms zit er nog iemand in. Stoppen kan tot het te laat is.
 const Bw := preload("res://scripts/nl_bouw.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Vies := preload("res://scripts/nl_vies.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Mens := preload("res://scripts/nl_mens.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const T := preload("res://scripts/nl_stemtekst.gd");
-const VAK := Vector2i(4, 1); const O := Vector3(240, 0, 120); const PERS := O + Vector3(22.2, 0, 0); const HENDEL := O + Vector3(18.1, 0, 3.5); const BOX := O + Vector3(18.75, 0, 3.9)
+const OUD := Vector2i(4, 1); const O := Vector3(4517.3, .94, -311.5);      # het erf achter Dieselstraat 22 in Haatland; de grond ligt daar vlak, zie echt/vlak.py
+const PERS := O + Vector3(22.2, 0, 0); const HENDEL := O + Vector3(18.1, 0, 3.5); const BOX := O + Vector3(18.75, 0, 3.9)
 const TELAAT := .37; const DUUR := 17.0
-var g; var spel; var kast: Node3D; var boven: Node3D; var zij: Array = []; var eind: Node3D; var hendel: Node3D
+var terrein: Node3D = null; var vast: Array = []; var gezet := {}; var erf_t := 0.0; var g; var spel; var kast: Node3D; var boven: Node3D; var zij: Array = []; var eind: Node3D; var hendel: Node3D
 var w = null; var p := 0.0; var aan := false; var wie := ""; var m: Mens = null; var dood := false; var klok := 0.0; var t := 0.0; var bonk := 3.0; var zeg_t := 0.0; var h0 := 1.5; var kraak := 0.0; var blokken: Array = []; var straal := []; var plas_ = null; var cam: Camera3D; var begin: Transform3D; var arm_: Node3D; var mijn := false; var hallo := false; var gezien := {}; var rekening := ""; var kz := 1.0; var stom := false; var passa = null; var passa_t := 0.0; var acht_t := 0.0
 static var _vl: StandardMaterial3D
 static func _vlees() -> StandardMaterial3D:
@@ -67,6 +68,23 @@ func _delen(v: Dictionary) -> void:
 		for x in [.7, 2.5]: ds.call(n, Vector3(x, .8, s * .75), Vector3(.24, .24, 1.2), ch)
 	eind = Node3D.new(); kast.add_child(eind); ds.call(eind, Vector3(.10, .60, 0), Vector3(.2, 1.15, 1.05), st); ds.call(eind, Vector3(.9, .6, 0), Vector3(1.5, .22, .22), ch)
 	hendel = Node3D.new(); v.n.add_child(hendel); hendel.global_position = HENDEL + Vector3(0, 1.0, 0); ds.call(hendel, Vector3(0, .28, 0), Vector3(.035, .56, .035), ch); ds.call(hendel, Vector3(0, .58, 0), Vector3(.075, .10, .075), ro); _platen()
+func _i(o: Node3D, ms: Mesh, plek: Vector3, yaw: float, inst := {}, _v := 0.0, _w := 0.0) -> MeshInstance3D:
+	var n := MeshInstance3D.new(); n.mesh = ms; n.position = plek; n.rotation.y = yaw; o.add_child(n)
+	for q in inst: n.set_instance_shader_parameter(q, inst[q])
+	return n
+func _dicht(_v: Dictionary, a: Vector3, e: Vector3) -> void: vast.append([(a + e) * .5 + O, (e - a).abs() * .5, maxf(a.y, e.y) + O.y])
+func _erf() -> void:
+	## het terrein staat er zolang je in de buurt bent; de hekken en palen horen in de botsvakken van de stad
+	erf_t = .5; var d := _jp().distance_to(Vector2(PERS.x, PERS.z)); var B = Wereld.Bolle.laad()
+	if terrein == null and d < 260.0 and g.wereld.vakken.has(Vector2i(roundi(PERS.x / 60.0), roundi(PERS.z / 120.0))): vast = []; gezet = {}; terrein = Node3D.new(); terrein.name = "sloperij_haatland"; g.add_child(terrein); terrein.position = O; bouw(self, {"n": terrein})
+	elif terrein != null and d > 320.0 and w == null: terrein.queue_free(); terrein = null; kast = null; gezet = {}; return
+	if terrein == null: return
+	for x in range(roundi((O.x + 5.0) / 60.0), roundi((O.x + 32.0) / 60.0) + 1):
+		for z in range(roundi((O.z - 14.0) / 120.0), roundi((O.z + 14.0) / 120.0) + 1):
+			var k := Vector2i(x, z); var va = B.va.get(k)
+			if va == null or gezet.get(k) == va.get_instance_id(): continue
+			gezet[k] = va.get_instance_id(); for q in vast: B._zet_in(va, k, B._o(q[0].x - B.OX, q[0].z, 1.0, 0.0, q[1].x, q[1].z, -5.0, q[2], 0))
+			g.wereld.raster.clear()
 func _maten() -> Vector3:
 	## de ruimte die over is: (lengte, hoogte, breedte)
 	var y: float = lerpf(3.35, h0 + .02, smoothstep(0.0, .18, p)) if p < .18 else lerpf(h0 + .02, .80, clampf((p - .18) / .37, 0, 1)); var b := lerpf(1.45, .53, smoothstep(.55, .80, p)); var l := lerpf(3.05, .66, smoothstep(.80, 1.0, p)); return Vector3(l, y, b)
@@ -74,14 +92,15 @@ func _platen() -> void:
 	var a := _maten(); boven.position.y = a.y; for i in 2: zij[i].position = Vector3(0, lerpf(-1.72, 0.0, smoothstep(.47, .55, p)), (a.z + .01) * (-1.0 if i == 0 else 1.0)); zij[i].visible = p > .46      # de zijkanten zitten in de vloer tot ze nodig zijn
 	eind.position.x = a.x if p > .80 else 3.05
 # ------------------------------------------------------------------ elk beeld
-func _aanw() -> bool: return kast != null and is_instance_valid(kast) and _jp().distance_to(Vector2(PERS.x, PERS.z)) < 70.0
+func _aanw() -> bool: return is_instance_valid(terrein) and kast != null and is_instance_valid(kast) and _jp().distance_to(Vector2(PERS.x, PERS.z)) < 70.0
 func _in_pers():
 	for a in g.verkeer.wagens:
 		if not a.los or a.speler or a.vel.length() > .4: continue
 		if absf(a.pos.x - PERS.x) < 1.0 and absf(a.pos.y - PERS.z) < .60 and absf(a.fwd.x) > .97: return a
 	return null
 func na(dt: float) -> void:
-	klok += dt; t -= dt; zeg_t -= dt; acht_t -= dt
+	klok += dt; t -= dt; zeg_t -= dt; acht_t -= dt; erf_t -= dt
+	if erf_t <= 0.0: _erf()
 	if acht_t <= 0.0:
 		acht_t = .5; g.buurt.achterin.clear(); if wie != "": g.buurt.achterin[wie] = true
 		for a in g.verkeer.wagens: var k: String = a.get_meta("klem", ""); if k != "": g.buurt.achterin[k] = true
@@ -94,7 +113,7 @@ func na(dt: float) -> void:
 	if not is_instance_valid(kast):
 		kast = null; if w: _kwijt()
 		if t > 0.0: return
-		t = .6; var v = g.wereld.vakken.get(VAK); if v != null and is_instance_valid(v.n) and v.n.is_inside_tree() and v.n.get_node_or_null("sloperij"): _delen(v)
+		t = .6; if is_instance_valid(terrein): _delen({"n": terrein})
 		return
 	if not _aanw(): return
 	hendel.rotation.z = lerpf(hendel.rotation.z, .75 if aan else -.55, 1 - exp(-dt * 9.0))
@@ -117,7 +136,7 @@ func _kies() -> String:
 	return l[randi() % l.size()] if l.size() else ""
 func _rinus(k: String) -> void:
 	if zeg_t > 0.0 or not _aanw() or _jp().distance_to(Vector2(PERS.x, PERS.z)) > 24.0: return
-	zeg_t = 4.0; var n: Node3D = g.wereld.vakken[VAK].n; var s := Node3D.new(); n.add_child(s); s.global_position = BOX + Vector3(0, .1, 0); Stem.speel("ri_" + k, s, 1.5, 3.0); get_tree().create_timer(9.0).timeout.connect(s.queue_free); g.rijder.zeg("Rinus, uit het kastje: \"%s\"" % T.RINUS[k], 4.5)
+	zeg_t = 4.0; var n: Node3D = terrein; var s := Node3D.new(); n.add_child(s); s.global_position = BOX + Vector3(0, .1, 0); Stem.speel("ri_" + k, s, 1.5, 3.0); get_tree().create_timer(9.0).timeout.connect(s.queue_free); g.rijder.zeg("Rinus, uit het kastje: \"%s\"" % T.RINUS[k], 4.5)
 # ------------------------------------------------------------------ persen
 func haal(kast_w = null, naam := "", ik_ := true) -> void:
 	if w != null:
@@ -225,15 +244,15 @@ func _cam(ja: bool) -> void:
 	if cam == null or not is_instance_valid(cam): cam = Camera3D.new(); add_child(cam); cam.fov = 48
 	cam.current = true; spel.schuld.grijs = 0.0; var M: Dictionary = w.M; var kant: float = signf((w.n.global_transform * Vector3(kz, 0, 0) - w.n.global_position).z); var st: Vector3 = w.n.global_transform * Vector3(kz * .45, 0, bak(M)); var y := _maten().y; var tr := Vector3(sin(klok * 31.0), cos(klok * 37.0), 0) * .008 * float(aan)
 	var ar_: float = w.n.global_position.x - M.L * signf(-begin.basis.z.x); var ach := -signf(-begin.basis.z.x)
-	if p < .20: cam.fov = 52; cam.look_at_from_position(Vector3(ar_ + ach * 2.3, 1.55, PERS.z + kant * 2.3) + tr, Vector3(PERS.x + ach * .6, .95, PERS.z))
-	elif p < TELAAT + .03: var z := smoothstep(.20, TELAAT, p); cam.fov = lerpf(46, 36, z); cam.look_at_from_position(Vector3(PERS.x + ach * maxf(3.45, absf(ar_ - PERS.x) + lerpf(1.25, .95, z)), minf(1.50, y * .84), PERS.z + kant * .75) + tr, Vector3(st.x - ach * .05, minf(.92, y * .66), PERS.z + kant * .16))
-	elif p < .62: cam.fov = 50; cam.look_at_from_position(Vector3(st.x - .9, 1.15, PERS.z + kant * 3.6) + tr, Vector3(st.x + .15, .52, PERS.z + kant * .8))
-	else: cam.fov = 46; cam.look_at_from_position(Vector3(PERS.x - 2.1, 1.75, PERS.z + kant * 3.9) + tr, Vector3(PERS.x + .1, .55, PERS.z))
+	if p < .20: cam.fov = 52; cam.look_at_from_position(Vector3(ar_ + ach * 2.3, PERS.y + 1.55, PERS.z + kant * 2.3) + tr, Vector3(PERS.x + ach * .6, PERS.y + .95, PERS.z))
+	elif p < TELAAT + .03: var z := smoothstep(.20, TELAAT, p); cam.fov = lerpf(46, 36, z); cam.look_at_from_position(Vector3(PERS.x + ach * maxf(3.45, absf(ar_ - PERS.x) + lerpf(1.25, .95, z)), PERS.y + minf(1.50, y * .84), PERS.z + kant * .75) + tr, Vector3(st.x - ach * .05, PERS.y + minf(.92, y * .66), PERS.z + kant * .16))
+	elif p < .62: cam.fov = 50; cam.look_at_from_position(Vector3(st.x - .9, PERS.y + 1.15, PERS.z + kant * 3.6) + tr, Vector3(st.x + .15, PERS.y + .52, PERS.z + kant * .8))
+	else: cam.fov = 46; cam.look_at_from_position(Vector3(PERS.x - 2.1, PERS.y + 1.75, PERS.z + kant * 3.9) + tr, Vector3(PERS.x + .1, PERS.y + .55, PERS.z))
 func _blok() -> void:
 	## klaar: er rolt een blokje uit
 	var k: Color = w.kleur; var bloedig := dood; var ambu: bool = g.verkeer.Ambu.is_ambu(w.t, w.kleur); var geld := 120 + randi() % 14 * 10 + (10 if bloedig else 0); w.n.queue_free(); w = null; aan = false; arm_ = null
 	for s in straal: s.queue_free()
-	straal = []; var n := Node3D.new(); g.wereld.vakken[VAK].n.add_child(n); n.global_position = PERS + Vector3(0, .42, 0); var x := MeshInstance3D.new(); x.mesh = blokje(k, randi() % 6); n.add_child(x)
+	straal = []; var n := Node3D.new(); terrein.add_child(n); n.global_position = PERS + Vector3(0, .42, 0); var x := MeshInstance3D.new(); x.mesh = blokje(k, randi() % 6); n.add_child(x)
 	if bloedig:
 		for q in [["arm", Vector3(.25, .12, .36), Vector3(.75, .35, .2)], ["darmen", Vector3(-.20, -.12, .54), Vector3(1.2, 0, 0)]]: var y := MeshInstance3D.new(); y.mesh = load("res://assets/slager/%s.res" % q[0]); y.material_override = _vlees(); y.position = q[1]; y.rotation = q[2]; y.scale = Vector3.ONE * (.8 if q[0] == "darmen" else 1.0); n.add_child(y)
 		for i in 5: Vies.smeer(n, Vector3([.2, -.4, .5, 0, -.2][i], [.0, .1, -.1, .4, -.1][i], [.52, .52, .1, 0, -.52][i]), Vector3([0, 0, -1, 0, 0][i], [0, 0, 0, -1, 0][i], [-1, -1, 0, 0, 1][i]), .7, 2, i).modulate = Color(1, 1, 1, .95)
