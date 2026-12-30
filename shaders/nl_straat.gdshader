@@ -3,9 +3,9 @@ shader_type spatial;
 // Alle verharding en grond in wereldmaat. soort: 0 klinkers keperverband, 1 elleboogverband, 2 stoeptegels 30x30, 3 asfalt, 4 rood asfalt, 5 grijze parkeerklinkers, 6 aarde/tuin, 7 gras, 8 grindtegels/terras
 uniform int soort = 0; uniform vec3 tint : source_color = vec3(1.);
 TEXK(tk); TEX(tn); TEX(to_); TEXK(bk); TEX(bn);
-vec2 thuis(vec2 p){ return p.x>4500.?p-vec2(6000.,0.):p; }      // Bolle ligt ver weg: ruis en tegels rekenen vanaf het midden van de stad, anders strepen
+// De echte stad ligt ver weg: ruis en tegels rekenen vanaf een veelvoud van 720 m, anders komen er strepen door te grote getallen
 varying vec3 wp; varying vec3 wn; varying vec2 wl;
-void vertex(){ wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; wl=thuis(wp.xz); wn=normalize(mat3(MODEL_MATRIX)*NORMAL); }
+void vertex(){ wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; wl=wp.x>4500.?(MODEL_MATRIX*vec4(VERTEX,1.)).xz-floor(NODE_POSITION_WORLD.xz/720.)*720.:wp.xz; wn=normalize(mat3(MODEL_MATRIX)*NORMAL); }
 vec2 kring(vec2 p,float s,float o){ vec2 q=p*s; vec2 i=floor(q); float t=TIME*1.1+o+h1(i+o)*9.; vec2 c=vec2(h1(i+floor(t)*.37+o),h1(i.yx+floor(t)*.71+o))*.5+.25; float a=fract(t); vec2 d=fract(q)-c; float l=length(d); float w=sin((l-a*.42)*75.)*smoothstep(.05,.0,abs(l-a*.42))*(1.-a); return d/max(l,.001)*w; }
 void fragment(){
 	vec2 u=wl; float af=distance(wp,CAMERA_POSITION_WORLD); vec3 k; vec3 n=vec3(0,0,1); float r=.85; float ao=1.; float h=.5; vec2 dir=vec2(1,0); float grof=fbm(u*.23); float fijn=fbm(u*2.1);

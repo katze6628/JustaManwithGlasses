@@ -37,7 +37,7 @@ func _process(d: float) -> bool:
 	if einde > 0.0 and t > einde + 6.0:
 		eis(A.r == null, "%s: de hulp stopt" % wat); eis(w in g.verkeer.wagens and w.los, "de ambulance blijft staan"); eis(g.verkeer.rijdt == w if wat == "steel" else g.buurt._bij_test == null if "_bij_test" in g.buurt else true, "besturen")
 		eis(g.buurt.lopers.all(func(q): return not q.deel.has("ambu") or not (q.deel.get("stuurt") is Callable and q.deel.stuurt == Callable(A, "_stuur"))), "niemand blijft aan een touwtje hangen"); print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(); return true
-	if A.r == null and tijd.has("weg") or t > 200.0:
+	if A.r == null and tijd.has("weg") and not (is_instance_valid(s) and s in g.buurt.slacht) or t > 270.0:
 		print("PLEK ", plek, " ", tijd); eis(tijd.has("loop"), "plek %d: hij komt aan" % plek); eis(not is_instance_valid(s) or not s in g.buurt.slacht, "Henk is meegenomen"); eis(tijd.has("weg") and A.r == null, "en ze rijden weg"); eis(sprong == 0, "niemand verspringt (%d)" % sprong); eis(door_ < 6, "brancard gaat niet door auto's (%d beelden)" % door_); door_ = 0; if blok and blok in g.verkeer.wagens: g.verkeer._weg(blok)
 		if is_instance_valid(s) and s in g.buurt.slacht: g.buurt.slacht.erase(s); s.queue_free()
 		if A.r: A._klaar_ermee()

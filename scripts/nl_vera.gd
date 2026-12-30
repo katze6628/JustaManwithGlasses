@@ -14,7 +14,7 @@ func _vrij_plek() -> Dictionary:
 	if absf(jp.x - cx) > 8.5 or not Verkeer.arm(k, 2) or not Verkeer.straat(k, 2) in ["70", "30", "nieuw", "hoofd"]: return {}
 	for r in ([1.0, -1.0] if g.jebbe.rotation.y > 0 else [-1.0, 1.0]):
 		var x: float = cx + clampf(jp.x - cx, -.7, .7); var z0: float = jp.y - r * 46.0; var goed := true
-		for i in 25: var p := Vector3(x, 0, lerpf(z0, jp.y + r * 3.0, i / 24.0)); if not g.wereld.vakken.has(Vector2i(roundi(p.x / 60.0), roundi(p.z / 120.0))) or g.wereld.duw_stil(p, .55).distance_to(p) > .01 or Wereld.hoogte(p) < g.buurt.NAT: goed = false; break
+		for i in 25: var p := Vector3(x, 0, lerpf(z0, jp.y + r * 3.0, i / 24.0)); if not g.wereld.vakken.has(Vector2i(roundi(p.x / 60.0), roundi(p.z / 120.0))) or g.wereld.duw_stil(p, .55).distance_to(p) > .01 or Wereld.droog(p) < g.buurt.NAT: goed = false; break
 		for w in g.verkeer.wagens: if absf(w.midden().x - x) < 2.6 and (w.midden().y - z0) * r > -8.0 and (w.midden().y - jp.y) * r < 9.0: goed = false
 		if not goed: continue
 		var b := Vector3(x, 1.3, z0); if g.cam.is_position_in_frustum(b) and g.wereld.straal(g.cam.global_position, b) > .95: continue

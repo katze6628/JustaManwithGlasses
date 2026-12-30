@@ -1,5 +1,47 @@
 # Wat is er nieuw
 
+## 0.26.0-pre-alpha
+**De drie plaatsen zijn opnieuw gebouwd, nu naar het echt**
+- Iesselmuden, Kampfen en Bolle zijn niet meer verzonnen. Ze zijn nagebouwd uit de open kaartgegevens van de overheid: elke straat, elke stoep, elke sloot en elk huis staat op zijn echte plek, met de echte vorm van het dak
+- Dijken, terpen en bruggen hebben hun echte hoogte. Lantaarns, bomen, bankjes, prullenbakken en paaltjes ook
+- De grote torens zijn van ver te zien: de Peperbus, de stadspoort en de torens van Kampfen, met klokken die het bijna goed hebben. De Stadsbrug heeft zijn gouden wielen terug
+- Bolle heeft de binnenstad, Stadshagen en het gebied rond het Superdom. Wat ertussen ligt staat er ook
+- De plaatsen liggen dichter bij elkaar dan in het echt. Een ringweg verbindt ze, en elke uitvalsweg komt erop uit
+- Gevels, winkels en namen van zaken blijven verzonnen. Straatnamen kloppen bijna
+
+**Op straat**
+- Fietsers rijden nu ook in de stad, over de echte fietspaden
+- Er rijdt een stoptrein. Hij stopt voor alles wat op het spoor staat, en dan zegt de machinist er iets over
+- Auto's wachten bij de overweg
+
+**Huizen**
+- Achter elke voordeur in de drie plaatsen zit een huis. Aanbellen, voelen of hij open is, onder de mat kijken, of het slot openpeuteren (druk op `E` als het streepje in het vakje staat)
+- Er kan iemand thuis zijn, of in bed liggen. Dat hangt af van hoe laat het is. Lawaai maakt wakker
+- Zeg dat je de slotenmaker bent. Soms geloven ze dat, en dan mag je het slot ook echt maken. Dat huis kom je daarna zelf ook niet meer zo makkelijk in
+- Je vindt soms luiers. Die kun je aan mensen aanbieden
+- Kasten doorzoeken, de televisie meenemen (Hennie koopt alles), op de bank poepen, dingen kapot maken. Of gewoon even naar de wc
+- Soms klopt er iets niet in een huis. Daar gaat niemand over
+
+**Mensen**
+- Opa Koos staat bij de kerk in Bolle. Hij fluit naar vrouwen en vraagt of ze zijn kerkklok willen zien. Hij heeft echt een kerkklok
+- De Jamaicaanse Toppen van Remco. Remco komt uit het deel van Jamaica bij Apeldoorn. Hij heeft klusjes. Ja man
+- Kebabzaak De Zaad Ridder. Er is een gerucht over de knoflooksaus
+- Hennie en Bonita kopen auto's, Sjonnie koopt koper. In het bos staat een man die iets met sokken heeft
+- Het Superdom, school voor volwassenen. Lokaal Geel 2.14 zit in gebouw Rood
+- Mannen met een pet, die vinden dat de plantenbakken van hen zijn
+- Je kunt iets lelijks tegen iemand zeggen. Wat er dan gebeurt hangt van diegene af. Sorry zeggen kan ook
+- Politie te voet. Ze onthouden gezichten
+- Jordy van de uitlaat wil racen om twintig euro. Hij staat in Bolle, bij de Burgemeester Roelenweg
+- Vraag eens of er nog iets gebeurd is. Wat jij deed komt bij je terug, elke dag een beetje anders. Zeg je dat jij het was, dan gelooft niemand je
+- Iemand doet je de groeten van Ria
+- Er staat een witte tuinstoel
+
+**Gerepareerd**
+- Auto's remmen nu ook voor ziekenbroeders en agenten op straat. Wordt er toch een aangereden, dan komt er een nieuwe ambulance in plaats van niemand
+- De stoptrein stopt nu ook echt op het station
+- De agent praat met je als hij bij je is. Eerst keek hij alleen
+- Mensen in de stad lopen om huizen heen als ze een weg zoeken. Eerst dachten ze dat de muren er niet waren
+
 ## 0.25.0-pre-alpha
 **Kampfen en Iesselmuden**
 - Over de rivier de Iessel ligt nu Kampfen: een oude, smalle stad aan de kade, met twee poorten, een gracht en een klokkentoren

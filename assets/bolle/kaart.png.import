@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/kaart.png-483bc85ad7d3c1d67233579dcbcb2dfe.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

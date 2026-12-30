@@ -69,7 +69,7 @@ func _zeg(k: String) -> void: if man: Stem.speel("%s_%s" % [k, man.mens.naam], m
 func wat() -> Array:
 	if man == null or man.af > 1.9 or geef_t > 0.0 or not g.jebbe.kan_iets() or g.verkeer.rijdt or spel.geweld.mes_uit: return []
 	return ["or_geef", "E   een euro geven"]
-func doe(_k: String) -> void: gaf += 1; geef_t = 7.0; vraag_t = 20.0; g.sfx.speel("tik", man.n.position + Vector3(0, 1.1, 0), 2, 1.9); g.jebbe.draai(Vector3(man.p.x - _jp().x, 0, man.p.y - _jp().y), 1.0); _zeg("or_dank%d" % (randi() % 2)); spel.buur.mening[man.mens.naam] = minf(1.0, spel.buur.mening.get(man.mens.naam, 0.0) + .2)
+func doe(_k: String) -> void: spel.stil.schrijf("orgel"); gaf += 1; geef_t = 7.0; vraag_t = 20.0; g.sfx.speel("tik", man.n.position + Vector3(0, 1.1, 0), 2, 1.9); g.jebbe.draai(Vector3(man.p.x - _jp().x, 0, man.p.y - _jp().y), 1.0); _zeg("or_dank%d" % (randi() % 2)); spel.buur.mening[man.mens.naam] = minf(1.0, spel.buur.mening.get(man.mens.naam, 0.0) + .2)
 func trap() -> bool:
 	## een schop tegen het orgel: het liedje raakt van slag
 	if kast == null: return false

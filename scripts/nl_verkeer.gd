@@ -154,7 +154,7 @@ func _nieuw(begin := false) -> bool:
 	var w := Wagen.new(); volg_id += 1; w.id = volg_id; w.denk = volg_id % 5; w.denk_t = w.denk * .0167; w.t = Auto.KANS[r.randi() % Auto.KANS.size()]; w.M = Auto.MAAT[w.t]; w.basis = w.M.achter - w.M.voor; w.neus = w.M.L + w.M.voor; w.pad = b; w.s = s; w.factor = r.randf_range(.86, 1.08); w.trek = r.randf_range(1.3, 2.1); w.v = b.vm[int(s / b.st)] * w.factor * .9; var ri_: Vector2 = (b.p[mini(int(s / b.st) + 1, b.p.size() - 1)] - b.p[maxi(int(s / b.st) - 1, 0)]).normalized(); w.fwd = ri_; w.tan_ = ri_; w.f = q; w.r = q - ri_ * w.basis
 	_verder(w); _bouw(w); wagens.append(w)
 	for i in 4:
-		w.wp[i] = _wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 0, w.wp[i].y))
+		w.wp[i] = _wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 60.0 if b.get("dek", false) else -60.0, w.wp[i].y))
 	w.y = (w.wy[0] + w.wy[1] + w.wy[2] + w.wy[3]) * .25; _zet(w, .016); return true
 func _zicht(q: Vector2) -> bool:
 	## staat er geen huizenrij tussen camera en deze plek?
@@ -199,10 +199,16 @@ func _inhalen(w: Wagen) -> void:
 		if l > -3.0 and l < 38.0 and absf(z - br) < 1.5: tegen = true
 	if w.zij_doel == 0.0 and voor < 13.0 and w.stil > .8 and not tegen and not w.pad.knoop and w.pad.L - w.s > 24.0: w.zij_doel = br
 	elif w.zij_doel > 0.0 and (voor == INF and w.zij > .1 or w.pad.knoop or w.pad.L - w.s < 9.0): w.zij_doel = 0.0
+var trein = null
 func tot_halt(w: Wagen) -> float:
 	## meters rijden tot de plek waar deze wagen moet stoppen
-	var h: Dictionary = w.halt; if h.is_empty(): return INF
-	var x := -w.s; var l: Array = [w.pad] + w.plan
+	var h: Dictionary = w.halt; var x := -w.s; var l: Array = [w.pad] + w.plan
+	if trein != null and (not w.spoed or w.has_meta("race")) and w.f.x > 4500.0:      # voor een dichte overweg
+		var y := -w.s; for p in l.slice(0, 3):
+			if not p.has("rail"): p["rail"] = trein.snij(p)
+			if p.rail >= 0.0 and y + p.rail - 4.2 > -1.2 and trein.dicht(p): return maxf(0.0, y + float(p.rail) - 4.2)
+			y += p.L
+	if h.is_empty(): return INF
 	for p in l:
 		if not p.knoop and p.van == h.van and p.d == h.d and x + h.s > -3.0: return x + float(h.s)
 		x += p.L
@@ -244,7 +250,7 @@ func uit_parkeervak(rec: Dictionary) -> Wagen:
 	## een geparkeerde auto wordt een echte auto
 	wereld.haal_weg(rec); var w := Wagen.new(); volg_id += 1; w.id = volg_id; w.t = rec.t; w.M = Auto.MAAT[w.t]; w.basis = w.M.achter - w.M.voor; w.neus = w.M.L + w.M.voor; w.fwd = Vector2(-sin(rec.yaw), -cos(rec.yaw)); w.tan_ = w.fwd; var m := Vector2(rec.p.x, rec.p.z); w.f = m - w.fwd * w.M.voor; w.r = m - w.fwd * w.M.achter; w.bestuurd = false; w.pad = {}; _bouw(w, rec.c, rec.k); wagens.append(w); botsen.maak_los(w); w.pos = m
 	for i in 4:
-		w.wp[i] = _wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 0, w.wp[i].y))
+		w.wp[i] = _wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, w.y + 1.0, w.wp[i].y))
 	w.y = (w.wy[0] + w.wy[1] + w.wy[2] + w.wy[3]) * .25; _zet(w, .016); return w
 func _in_beeld(w: Wagen) -> bool: return kijk.is_position_in_frustum(Vector3(w.f.x, .8, w.f.y))
 func _denk(w: Wagen) -> void:
@@ -268,7 +274,11 @@ func _denk(w: Wagen) -> void:
 		for q in buurt.fietsers: if q.c.distance_to(w.f) < D_ + 9.0 and q.u.size() > 9: zwak.append([q.c, q.u, q.fwd, 1.2 if q.voorgaan else q.v, .95])
 		for q in buurt.slacht: if q.p.distance_to(w.f) < D_ + 3.0: zwak.append([q.p, [], Vector2.ZERO, 0.0, 1.1])
 		for q in buurt.wrakken: if q.P.size() and Vector2(q.P[0].x, q.P[0].z).distance_to(w.f) < D_ + 3.0: zwak.append([Vector2(q.P[0].x + q.P[1].x, q.P[0].z + q.P[1].z) * .5, [], Vector2.ZERO, 0.0, .9])
-		for q in buurt.lopers: if not q.vast and q.p.distance_to(w.f) < D_ + 5.0 and q.u.size() > 9: zwak.append([q.p, q.u, q.dir, 1.2 if q.voorgaan else q.v, .55])
+		for q in buurt.lopers:      # wie door iets anders gestuurd wordt (ziekenbroeder, agent, figuur) loopt ook gewoon op straat
+			if not q.deel.has("stuurt") or q.p.distance_to(w.f) > D_ + 4.0: continue
+			var u_ := []; for n_ in 10: u_.append(q.p + q.dir * minf(q.v, 3.0) * n_ * .5)
+			zwak.append([q.p, u_, q.dir, q.v, .8])
+		for q in buurt.lopers: if not q.vast and not q.deel.has("stuurt") and q.p.distance_to(w.f) < D_ + 5.0 and q.u.size() > 9: zwak.append([q.p, q.u, q.dir, 1.2 if q.voorgaan else q.v, .55])
 	while x < D_ and not klaar:
 		while x - x0 > pad.L:
 			x0 += pad.L; i += 1
@@ -304,7 +314,7 @@ func _denk(w: Wagen) -> void:
 			if gat < w.v * w.v / 9.0 + .8: a = -remv
 		x += 1.1
 	if w.spoed: _inhalen(w)
-	if not w.halt.is_empty(): var th := tot_halt(w); if th < 90.0: a = minf(a, _stop(w, th)) if th > .3 else -3.0
+	if trein != null or not w.halt.is_empty(): var th := tot_halt(w); if th < 90.0: a = minf(a, _stop(w, th)) if th > .3 else -3.0
 	if w.nood > 0: a = -remv
 	if w.af < 3.4 and w.v < 2.0 and not rijdt and klok < w.schrik: a = -4.0      # er stond net iemand voor de auto: even wachten
 	if w.voor_jebbe and w.v < 2.0: w.schrik = klok + 3.5
@@ -385,7 +395,7 @@ func _zet(w: Wagen, dt: float) -> void:
 		if w.mats.is_empty(): w.romp.mesh = Auto.romp(w.t, 0 if dicht else 1)
 		for q in w.wiel: q.mesh = Auto.wiel(0 if dicht else 1, w.t)
 	if w.af > 70.0:      # ver weg: alleen het hoognodige
-		var hv := Wereld.hoogte(Vector3(m.x, 0, m.y)); w.y = lerpf(w.y, hv, 1 - exp(-dt * 6)); w.duik = 0; w.rol = 0; w.lijf.position.y = w.y; w.lijf.rotation = Vector3.ZERO
+		var hv := Wereld.hoogte(Vector3(m.x, w.y + 1.0, m.y)); w.y = lerpf(w.y, hv, 1 - exp(-dt * 6)); w.duik = 0; w.rol = 0; w.lijf.position.y = w.y; w.lijf.rotation = Vector3.ZERO
 		if (teller + w.id) % 3 == 0: for i in 4:
 			w.wy[i] = w.y; w.hoek[i] = fposmod(w.hoek[i] + w.v * dt * 3.0 / w.M.R, TAU); w.wiel[i].basis = Basis(Vector3.RIGHT, -w.hoek[i]) * Basis(Vector3.UP, PI if i % 2 == 0 else 0.0); w.wiel[i].position = Auto.wielplek(w.t, i) + Vector3(0, w.y, 0)
 		(w.n.get_meta("schaduw") as Node3D).position.y = w.y; _licht(w); return
@@ -394,8 +404,8 @@ func _zet(w: Wagen, dt: float) -> void:
 		var p := _wielpunt(w, i); var st := 0.0; var x: float = (-1.0 if i % 2 == 0 else 1.0) * (w.M.W - .115)
 		if i < 2 and absf(tn) > .0005: st = atan(tn / (1.0 - x * tn / kn))      # binnenste wiel stuurt verder in (Ackermann)
 		var ri := w.fwd.rotated(st); var af: float = w.om_w * w.M.R * dt if i < 2 and w.speler and w.spin > .3 else (p - w.wp[i]).dot(ri); w.wp[i] = p; w.hoek[i] = fposmod(w.hoek[i] + (af if not (w.los and w.hand and i > 1) else 0.0) / w.M.R, TAU)
-		var h: float = Wereld.hoogte(Vector3(p.x, 0, p.y))
-		if w.af < 40.0: h = maxf(h, .5 * (Wereld.hoogte(Vector3(p.x + ri.x * .10, 0, p.y + ri.y * .10)) + Wereld.hoogte(Vector3(p.x - ri.x * .10, 0, p.y - ri.y * .10))))
+		var h: float = Wereld.hoogte(Vector3(p.x, w.y + 1.0, p.y))
+		if w.af < 40.0: h = maxf(h, .5 * (Wereld.hoogte(Vector3(p.x + ri.x * .10, w.y + 1.0, p.y + ri.y * .10)) + Wereld.hoogte(Vector3(p.x - ri.x * .10, w.y + 1.0, p.y - ri.y * .10))))
 		if w.af < 60.0 and (w.v != 0.0 or w.hob[i] > 0.0):      # over iets heen: een lichaam, een fiets of een omgevallen paal tilt het wiel op
 			var ob := hobbel(w, p); w.hob[i] = move_toward(w.hob[i], ob, dt * 3.0 + absf(af) * .6)
 			if ob > .02 and w.los and w.hob[i] < ob and w.vel.length() > .2: w.vel -= w.vel.normalized() * minf(9.81 * .25 * absf(af) * .5 / maxf(w.vel.length(), .6), .25)
@@ -451,7 +461,7 @@ func _bandspoor(w: Wagen, i: int, p: Vector2, ri: Vector2, ds: float) -> void:
 	if not spoor_mm:
 		spoor_mm = MultiMesh.new(); spoor_mm.transform_format = MultiMesh.TRANSFORM_3D; spoor_mm.use_colors = true; var pl := PlaneMesh.new(); pl.size = Vector2(.17, .27); spoor_mm.mesh = pl; spoor_mm.instance_count = 400; for j in 400: spoor_mm.set_instance_transform(j, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
 		var x := MultiMeshInstance3D.new(); x.multimesh = spoor_mm; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.custom_aabb = AABB(Vector3(-4000, -5, -4000), Vector3(8000, 20, 8000)); var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type spatial; render_mode depth_draw_never;\n#include \"res://shaders/nl_tex.gdshaderinc\"\nvarying vec3 w; void vertex(){ w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; } void fragment(){ vec2 u=UV; float blok=step(.16,abs(fract(u.x*4.)-.5))*step(.12,abs(fract(u.y*5.+u.x*1.2)-.5)); float rand=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x); float a=COLOR.a*rand*mix(.35,1.,blok)*smoothstep(.15,.55,fbm(w.xz*26.)+COLOR.a*.35); ALBEDO=vec3(.085,.006,.005); ROUGHNESS=.28; SPECULAR=.5; ALPHA=clamp(a,0.,.95); }"; m.render_priority = 1; x.material_override = m; add_child(x)
-	w.wspoor[i] = p; var y := Wereld.hoogte(Vector3(p.x, 0, p.y)) + .006; spoor_mm.set_instance_transform(spoor_n, Transform3D(Basis(Vector3.UP, atan2(-ri.x, -ri.y)), Vector3(p.x, y, p.y))); spoor_mm.set_instance_color(spoor_n, Color(1, 1, 1, clampf(w.wbloed[i], 0, 1))); spoor_n = (spoor_n + 1) % 400; w.wbloed[i] = maxf(0.0, w.wbloed[i] * .90 - .006)
+	w.wspoor[i] = p; var y := Wereld.hoogte(Vector3(p.x, w.y + 1.0, p.y)) + .006; spoor_mm.set_instance_transform(spoor_n, Transform3D(Basis(Vector3.UP, atan2(-ri.x, -ri.y)), Vector3(p.x, y, p.y))); spoor_mm.set_instance_color(spoor_n, Color(1, 1, 1, clampf(w.wbloed[i], 0, 1))); spoor_n = (spoor_n + 1) % 400; w.wbloed[i] = maxf(0.0, w.wbloed[i] * .90 - .006)
 # ------------------------------------------------------------------ Jebbe en de auto's
 func _lokaal(w: Wagen, p: Vector2) -> Vector2: var u := p - w.midden(); return Vector2(u.dot(Vector2(-w.fwd.y, w.fwd.x)), -u.dot(w.fwd))
 func _raak(w: Wagen) -> void:

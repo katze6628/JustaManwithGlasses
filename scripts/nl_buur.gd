@@ -41,7 +41,7 @@ func _zeg(k: String, tekst: String, daarna: Callable) -> void:
 func _menu() -> void:
 	if w == null: return
 	Geb.zet(w, "luister"); var l := []
-	for q in [["hoe", "Hoe gaat het?", _hoe], ["heen", "Waar gaat u heen?", _heen], ["weer", "Weertje, hè?", _weer], ["lief", "Een compliment geven", _lief], ["boos", "Uitschelden", _boos]]: if not gehad.has(q[0]): l.append([q[1], func(): gehad.erase("open"); gehad[q[0]] = true; q[2].call()])
+	for q in [["hoe", "Hoe gaat het?", _hoe], ["heen", "Waar gaat u heen?", _heen], ["weer", "Weertje, hè?", _weer], ["nieuws", "Nog iets gebeurd?", _nieuws], ["lief", "Een compliment geven", _lief], ["boos", "Iets lelijks zeggen", _boos]] + ([["luier", "Een luier aanbieden (je hebt er %d)" % spel.binnen.luiers, _luier]] if spel.binnen and spel.binnen.luiers > 0 else []): if not gehad.has(q[0]): l.append([q[1], func(): gehad.erase("open"); gehad[q[0]] = true; q[2].call()])
 	if w.hond and not gehad.has("aai"): l.append(["De hond aaien", func(): gehad.erase("open"); gehad["aai"] = true; _aai()])
 	l.append(["Doei", _dag]); gehad["open"] = true; spel._kies(l, "", 25.0, func(): gehad.erase("open"); _dag())
 func _hoe() -> void: if w: _zeg("bu_hoe_" + n, T.HOE.get(n, "Goed hoor."), _menu); mening[n] = minf(1.0, mening.get(n, 0.0) + .15)
@@ -57,10 +57,60 @@ func _weer() -> void: if w: var k := "bu_nat" if g.nat > .25 else "bu_droog"; _z
 func _lief() -> void:
 	if w == null: return
 	var k := "bu_lief%d" % (randi() % 3); mening[n] = minf(1.0, mening.get(n, 0.0) + .4); w.mens.schrikt = 0.0; _zeg("%s_%s" % [k, n], T.BUUR[k], _menu)
+const LELIJK := ["Jij ziet eruit als een gebruiksaanwijzing.", "Jij bent het soort mens dat klapt als de koelkast aangaat.", "Jouw schaduw loopt ook liever alleen.", "Jij hebt de uitstraling van een lauwe kroket.", "Jij zwaait terug naar automatische deuren.", "Als jij een kamer binnenkomt, gaat de verwarming uit.", "Jij bent een parkeerschijf met schoenen.", "Jij bewaart vast elastiekjes. Op kleur.", "Jouw mening past op een bonnetje. Met de btw erbij.", "Jij hebt een gezicht als een maandag in november.", "Jij staat in de rij voor dingen waar geen rij is.", "Bij jou thuis ruikt het naar batterijen.", "Jij bent de reden dat er een handleiding bij een lepel zit.", "Jij praat als een navigatie zonder satelliet.", "Zelfs je kapper kijkt weg.", "Jij hebt de diepgang van een stoeptegel."]
+const FG := preload("res://scripts/nl_figurentekst.gd")
+func _stemm() -> String: return "boos" if n in ["henk", "mehmet", "daan", "kees", "winston", "bram", "juan", "jebbe", "rinus"] else "boosv"
+func _fg(k: String, daarna: Callable) -> void: _zeg("fg_%s_%s" % [_stemm(), k], FG.R[_stemm()][k], daarna)
+func _aard() -> String:
+	## hoe iemand tegen lelijke woorden kan: dat hoort bij hem en verandert niet
+	return ["klap", "huil", "gelijk", "terug", "huil", "terug"][absi(hash(n + "aard")) % 6]
+const VERSIES := {
+	"plas": ["Iemand heeft tegen een plant geplast.", "Drie man hebben een tuin onder water gezet.", "De halve wijk stond blank. De brandweer kwam met een boot."],
+	"fiets": ["Er is een fiets weg.", "Er zijn elf fietsen weg. Allemaal damesfietsen.", "Er is een fietsenwinkel weg. Met de eigenaar er nog in."],
+	"auto": ["Er is een auto gestolen.", "Er is een auto gestolen met een caravan erachter. En een gezin dat het wel best vond.", "Er is een parkeerplaats gestolen. De auto's staan er nog."],
+	"slaan": ["Er heeft iemand een klap gehad.", "Zes man tegen één. En die ene won.", "Een complete fanfare. De tuba is nog kwijt."],
+	"steek": ["Er is iemand gestoken.", "Door een zwaardvis, hoorde ik.", "Een zwaardvis met een hekel aan de gemeente. Hij is nog vrij."],
+	"aanrijden": ["Er is iemand aangereden.", "Door een vrachtwagen. De halve straat ging mee.", "Het waren twee vrachtwagens. In de ene zat niemand, in de andere ook niet."],
+	"dood": ["Er is iemand overleden.", "Er is iemand overleden. Ze zeggen een vrachtwagen.", "Het was die vrachtwagen. Hij komt elk jaar terug."],
+	"koos": ["Opa Koos heeft verloren van iemand met sokken.", "Opa Koos heeft verloren van een heel sokkenleger.", "Opa Koos heeft verloren van zijn eigen klok."],
+}
+func _nieuws() -> void:
+	## wat jij deed komt bij je terug, elke dag een beetje anders
+	if w == null: return
+	var l: Array = spel.stil.boek.filter(func(q): return VERSIES.has(q[1])) if spel.stil else []
+	if l.is_empty(): _zeg("zo_niks_" + n, "Hier gebeurt nooit iets. Daar wordt over gesproken.", _menu); return
+	var q: Array = l[absi(hash([n, g.dag.dag])) % l.size()]; var v: String = VERSIES[q[1]][clampi(g.dag.dag - int(q[0]) + absi(hash(n)) % 2, 0, 2)]
+	_zeg("zo_heb_" + n, "Heb je het gehoord? " + v, func():
+		if w == null: return
+		gehad["open"] = true; spel._kies([["Dat was ik", func(): gehad.erase("open"); _zeg("zo_nee_" + n, "Jij? Nee joh. Ik heb het van iemand die erbij was.", _menu)], ["Knikken", func(): gehad.erase("open"); mening[n] = minf(1.0, mening.get(n, 0.0) + .1); _zeg("zo_ja_" + n, "Precies. Dat zeg ik ook tegen iedereen.", _menu)]], "", 20.0, func(): gehad.erase("open"); _menu()))
+func _luier() -> void:
+	if w == null: return
+	spel.binnen.luiers -= 1; spel.binnen._bewaar(); var k: String = ["dank", "maat"][randi() % 2]; mening[n] = minf(1.0, mening.get(n, 0.0) + .1); _zeg("lu_%s_%s" % [k, n], {"dank": "Dank je. Voor later.", "maat": "Heb je hem ook in het blauw?"}[k], _menu)
 func _boos() -> void:
 	if w == null: return
-	var fel: bool = n in ["mehmet", "daan", "sanne", "naomi", "bram", "lotte", "winston"]; var k := ("bu_boos2" if randf() < .5 else "bu_boos0") if fel else "bu_boos1"; mening[n] = maxf(-1.0, mening.get(n, 0.0) - .6)
-	_zeg("%s_%s" % [k, n], T.BUUR[k], _klap if fel and randf() < (.35 if mening[n] > -.7 else .7) else _weg.bind(not fel)); Geb.zet(w, "nee")
+	var l := []; var i := randi() % LELIJK.size()
+	for j in 3: var z: String = LELIJK[(i + j * 5) % LELIJK.size()]; l.append([z, func(): gehad.erase("open"); _gezegd(z)])
+	l.append(["Toch maar niet", func(): gehad.erase("open"); _menu()]); gehad["open"] = true; spel._kies(l, "Wat zeg je?", 25.0, func(): gehad.erase("open"); _menu())
+func _gezegd(z: String) -> void:
+	if w == null: return
+	g.rijder.zeg("Jij: \"%s\"" % z, 2.6); mening[n] = maxf(-1.0, mening.get(n, 0.0) - .5); w.deel["schrik"] = .5; gehad["boos_n"] = gehad.get("boos_n", 0) + 1; t = 2.2; straks = _reactie
+func _reactie() -> void:
+	if w == null: return
+	var a := _aard(); if a in ["terug", "gelijk"] and gehad.boos_n > 1: a = "klap" if a == "terug" and randf() < .6 else "huil"
+	match a:
+		"klap": Geb.zet(w, "nee"); _fg("klap", _klap if randf() < .7 or gehad.boos_n > 1 else _na_boos)
+		"huil": _fg("huil", _na_boos)
+		"gelijk": _fg("gelijk", _na_boos)
+		_: var k := "bu_boos%d" % (randi() % 3); Geb.zet(w, "nee"); _zeg("%s_%s" % [k, n], T.BUUR[k], _na_boos)
+func _na_boos() -> void:
+	if w == null: return
+	Geb.zet(w, "luister"); gehad["open"] = true
+	spel._kies([["Sorry. Dat was niet aardig", func(): gehad.erase("open"); _sorry()], ["Er nog een schepje bovenop doen", func(): gehad.erase("open"); _boos()], ["Weglopen", func(): gehad.erase("open"); _weg(_aard() == "huil")]], "", 20.0, func(): gehad.erase("open"); _weg(_aard() == "huil"))
+func _sorry() -> void:
+	if w == null: return
+	if _aard() == "klap" and randf() < .45: _fg("nietgoed", _klap)
+	elif _aard() == "terug" and randf() < .35: _fg("nietgoed", _weg.bind(false))
+	else: spel.stil.schrijf("sorry"); mening[n] = minf(1.0, mening.get(n, 0.0) + .45); _fg("goed", _menu)
 func _klap() -> void:
 	## hij pikt het niet. Een duw, en dan is het aan jou
 	if w == null: return

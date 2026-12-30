@@ -146,7 +146,7 @@ func _gebruik() -> bool:
 	if q.wat == "auto": instappen(q.w if q.has("w") else V.uit_parkeervak(q.rec)); return true
 	var s = q.s
 	if s.gebeld <= 0.0:
-		g.net.mensen.neem(s); s.gebeld = .1; s.hulp = true; g.jebbe._start("oprapen") if g.jebbe.has_method("_start") else null; zeg(("\"112, wie wilt u spreken?\"  Je noemt de straat.\n" + ("Geen ademhaling. Je begint te drukken, midden op de borst, honderd keer per minuut." if s.dood else ("Niet verplaatsen. Je houdt het hoofd stil en telt de ademhaling." if s.bewust < .5 else ("Je drukt je sjaal rond de wond, niet op het bot." if s.bot.size() else "Je zegt dat er hulp komt. Je blijft erbij.")))), 9.0)
+		g.spel.stil.schrijf("hulp"); g.net.mensen.neem(s); s.gebeld = .1; s.hulp = true; g.jebbe._start("oprapen") if g.jebbe.has_method("_start") else null; zeg(("\"112, wie wilt u spreken?\"  Je noemt de straat.\n" + ("Geen ademhaling. Je begint te drukken, midden op de borst, honderd keer per minuut." if s.dood else ("Niet verplaatsen. Je houdt het hoofd stil en telt de ademhaling." if s.bewust < .5 else ("Je drukt je sjaal rond de wond, niet op het bot." if s.bot.size() else "Je zegt dat er hulp komt. Je blijft erbij.")))), 9.0)
 	elif g.spel and g.spel.ambu.bezig_met(s): return false
 	elif s.gebeld > 24.0 and not af_te_halen: af_te_halen = s; fade_doel = 1.0
 	return true

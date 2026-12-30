@@ -30,7 +30,7 @@ func _plek(bij: Vector2, a: float, b: float, zicht := Vector3.INF) -> Vector2:
 	## open plek op de grond, niet midden op de rijbaan
 	for i in 6:
 		var p := bij + Vector2.from_angle(randf() * TAU) * randf_range(a, b); var q := Vector3(p.x, 0, p.y)
-		if not g.wereld.vakken.has(Vector2i(roundi(p.x / 60.0), roundi(p.y / 120.0))) or Wereld.hoogte(q) < g.buurt.NAT or g.wereld.duw_stil(q, .8).distance_to(q) > .01: continue
+		if not g.wereld.vakken.has(Vector2i(roundi(p.x / 60.0), roundi(p.y / 120.0))) or Wereld.droog(q) < g.buurt.NAT or g.wereld.duw_stil(q, .8).distance_to(q) > .01: continue
 		if zicht != Vector3.INF and g.wereld.straal(zicht + Vector3(0, 3.2, 0), q + Vector3(0, 3.2, 0)) < .99: continue
 		if g.verkeer.wagens.any(func(w): return w.midden().distance_to(p) < 5.0) or p.distance_to(_jp()) < 9.0: continue
 		return p

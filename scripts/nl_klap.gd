@@ -41,7 +41,7 @@ func _stap_uit(w, q: Dictionary) -> void:
 	var ri := Vector2(-w.fwd.y, w.fwd.x); var p := Vector2.INF
 	for k in [-1.0, 1.0]:
 		var z: Vector2 = w.midden() + ri * k * (w.M.W + .50) - w.fwd * (w.M.deur[1] - .3); var v: Vector3 = g.wereld.duw_stil(Vector3(z.x, 0, z.y), .26)
-		if Vector2(v.x, v.z).distance_to(z) < .15 and Wereld.hoogte(Vector3(z.x, 0, z.y)) > g.buurt.NAT: p = z; break
+		if Vector2(v.x, v.z).distance_to(z) < .15 and Wereld.droog(Vector3(z.x, 0, z.y)) > g.buurt.NAT: p = z; break
 	if p == Vector2.INF: q.t = 4.0; q.i += 1; if q.i > 4: l.erase(w); w.remove_meta("geraakt")
 	if p == Vector2.INF: return
 	var m = w.chauf; var ja = m.mi.get_instance_shader_parameter("jas"); var br = m.mi.get_instance_shader_parameter("broek"); w.chauf = null; w.bestuurd = false; m.queue_free(); g.roof.deur(w, 1.0); get_tree().create_timer(1.4).timeout.connect(func(): if w in g.verkeer.wagens: w.deur_d = 0.0)

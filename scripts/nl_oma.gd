@@ -21,7 +21,7 @@ func _plek() -> Array:
 		if af < 13.0 or af > 48.0: continue
 		var goed := true
 		for q in [a, b]:
-			var p := Vector3(q.x, 0, q.y); if not g.wereld.vakken.has(Vector2i(roundi(q.x / 60.0), roundi(q.y / 120.0))) or g.wereld.duw_stil(p, .45).distance_to(p) > .01 or Wereld.hoogte(p) < g.buurt.NAT: goed = false
+			var p := Vector3(q.x, 0, q.y); if not g.wereld.vakken.has(Vector2i(roundi(q.x / 60.0), roundi(q.y / 120.0))) or g.wereld.duw_stil(p, .45).distance_to(p) > .01 or Wereld.droog(p) < g.buurt.NAT: goed = false
 		for n in 7: var m := a.lerp(b, n / 6.0); var p := Vector3(m.x, 0, m.y); if g.wereld.duw_stil(p, .35).distance_to(p) > .01: goed = false
 		if not goed or g.buurt.lopers.any(func(w): return w.p.distance_to(a) < 1.5): continue
 		if g.cam.is_position_in_frustum(Vector3(a.x, 1, a.y)) and g.wereld.straal(g.cam.global_position, Vector3(a.x, 1.3, a.y)) > .95: continue
@@ -88,7 +88,7 @@ func _elleboog(w) -> Vector3:
 	var j = g.jebbe; var o: Vector3 = g.houder.global_position; var a: Vector3 = o + j.jp[6].lerp(j.jp[7], .25); var b: Vector3 = o + j.jp[9].lerp(j.jp[10], .25); var q := Vector3(w.p.x, 1.0, w.p.y); var e: Vector3 = a if a.distance_to(q) < b.distance_to(q) else b
 	var naar_haar := Vector3(q.x - e.x, 0, q.z - e.z).normalized(); return e + naar_haar * .07 + Vector3(0, .03, 0)
 func _overkant() -> void:
-	st = "weg"; t = -3.0; geholpen += 1; oma.v = 0.0; oma.deel.erase("arm_om"); oma.deel["buig"] = .12; var i := randi() % 5; var n: String = oma.mens.naam; _zeg("over%d" % i); spel.buur.mening[n] = minf(1.0, spel.buur.mening.get(n, 0.0) + .6)
+	st = "weg"; t = -3.0; geholpen += 1; spel.stil.schrijf("oma"); oma.v = 0.0; oma.deel.erase("arm_om"); oma.deel["buig"] = .12; var i := randi() % 5; var n: String = oma.mens.naam; _zeg("over%d" % i); spel.buur.mening[n] = minf(1.0, spel.buur.mening.get(n, 0.0) + .6)
 	if i == 2: geld += 5.0; _straks(4.2, "Je hebt vijf euro verdiend. Totaal: € %.2f." % geld)
 	elif i == 0: _straks(4.6, "Je krijgt een pepermuntje. Het plakt aan je hand, en dan aan je zak.")
 	elif i == 1:      # en dan wil ze terug

@@ -89,7 +89,7 @@ func _uitglijden() -> void:
 	for i in 15: var d: Vector3 = mens.P[i] - mens.Q[i]; var l := d.length(); if l > mx: mens.Q[i] = mens.P[i] - d * (mx / l)
 func _houd(l: Array) -> void:
 	var d: Vector3 = mens.P[l[1]] - mens.P[l[0]]; var L := d.length(); if L > .0001: d *= (L - l[2]) / L * .5; mens.P[l[0]] += d; mens.P[l[1]] -= d
-func _grond(q: Vector3) -> float: return Wereld.hoogte(Vector3(q.x, 0, q.z))
+func _grond(q: Vector3) -> float: return Wereld.hoogte(Vector3(q.x, q.y + .8, q.z))
 func _auto_bij() -> bool:
 	for w in V.wagens:
 		if (w.vel.length() if w.los else w.v) < .25 or w.midden().distance_squared_to(p) > 30.0: continue
@@ -445,7 +445,7 @@ class Wrak extends Node3D:
 			if c.is_empty(): continue
 			var m2: Vector2 = Botsen._snel(w, Vector2(q.x, q.z)) if w.los else w.fwd * w.v; var va := Vector3(m2.x, 0, m2.y); var rel := vq - va; q += c.n * minf(c.d, .14); Q[i] = q - (va + (rel - c.n * rel.dot(c.n)) * .8) / 120.0
 			if -rel.dot(c.n) > 4.0 and i < 2: krom = maxf(krom, minf(.6, -rel.dot(c.n) * .03)); if t < .3 or randf() < .02: sfx.speel("blik", q, -4)
-		var g := Wereld.hoogte(Vector3(q.x, 0, q.z))
+		var g := Wereld.hoogte(Vector3(q.x, q.y + .8, q.z))
 		for w in V.wagens:      # wiel eroverheen, of klem onder de bodem
 			if absf(w.f.x - q.x) > 6.0 or absf(w.f.y - q.z) > 6.0: continue
 			var sn: float = w.vel.length() if w.los else w.v

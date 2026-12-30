@@ -15,7 +15,7 @@ func _process(d: float) -> bool:
 	f += 1; t += d
 	if f == 5:
 		for w in [H, G]: w.net.mij = w.name
-		H.kies_karakter("jebbe"); G.kies_karakter("juan"); H.net.host(); zet(H, -31, 60); zet(G, -29, 62)
+		H.kies_karakter("jebbe"); G.kies_karakter("juan"); H.net.host(); zet(H, 3388, 6190); zet(G, 3390, 6192)
 	if f == 8: G.net.verbind("127.0.0.1")
 	if f < 12 or t < 8.0: return false
 	if t < 60.0 and (H.net.spelers.is_empty() or G.net.spelers.is_empty() or not H.net.spelers.values()[0].klaar or not G.net.spelers.values()[0].klaar): return false

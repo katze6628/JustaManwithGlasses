@@ -16,6 +16,7 @@ static func kans(a: Variant, b: Variant, c := 0) -> float: return float(absi(has
 # ------------------------------------------------------------------ iets gebeurt
 func zag(soort: String, p: Vector2, wie := "") -> void:
 	## ik heb iets gedaan. Wie kon dat zien?
+	if spel.stil: spel.stil.schrijf(soort)
 	if not ERNST.has(soort) or not spel.leven or spel.leven.deuren.is_empty(): return
 	var k := soort + wie; if klok - laatst.get(k, -99.0) < 25.0: return      # een vechtpartij is een feit, niet twintig
 	for q in ["plas", "slaan", "steek"]: if ERNST[q] < ERNST[soort]: laatst[q + wie] = klok

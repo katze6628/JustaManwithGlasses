@@ -62,11 +62,13 @@ static func _pad(p0: PackedVector2Array, glad: int) -> Dictionary:
 		ka = kb
 	return {"p": p, "k": ka, "L": L, "st": st}
 func baan(k: Vector2i, d: int) -> Dictionary:
+	if k.x >= 200000: return Wereld.Bolle.B.fbaan(k, d, self)
 	var key := Vector4i(k.x, k.y, d, -1)
 	if not paden.has(key):
 		var st := Verkeer.straat(k, d); var o := rechts(d) * naast(st); var b := Verkeer.buur(k, d); var q := _pad(PackedVector2Array([Verkeer.plek(k) + D[d] * zone(k) + o, Verkeer.plek(b) - D[d] * zone(b) + o]), 0); q.merge({"van": k, "naar": b, "d": d, "knoop": false, "st_": st}); paden[key] = q
 	return paden[key]
 func kruising(k: Vector2i, d: int, e: int) -> Dictionary:
+	if k.x >= 200000: return Wereld.Bolle.B.fkruising(k, d, e, self)
 	var key := Vector4i(k.x, k.y, d, e)
 	if paden.has(key): return paden[key]
 	var c := Verkeer.plek(k); var a := naast(Verkeer.straat(k, (d + 2) % 4)); var b := naast(Verkeer.straat(k, e)); var o0 := rechts(d) * a; var o1 := rechts(e) * b; var pt := PackedVector2Array(); var q: Dictionary; var z := zone(k)
@@ -92,6 +94,7 @@ func _verder(w: Fietser) -> void:
 	while w.plan.size() < 3:
 		var l: Dictionary = w.plan[-1] if w.plan.size() else w.pad
 		if l.knoop: w.plan.append(baan(l.van, l.e)); continue
+		if l.naar.x >= 200000: w.plan.append(kruising(l.naar, l.da, Wereld.Bolle.B.fkeus(l, r))); continue
 		var k: Vector2i = l.naar; var keus := []; var som := 0.0
 		for e in 4:
 			if e == (l.d + 2) % 4 or not Verkeer.arm(k, e): continue
@@ -112,14 +115,18 @@ func _goede_plek(q: Vector2, begin: bool) -> bool:
 	for w in verkeer.wagens: if w.midden().distance_to(q) < 7.0: return false
 	return true
 func _nieuwe_fietser(begin := false) -> bool:
-	if _bolle_in(): return false      # in Bolle fietst nog niemand
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-2, 2), floori(p.y / 120.0) + r.randi_range(-1, 1)); var d := r.randi() % 4
-	if not Verkeer.arm(k, d) or _vol() <= 0.0: return false
-	var b := baan(k, d); var s: float = int(r.randf_range(2.0, b.L - 4.0) / b.st) * b.st; var q: Vector2 = b.p[int(s / b.st + .5)]
+	if p.x > 4500.0:
+		var q_: Array = Wereld.Bolle.laad().fstrook(p, r); if q_.is_empty(): return false
+		k = q_[0]; d = q_[1]
+	elif not Verkeer.arm(k, d): return false
+	if _vol() <= 0.0: return false
+	var b := baan(k, d); if b.L < 8.0: return false
+	var ri_: Vector2 = D[d] if p.x < 4500.0 else Vector2.ZERO; var s: float = int(r.randf_range(2.0, b.L - 4.0) / b.st) * b.st; var i_ := int(s / b.st + .5); var q: Vector2 = b.p[i_]; if p.x > 4500.0: ri_ = (b.p[mini(i_ + 1, b.p.size() - 1)] - b.p[maxi(i_ - 1, 0)]).normalized()
 	if not _goede_plek(q, begin): return false
 	var n := _naam()
 	if n == "": return false
-	var w := maak_fietser(n, r.randi() & 0x7fffffff); w.v0 = {"truus": 3.8, "henk": 4.0, "daan": 5.5, "sanne": 5.0}.get(n, 4.4) * r.randf_range(.92, 1.1); w.pad = b; w.s = s; w.v = w.v0 * .9; w.c = q; w.f = q; w.fwd = D[d]; w.r = q - D[d] * Fiets.BASIS; w.beleefd = r.randf() < .7; w.app = n in ["mei", "daan", "sanne", "naomi"] and r.randf() < .45; w.app_t = r.randf_range(2, 9); w.fase = r.randf() * TAU; w.klok = r.randf() * 50; w.uitrol_t = r.randf_range(2, 10); w.x.trap = r.randf() * TAU
+	var w := maak_fietser(n, r.randi() & 0x7fffffff); w.v0 = {"truus": 3.8, "henk": 4.0, "daan": 5.5, "sanne": 5.0}.get(n, 4.4) * r.randf_range(.92, 1.1); w.pad = b; w.s = s; w.v = w.v0 * .9; w.c = q; w.f = q; w.fwd = ri_; w.r = q - ri_ * Fiets.BASIS; w.beleefd = r.randf() < .7; w.app = n in ["mei", "daan", "sanne", "naomi"] and r.randf() < .45; w.app_t = r.randf_range(2, 9); w.fase = r.randf() * TAU; w.klok = r.randf() * 50; w.uitrol_t = r.randf_range(2, 10); w.x.trap = r.randf() * TAU
 	_verder(w); fietsers.append(w); w.hf = Wereld.hoogte(Vector3(w.f.x, 0, w.f.y)); w.hr = w.hf; _zet_fiets(w, .016); return true
 func maak_fietser(n: String, zaad: int) -> Fietser:
 	var w := Fietser.new(); id += 1; w.id = id; w.teller = id; w.denk = id % 6; w.denk_t = w.denk * .0167; w.zaad = zaad; w.x = Fiets.new(); add_child(w.x); w.x.maak(n, zaad); w.x.set_meta("naam", n); w.x.set_meta("zaad", zaad)
@@ -152,7 +159,7 @@ func tik(dt: float) -> void:
 		if w.deel.has("film"): continue      # speelt net een scene: niet doorlopen en niet opruimen
 		if w.baas != 0: bn.loper(w, dt); if w.af < 6.0: dichtbij.append(w)
 		if w.baas != 0: continue
-		if (w.af > (125.0 if not w.vast else 95.0) or not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)))) and not (_blijft(w.p) and not w.vast): _weg(w); continue
+		if (w.af > (125.0 if not w.vast else 95.0) or w.p.x < 14000.0 and not wereld.vakken.has(Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)))) and not (_blijft(w.p) and not w.vast): _weg(w); continue
 		_loop(w, dt)
 		if not w.vast and w.af < 50.0 and w.v < .3 and (teller + w.id) % 4 == 0 and stil_auto().size():      # wie stilstaat terwijl er langzaam een auto tegenaan rolt, stapt opzij
 			var u := stap(w.p, w.p, .20, false); if u.distance_to(w.p) > .02: w.p = u; w.n.position.x = u.x; w.n.position.z = u.y
@@ -327,7 +334,7 @@ func _rij_fiets(w: Fietser, dt: float) -> void:
 	elif w.af < 9.0 and w.om_jebbe: var q := Vector2(jebbe.position.x, jebbe.position.z) - w.c; kd = clampf(-rad_to_deg(w.fwd.angle_to(q)), -65, 65)
 	x.kijk = lerpf(x.kijk, kd * (1.0 - x.telefoon * .8), 1.0 - exp(-dt * 4.5)); w.tik.volume_db = lerpf(w.tik.volume_db, -16.0 if not w.trapt and w.v > .8 else -60.0, 1 - exp(-dt * 12)); w.tik.pitch_scale = clampf(w.v / 4.0, .4, 1.6)
 func _zet_fiets(w: Fietser, dt: float) -> void:
-	var x = w.x; w.hf = lerpf(w.hf, Wereld.hoogte(Vector3(w.f.x, 0, w.f.y)), 1.0 - exp(-w.v * dt * 16.0)); w.hr = lerpf(w.hr, Wereld.hoogte(Vector3(w.r.x, 0, w.r.y)), 1.0 - exp(-w.v * dt * 16.0))
+	var x = w.x; w.hf = lerpf(w.hf, Wereld.hoogte(Vector3(w.f.x, w.hf + 1.0, w.f.y)), 1.0 - exp(-w.v * dt * 16.0)); w.hr = lerpf(w.hr, Wereld.hoogte(Vector3(w.r.x, w.hr + 1.0, w.r.y)), 1.0 - exp(-w.v * dt * 16.0))
 	var m: Vector2 = w.r + w.fwd * .55; x.position = Vector3(m.x, lerpf(w.hr, w.hf, .49), m.y); x.klok += dt; x.stuur = -w.stuur * 1.08; x.hel = -w.leun; x.zit = smoothstep(0, 1, w.zit); x.slinger = rad_to_deg(w.leun) * .15
 	var n := _zuinig(w.af, Vector3(m.x, 1, m.y))
 	if (teller + w.denk) % n == 0:
@@ -425,11 +432,11 @@ func stap(van: Vector2, naar: Vector2, r_ := .24, droog := true) -> Vector2:
 		else: l.y = Z * (1.0 if l.y >= 0 else -1.0)
 		var u: Vector2 = m + Vector2(-w.fwd.y, w.fwd.x) * l.x - w.fwd * l.y; p = p.move_toward(u, maxf(.06, van.distance_to(naar) * 1.5))      # rustig eruit, geen sprong
 	if not droog: return p
-	var h := Wereld.hoogte(Vector3(p.x, 0, p.y)); if h > NAT: return p
-	var h0 := Wereld.hoogte(Vector3(van.x, 0, van.y)); if h >= h0: return p      # wie erin geduwd is, mag er wel uit
+	var h := Wereld.droog(Vector3(p.x, 0, p.y)); if h > NAT: return p
+	var h0 := Wereld.droog(Vector3(van.x, 0, van.y)); if h >= h0: return p      # wie erin geduwd is, mag er wel uit
 	var d := p - van
 	for a in [.5, -.5, 1.0, -1.0, 1.5, -1.5]:
-		var n := van + d.rotated(a); if Wereld.hoogte(Vector3(n.x, 0, n.y)) >= minf(h0, NAT): return n
+		var n := van + d.rotated(a); if Wereld.droog(Vector3(n.x, 0, n.y)) >= minf(h0, NAT): return n
 	return van
 func _vast(w: Loper, z: Vector2, dt: float) -> void:
 	## wie wel stapt maar niet vooruitkomt, staat ergens tegenaan. Dan kijkt hij om zich heen en zoekt een andere weg
@@ -454,7 +461,7 @@ func _om_auto(w: Loper, z: Vector2) -> Vector2:
 		if Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([w.p, w.p + naar]), vl.call(X, Z)).is_empty(): continue
 		var b := INF; var u := Vector2.INF; var kern: PackedVector2Array = vl.call(a.M.W + .12, a.M.L + .12)
 		for h in vl.call(a.M.W + .55, a.M.L + .55):
-			var s := stap(h, h); if s.distance_to(h) > .15 or Wereld.hoogte(Vector3(h.x, 0, h.y)) < NAT: continue
+			var s := stap(h, h); if s.distance_to(h) > .15 or Wereld.droog(Vector3(h.x, 0, h.y)) < NAT: continue
 			var c: float = h.distance_to(w.p) + h.distance_to(z) + (0.0 if Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([w.p, h]), kern).is_empty() else 30.0)
 			if h.distance_to(w.p) > .4 and c < b: b = c; u = h
 		if u != Vector2.INF: w.deel["om"] = u; w.stil = 0.0; return u
@@ -511,10 +518,10 @@ func _loop(w: Loper, dt: float) -> void:
 			else:      # hij gaat niet opzij: dan maar om hem heen
 				var zi := Vector2(-naar.y, naar.x); if (jp - w.p).dot(zi) > 0.0: zi = -zi
 				for y in [zi, -zi]:
-					var o: Vector2 = jp + y * .95 + naar * .15; if stap(w.p, o).distance_to(o) < .15 and Wereld.hoogte(Vector3(o.x, 0, o.y)) > NAT: w.deel["om"] = o; w.stil = 0.0; break
+					var o: Vector2 = jp + y * .95 + naar * .15; if stap(w.p, o).distance_to(o) < .15 and Wereld.droog(Vector3(o.x, 0, o.y)) > NAT: w.deel["om"] = o; w.stil = 0.0; break
 		for q in lopers: if q != w and q.p.distance_to(w.p) < .95 and (q.p - w.p).dot(naar) > .2 and q.id < w.id: doel = minf(doel, .25)
 	w.v = move_toward(w.v, doel, dt * 1.6); w.dir = Vector2.from_angle(lerp_angle(w.dir.angle(), naar.angle(), 1.0 - exp(-dt * 4.2))).normalized(); w.stil = w.stil + dt if w.v < .1 else 0.0
-	var oud := w.p + w.dir * w.v * dt; w.p = stap(w.p, oud); w.h = lerpf(w.h, Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)), 1 - exp(-dt * 12)); w.dt_ += dt
+	var oud := w.p + w.dir * w.v * dt; w.p = stap(w.p, oud); w.h = lerpf(w.h, Wereld.hoogte(Vector3(w.p.x, w.h + 1.0, w.p.y)), 1 - exp(-dt * 12)); w.dt_ += dt
 	if oud.distance_to(w.p) > .001 and w.v > .3: w.stil += dt * 2
 	var n := _zuinig(w.af, Vector3(w.p.x, 1, w.p.y))
 	w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y)

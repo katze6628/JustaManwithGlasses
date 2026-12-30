@@ -14,7 +14,7 @@ func _process(_d: float) -> bool:
 	if f == 60:
 		for n in M.VREEMD:
 			var mis := []
-			for k in T.STRAAT.keys() + T.BUUR.keys() + T.AMBU.keys() + T.PAK.keys() + T.HOND.keys() + T.ORGEL.keys() + T.LOSZIN.keys(): if S.st("%s_%s" % [k, n]) == null: mis.append(k)
+			for k in T.STRAAT.keys() + T.BUUR.keys() + T.AMBU.keys() + T.PAK.keys() + T.HOND.keys() + T.LOSZIN.keys(): if S.st("%s_%s" % [k, n]) == null: mis.append(k)
 			for k in T.HEEN.keys() + ["hoe"]: if S.st("bu_%s_%s" % [k, n]) == null: mis.append(k)
 			for i in 3: if S.st("echt_%s_smeek%d" % [n, i]) == null or not S.ECHT.has("%s_smeek%d" % [n, i]): mis.append("smeek")
 			for k in T.VERHAAL: if S.st("vh_%s_%s" % [n, k]) == null: mis.append("vh_" + k)

@@ -187,7 +187,7 @@ class Bouw:
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); m.surface_set_material(m.get_surface_count() - 1, B_.mat(k)); m.surface_set_name(m.get_surface_count() - 1, k)
 		return m
 
-const Oud := preload("res://scripts/nl_oudestad.gd")
+const Straatspul := preload("res://scripts/nl_straatspul.gd"); const Oud := preload("res://scripts/nl_oudestad.gd")
 static func stuk(n: String) -> ArrayMesh:
 	if not cache.has(n):
 		var b = Bouw.new(); var a = n.split(":"); var v = int(a[1]) if a.size() > 1 else 0
@@ -211,6 +211,7 @@ static func stuk(n: String) -> ArrayMesh:
 			"kas": Oud.kas(b, v)
 			"boom": _boom(b, v)
 			_ when (a[0] as String).begins_with("pand"): Oud.pand(b, v, int((a[0] as String).substr(4)) * .1)
+			_ when a[0] in Straatspul.NAMEN: Straatspul.bouw(b, a[0], v)
 			_: _klein(b, a[0], v)
 		cache[n] = b.klaar()
 	return cache[n]

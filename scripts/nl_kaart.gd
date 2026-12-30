@@ -2,8 +2,8 @@ extends Control
 ## Kaart. Klein in de hoek, groot met M. Tekent uit dezelfde regels als de wereld zelf, dus hij klopt altijd. Ook de pijl naar je doel zit hier.
 const Wereld := preload("res://scripts/nl_wereld.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Sl := preload("res://scripts/nl_slagerij.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
 const KL := {"70": Color(.23, .25, .24), "30": Color(.25, .24, .23), "nieuw": Color(.22, .25, .27), "hoofd": Color(.24, .26, .22), "laan": Color(.17, .24, .15), "polder": Color(.13, .21, .11), "bedrijf": Color(.25, .25, .29)}
-const PLEK := [["De Uitbuiter", "restaurant", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter De Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij", Sl.O + Vector3(13.6, 0, 4.4), "S", Color(.55, .05, .20)], ["De Dijk", "winkelwagens en kliko's", Vector3(300, 0, -23), "D", Color(.20, .50, .25)], ["Parkeerplaats", "de laatste vrije plek", Vector3(43.5, 0, 9.5), "P", Color(.15, .35, .75)], ["De Laatste Rit", "autosloperij", Vector3(249, 0, 122.5), "L", Color(.62, .46, .05)], ["Bolle", "de stad, in aanbouw", Vector3(5962.6, 0, 179.9), "B", Color(.10, .42, .62)], ["Iesselmuden", "dorp achter de dijk", Vector3(6668.5, 0, -6.5), "I", Color(.38, .30, .52)], ["Kampfen", "aan de overkant van de Iessel", Vector3(7034, 0, 4), "K", Color(.60, .30, .12)]]
-const TOETS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_I, KEY_K]; const TNAAM := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "I", "K"]
+const PLEK := [["De Uitbuiter", "restaurant", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter De Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij", Sl.O + Vector3(13.6, 0, 4.4), "S", Color(.55, .05, .20)], ["De Dijk", "winkelwagens en kliko's", Vector3(300, 0, -23), "D", Color(.20, .50, .25)], ["Parkeerplaats", "de laatste vrije plek", Vector3(43.5, 0, 9.5), "P", Color(.15, .35, .75)], ["De Laatste Rit", "autosloperij", Vector3(249, 0, 122.5), "L", Color(.62, .46, .05)], ["Bolle", "de binnenstad, bij de poort", Vector3(9387.4, 0, 6177.6), "B", Color(.10, .42, .62)], ["Stadshagen", "station en wijk", Vector3(6363.4, 0, 4171.2), "H", Color(.20, .45, .55)], ["Het Superdom", "school voor volwassenen", Vector3(8610.1, 0, 4978.7), "?", Color(.62, .40, .05)], ["Iesselmuden", "het dorp", Vector3(7560.3, 0, -961.4), "I", Color(.38, .30, .52)], ["Kampfen", "de oude stad aan de Iessel", Vector3(7109.5, 0, 461.1), "K", Color(.60, .30, .12)], ["Station Kampfen", "aan de Iesselmudense kant", Vector3(7331.1, 0, -97.4), "V", Color(.10, .22, .50)]]
+const TOETS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_H, KEY_J, KEY_I, KEY_K, KEY_V]; const TNAAM := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "H", "J", "I", "K", "V"]
 var g; var groot := false; var zoom := 2.6; var mid := Vector2.ZERO; var ft: Font; var vet: Font; var sleep := false
 func start(m) -> void: g = m; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; ft = O_.letter(); vet = O_.letter(true)
 func ik() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
@@ -13,7 +13,7 @@ func _gui_input(e: InputEvent) -> void:
 	if not groot: return
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: zoom = minf(zoom * 1.15, 5.0)
-		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: zoom = maxf(zoom / 1.15, .35)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: zoom = maxf(zoom / 1.15, .07)
 		elif e.button_index == MOUSE_BUTTON_LEFT: sleep = e.pressed
 	elif e is InputEventMouseMotion and sleep: mid -= e.relative / zoom
 	accept_event()
@@ -46,7 +46,7 @@ func _tegels(r: Rect2, c: Vector2, z: float) -> void:
 			if s in ["hoofd", "laan"]: B.call(x - 7, y - 60, x - 5.2, y + 60, Color(.48, .20, .16)); B.call(x + 5.2, y - 60, x + 7, y + 60, Color(.48, .20, .16))
 			if w > 0: B.call(x - w, y - 60, x + w, y + 60, Color(.60, .60, .58))
 			B.call(x - 30, y - 60, x + 30, y - 56.6, Color(.60, .60, .58)); B.call(x - 30, y + 56.6, x + 30, y + 60, Color(.60, .60, .58))
-var stad: Texture2D = null; const SM := 1.0      # Bolle als een plaatje, een meter per beeldpunt
+var stad: Texture2D = null; const SM := 2.0      # de echte plaatsen als een plaatje, twee meter per beeldpunt
 func _bolle(r: Rect2, c: Vector2, z: float) -> void:
 	var S = Wereld.Bolle.laad(); var gr: Array = S.gr
 	if stad == null: stad = load("res://assets/bolle/kaart.png")
@@ -54,9 +54,12 @@ func _bolle(r: Rect2, c: Vector2, z: float) -> void:
 	if u.has_area(): draw_texture_rect_region(stad, Rect2(r.position + (u.position - v.position) * z, u.size * z), Rect2((u.position - a.position) / SM, u.size / SM))
 	if z < 1.3: return
 	var P := func(p: Vector2) -> Vector2: return r.position + r.size * .5 + (p - c) * z
-	for T in S.tak:      # straatnamen
+	var gehad := {}
+	for i_ in S.dichtbij(c):      # straatnamen, elke straat een keer in beeld
+		var T: Dictionary = S.tak[i_]; if T.n == "" or gehad.has(T.n): continue
 		if T.k == "hof" and z < 3.0: continue
-		var p: Vector2 = P.call(T.m); var b: float = ft.get_string_size(T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x; if not r.grow(-b * .6).has_point(p) or T.p.size() * .5 * z < b * .4: continue
+		var p: Vector2 = P.call(T.m); var b: float = ft.get_string_size(T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x; if not r.grow(-b * .6).has_point(p) or T.p.size() * 3.0 * z < b * .8: continue
+		gehad[T.n] = 1
 		var i: int = T.p.size() / 2; var w: float = (T.p[mini(i + 3, T.p.size() - 1)] - T.p[maxi(i - 3, 0)]).angle(); if absf(w) > PI * .5: w -= signf(w) * PI
 		draw_set_transform(p, w); draw_string_outline(ft, Vector2(-b * .5, 4), T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, .8)); draw_string(ft, Vector2(-b * .5, 4), T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(.92, .92, .88)); draw_set_transform(Vector2.ZERO)
 func _speler(p: Vector2, yaw: float, k: Color, s := 1.0) -> void: var f := Vector2(-sin(yaw), -cos(yaw)); var z := f.orthogonal(); draw_colored_polygon(PackedVector2Array([p + f * 12 * s, p - f * 8 * s + z * 8 * s, p - f * 3 * s, p - f * 8 * s - z * 8 * s]), k); draw_polyline(PackedVector2Array([p + f * 12 * s, p - f * 8 * s + z * 8 * s, p - f * 3 * s, p - f * 8 * s - z * 8 * s, p + f * 12 * s]), Color(0, 0, 0, .8), 1.5, true)

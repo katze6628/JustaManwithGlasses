@@ -48,10 +48,10 @@ func _dichtstbij(p: Vector2) -> Dictionary:
 	var b := {"d": 1e9}
 	if p.x > 4500.0:
 		var B = Wereld.Bolle.laad()
-		for i in B.tak.size():
-			if B.tak[i].m.distance_to(p) > 260.0: continue
+		for i in B.dichtbij(p):
 			for om in 2:
-				var kd: Array = B.lane(i, om); var q: Dictionary = V.baan(kd[0], kd[1])
+				var kd: Array = B.lane(i, om); if kd.is_empty(): continue
+				var q: Dictionary = V.baan(kd[0], kd[1])
 				for j in range(0, q.p.size(), 2): var a: float = q.p[j].distance_to(p); if a < b.d: b = {"d": a, "k": kd[0], "e": kd[1], "s": j * q.st, "L": q.L}
 		return b
 	var K := Vector2i(roundi(p.x / 60.0), floori(p.y / 120.0))
@@ -72,7 +72,7 @@ func stuur_wagen(doel: Vector2, kleur: Color, factor: float):
 	## een busje dat buiten beeld begint en over de weg naar deze plek rijdt. Lukt het niet, dan null
 	var b := _dichtstbij(doel); if b.d > 30.0: return null
 	var halt: float = clampf(b.s - (6.2 if b.d < 3.0 else 3.5), 1.0, b.L - 2.0); var wegen := [[{"k": b.k, "d": b.e}]]; var best = null; var jp := _jp()
-	for diep in 3:      # terugrekenen: van welke straten kan hij komen?
+	for diep in (6 if doel.x > 4500.0 else 3):      # terugrekenen: van welke straten kan hij komen?
 		var nieuw_: Array = []
 		for pad in wegen:
 			var k0: Vector2i = pad[0].k; var d0: int = pad[0].d; var q: Dictionary = V.baan(k0, d0); var lim: float = halt - 30.0 if pad.size() == 1 else q.L - 4.0; var x := lim
@@ -92,7 +92,7 @@ func stuur_wagen(doel: Vector2, kleur: Color, factor: float):
 	var i0 := int(w.s / w.pad.st); var di: Vector2 = (w.pad.p[mini(i0 + 1, w.pad.p.size() - 1)] - w.pad.p[maxi(i0 - 1, 0)]).normalized(); w.v = w.pad.vm[i0]; w.fwd = di; w.tan_ = di; w.f = w.pad.p[i0]; w.r = w.f - di * w.basis
 	for i in range(1, pad.size()): w.plan.append(V.kruising(pad[i].k, V.baan(pad[i - 1].k, pad[i - 1].d).get("da", pad[i - 1].d), pad[i].d)); w.plan.append(V.baan(pad[i].k, pad[i].d))
 	w.halt = {"van": b.k, "d": b.e, "s": halt}; V._verder(w); V._bouw(w, kleur, -1 if kleur != GEEL else 3); V.wagens.append(w)
-	for i in 4: w.wp[i] = V._wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 0, w.wp[i].y))
+	for i in 4: w.wp[i] = V._wielpunt(w, i); w.wy[i] = Wereld.hoogte(Vector3(w.wp[i].x, 60.0 if w.pad.get("dek", false) else -60.0, w.wp[i].y))
 	w.y = (w.wy[0] + w.wy[1] + w.wy[2] + w.wy[3]) * .25; V._zet(w, .016); return w
 static func licht(w, aan: bool) -> void: var z = w.lijf.get_node_or_null("zwaai"); if z: z.geluid = aan; if z: z.aan = true
 # ------------------------------------------------------------------ onderweg, helpen, meenemen
@@ -112,7 +112,7 @@ func _tik(dt: float) -> void:
 			var af_: float = w.f.distance_to(s.p)
 			if w.v < .1 and V.tot_halt(w) < 1.6 or w.stil > 4.0 and af_ < 32.0 or w.stil > 9.0 and af_ < 75.0:      # staat er iets in de weg, dan gaan ze te voet verder
 				licht(w, false); _stap_uit(); return
-			if r.t > 75.0: wacht = 40.0; r = null; w.spoed = false; w.halt = {}      # komt er niet door: dan maar zoals vroeger
+			if r.t > 70.0 or w.stil > 15.0: wacht = 6.0; r = null; w.spoed = false; w.halt = {}; if s != null and is_instance_valid(s) and s.has_meta("ambu"): s.remove_meta("ambu")      # komt er niet door: dan maar zoals vroeger
 		"loop":
 			var er := 0
 			for i in 2: if r.h[i].deel.get("am_er", false): er += 1
@@ -125,7 +125,7 @@ func _tik(dt: float) -> void:
 			elif r.t > 11.0 and not r.has("dank") and _jp().distance_to(s.p) < 6.0 and s.hulp: r["dank"] = true; _zeg(0, "am_dank")
 		"haal":      # de een haalt de brancard
 			if r.h[0].deel.get("am_er", false) or r.t > _tijd(12.0):
-				if r.br == null: _brancard(); _deuren(w, true); r.t = 0.0; r.h[0].deel["am_er"] = true
+				if r.br == null: _brancard(); _deuren(w, true); r.t = 0.0; r.h[0].deel["am_er"] = true; r.h[0].deel["breed"] = .62      # met een brancard heb je meer ruimte nodig
 				elif r.t > .8: _naar("tot")
 		"tot":
 			if r.h[0].deel.get("am_er", false) or r.t > _tijd(14.0): _naar("til"); _zeg(1, "am_til"); s.gedragen = true; s.rest = .5; r.van = s.mens.P.duplicate()
@@ -252,11 +252,18 @@ func _wondplek(s) -> Vector3:
 	return s.mens.P[0]
 func _aangevallen(h) -> void:
 	## wie een hulpverlener aanvalt, heeft geen hulp meer
+	var jij: bool = h.deel.has("gw") or U.geweld_t > 0.0 and h.p.distance_to(_jp()) < 8.0 or V.rijdt != null and h.p.distance_to(V.rijdt.midden()) < 9.0
 	var rest_: Array = r.h.filter(func(x): return x != h and x in U.lopers and x.deel.get("stuurt") == Callable(self, "_stuur")); if h in U.lopers: h.deel.erase("kniel")
 	var s = r.s; if s and is_instance_valid(s) and s.gedragen: s.gedragen = false; s.ontdooi()
-	for x in rest_: x.deel.erase("kniel"); x.deel.erase("duwt"); Stem.speel("am_af_%s" % x.mens.naam, x.n, 1.7, 6.0); g.rijder.zeg("\"%s\"" % T.AMBU.am_af, 4.0); spel.geweld._vlucht(x)
+	for x in rest_:
+		x.deel.erase("kniel"); x.deel.erase("duwt")
+		if jij: Stem.speel("am_af_%s" % x.mens.naam, x.n, 1.7, 6.0); g.rijder.zeg("\"%s\"" % T.AMBU.am_af, 4.0); spel.geweld._vlucht(x)
+		else: x.deel.erase("stuurt"); spel.leven.bijkomen(x)
 	r.w.halt = {}; r.w.spoed = false; if r.br: r.br.queue_free()
 	if g.net.aan() and r.w in V.wagens: g.net.ambu(r.w)
+	if not jij:      # aangereden door het verkeer: er komt een andere wagen, voor allebei
+		if s and is_instance_valid(s) and s.has_meta("ambu"): s.remove_meta("ambu")
+		r = null; wacht = 12.0; return
 	if h.deel.has("gw") or h not in U.lopers: spel.praatjes.zag("slaan", h.p, h.mens.naam)
 	r = null; wacht = 120.0
 func _klaar_ermee(weg_ := false) -> void:
@@ -266,6 +273,8 @@ func _klaar_ermee(weg_ := false) -> void:
 	if g.net.aan() and r.w in V.wagens: g.net.ambu(r.w)
 	var s = r.s; if s and is_instance_valid(s): s.gedragen = false; s.ontdooi()
 	for h in r.h: if h in U.lopers and h.deel.get("stuurt") == Callable(self, "_stuur"): h.deel.erase("kniel"); h.deel.erase("duwt"); h.deel.erase("stuurt"); spel.leven.bijkomen(h)
+	# geramd of gestolen terwijl er nog iemand ligt: dan komt er een andere
+	if weg_ and s and is_instance_valid(s) and s in U.slacht and s.has_meta("ambu"): s.remove_meta("ambu"); r = null; wacht = 14.0; return
 	r = null; wacht = 60.0
 # ------------------------------------------------------------------ brancard en lichaam
 static var _st: ArrayMesh

@@ -32,7 +32,7 @@ func _stationair(w, dt: float) -> void:
 func _deelstap(w, h: float) -> void:
 	var f: Vector2 = w.fwd; var r := rechts(f); var vx: float = w.vel.dot(f); var vy: float = w.vel.dot(r); var af: float = -w.M.voor; var ar: float = w.M.achter; var L := af + ar; var g := 9.81; var m: float = w.massa
 	var mu := .98 - .22 * nat
-	if Wereld.hoogte(Vector3(w.pos.x, 0, w.pos.y)) < -.3: mu = .42      # weiland
+	if (Wereld.op_gras(Vector3(w.pos.x, 0, w.pos.y)) if w.pos.x > 4500.0 else Wereld.hoogte(Vector3(w.pos.x, 0, w.pos.y)) < -.3): mu = .42 if w.pos.x < 4500.0 else .55      # weiland
 	var over: float = m * clampf(w.a, -9, 5) * .52 / L; var zf := maxf(500, m * g * ar / L - over); var zr := maxf(500, m * g * af / L + over)
 	var Fd: float = Aandr.stap(w, h, vx, mu * zf * .97); var rem: float = w.rem * mu * m * g * .94; var hr: float = (mu * zr * .8 if w.hand else 0.0); var Fb := minf(rem + hr, m * absf(vx) / h) * signf(vx) if absf(vx) > .01 else 0.0
 	var ax: float = (Fd - Fb - .42 * vx * absf(vx) - m * (.13 + w.sleep * 6.5 + .10 * absf(sin(w.stuur))) * clampf(vx * 4, -1, 1)) / m; var st: float = w.stuur + w.scheef; var ay := 0.0; var ak := 0.0
@@ -83,7 +83,7 @@ func botsingen(w) -> void:
 		if rec: V.uit_parkeervak(rec); return      # geparkeerde auto wordt een echte
 		if wereld.palen.has(doos) and _paal(w, doos, R): A = vorm(w); continue
 		var dun := minf(hx, hz) * 2.0
-		var laag: bool = doos.end.y < 1.4 if S_ == null else doos.end.y - Wereld.hoogte(Vector3(c.x, 0, c.y)) < 1.0
+		var laag: bool = doos.end.y < 1.4 if S_ == null else doos.end.y - Wereld.hoogte(Vector3(c.x, w.y + 1.0, c.y)) < 1.0
 		if laag and dun < .6:      # heg of laag hek: erdoorheen, met weerstand
 			w.vel *= .965; w.gw *= .97
 			if w.vel.length() > 3.0 and randf() < .2 and knal.is_valid(): knal.call(w, Vector3(R.p.x, .5, R.p.y), Vector2.ZERO, 0.0, "heg")
@@ -184,7 +184,7 @@ func _rondom(w) -> Array:
 		var c := Vector2(doos.get_center().x, doos.get_center().z); var hx: float = doos.size.x * .5; var hz: float = doos.size.z * .5; var dun := minf(hx, hz) * 2.0; var S_ = wereld.schuin.get(doos); var u_ := Vector2(1, 0)
 		if S_ != null:
 			c = S_[0]; u_ = S_[1]; hx = S_[2]; hz = S_[3]; dun = minf(hx, hz) * 2.0; var e_: Vector2 = w.pos - c
-			if absf(e_.dot(u_)) > hx + 3.6 or absf(e_.dot(rechts(u_))) > hz + 3.6 or dun < .6 and doos.end.y - Wereld.hoogte(Vector3(c.x, 0, c.y)) < 1.0: continue
+			if absf(e_.dot(u_)) > hx + 3.6 or absf(e_.dot(rechts(u_))) > hz + 3.6 or dun < .6 and doos.end.y - Wereld.hoogte(Vector3(c.x, w.y + 1.0, c.y)) < 1.0: continue
 		elif absf(c.x - w.pos.x) > hx + 3.6 or absf(c.y - w.pos.y) > hz + 3.6 or (doos.end.y < 1.4 and dun < .6): continue
 		if u.any(func(q): return q.c == c): continue
 		var rond := maxf(hx, hz) < .45; var pt := [c] if rond else []

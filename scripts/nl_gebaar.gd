@@ -29,6 +29,8 @@ static func hoofd(w) -> Vector3:
 		"bel": return Vector3(-4.0, 0, -6.0) * k
 		"schuil": return Vector3(-16.0 * k, 0, 0)
 		"veeg": return Vector3(-18.0 * k, 0, 0)
+		"horloge": return Vector3(-22.0 * k, 9.0 * k, 0)
+		"knik": return Vector3(-9.0 * absf(sin(w.klok * 5.5)), 0, 0) * k
 		"nee": return Vector3(0, sin(w.klok * 7.0) * 14.0, 0) * k
 	return Vector3.ZERO
 static func hand(w, i: int, h: Vector3, pl: Vector3, hb, mond: Vector3) -> Array:
@@ -44,6 +46,7 @@ static func hand(w, i: int, h: Vector3, pl: Vector3, hb, mond: Vector3) -> Array
 		"app": if i == 1: d = m.loc[2] * ma + m.B[2] * Vector3(.055, .04, -.31) * ma; p = Vector3(.8, -1, .2); b = Mens.handstand(1, Vector3(-.35, .65, -.65), Vector3(-.1, .7, .7)) if k > .5 else hb
 		"schuil": d = mond + Vector3(s * .10, .26, -.02) * ma; p = Vector3(s, .1, .1); b = Mens.handstand(i, Vector3(-s * .8, .2, -.3), Vector3(0, -1, 0)) if k > .5 else hb
 		"veeg": var z := sin(t * 2.4); d = m.loc[1] * ma + Vector3((.16 if i == 1 else -.04) + z * .10, (-.02 if i == 1 else .26), -.30 - .06 * absf(z)) * ma; p = Vector3(s, -.5, .3); b = Mens.handstand(i, Vector3(-s * .7, -.1, -.6), Vector3(0, .5, 1)) if k > .5 else hb
+		"horloge": if i == 0: d = sc + Vector3(.10, -.20, -.30) * ma; p = Vector3(-.9, -.6, .2); b = Mens.handstand(0, Vector3(.9, .1, -.25), Vector3(0, -.75, -.6)) if k > .5 else hb
 		"wijs": if i == 1: d = sc + Vector3(.02, .02, -.55) * ma; p = Vector3(.6, -1, .2); b = Mens.handstand(1, Vector3(0, .05, -1), Vector3(-1, 0, 0)) if k > .5 else hb
 	return [h.lerp(d, k), p if k > .3 else pl, b]
 static func bezem(w) -> void:

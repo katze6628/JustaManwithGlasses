@@ -71,6 +71,7 @@ func _kies(c: Vector2i, alles: bool) -> void:
 		if (absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2) and not (k in VAST and not rij.any(func(q): return q[0] == k)):
 			for b in vakken[k].d: autos.erase(b); palen.erase(b); schuin.erase(b)
 			for b in vakken[k].get("c", []): schuin.erase(b)
+			if vakken[k].get("taak", -1) >= 0: Bolle.B.wees.append(vakken[k].taak)
 			vakken[k]["weg"] = true; _weg.append(vakken[k].n); vakken.erase(k); raster.clear()
 			rij = rij.filter(func(q): return q[0] != k)
 	var ks = nodig.keys(); ks.sort_custom(func(a, b): return nodig[a] < nodig[b]); _nog = ks.filter(func(k): return not vakken.has(k))
@@ -436,6 +437,10 @@ func paal_onder(p: Vector2) -> float:
 		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, a + P.ri * P.L)); if d < .16: return .09 * (1.0 - d / .16 * .6)
 	return 0.0
 static func grond(p: Vector3) -> float: return Bolle.h(p) if p.x > Bolle.GRENS_X else 0.0      # waar de speler op staat; de oude wijk is voor hem vlak
+static func droog(p: Vector3) -> float:
+	## om te weten of je de sloot of het water in loopt: lager dan NAT is nat. In de echte stad zegt de hoogte niets, daar telt de kaart
+	if p.x <= Bolle.GRENS_X: return hoogte(p)
+	return -1.2 if Bolle.laad().ruw(p.x - Bolle.OX, p.z) == 2 else 0.0
 static func hoogte(p: Vector3) -> float:
 	if p.x > Bolle.GRENS_X: return Bolle.h(p)
 	var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var x = p.x - c.x * CX; var z = p.z - c.y * CZ; var az = absf(z); var ax = absf(x); var s = soort(c.x, c.y)

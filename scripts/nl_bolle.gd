@@ -1,65 +1,87 @@
 extends RefCounted
-## Bolle, Iesselmuden en Kampfen: een stad met bochten, hoogte, een stergracht en hofjes. Het stratenplan wordt buiten het spel gemaakt (bolle.dat);
-## hier wordt het per vak van 60 x 120 meter opgebouwd, met dezelfde bouwstenen als de oude wijk. De stad ligt zes kilometer naar het oosten.
-const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const PAD := "res://assets/bolle/bolle.res.dat"; const OX := 6000.0; const GRENS_X := 4500.0; const KN := 100000
-const MAT := ["asfalt", "keper", "elleboog", "parkeer", "betonlicht", "gras", "fietspad", "tegel", "terras", "aarde", "wit", "water", "beton", "steenkade"]
-const SOORT := ["pand", "huis70", "huis30", "huisnieuw", "loods", "portiek", "kerk", "poort", "station", "museum", "bus", "muurtoren", "klok", "dorpskerk", "brugtoren", "poort2", "kas"]
-const VAST := {"kerk": Vector4(.30, .17, .12, .5), "poort": Vector4(.34, .20, .14, .3), "station": Vector4(.42, .33, .22, .4), "museum": Vector4(.5, .5, .5, .1), "bus": Vector4(.33, .19, .13, .6), "muurtoren": Vector4(.30, .18, .14, .2), "klok": Vector4(.40, .29, .19, .3), "dorpskerk": Vector4(.34, .18, .13, .8), "brugtoren": Vector4(.5, .5, .5, 0), "poort2": Vector4(.36, .21, .15, .7)}
+## Bolle, Iesselmuden en Kampfen: nagebouwd uit de open kaartgegevens van de overheid (BGT, BAG, AHN, 3D-gebouwen, wegenbestand). De omzetting gebeurt buiten het spel
+## (docs/stad_maker, uitvoer stad.res.dat); hier wordt het per vak van 60 x 120 meter opgebouwd. Een hulpdraad pakt uit en rekent, de hoofddraad zet het neer.
+## Hoogtes zijn meters boven NAP. Plan = wereld min 6000 op x.
+const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/bolle/stad.res.dat"; const OX := 6000.0; const GRENS_X := 4500.0; const KN := 100000
+const MAT := ["asfalt", "keper", "elleboog", "parkeer", "betonlicht", "gras", "fietspad", "tegel", "terras", "aarde", "wit", "water", "beton", "steenkade", "zand", "grind", "kunststof", "hout"]
 static var B = null      # de geladen stad, of niets
 static func in_(x: float) -> bool: return x > GRENS_X
 static func laad():
 	if B == null: B = load("res://scripts/nl_bolle.gd").new(); B._lees()
 	return B
-var net := {}; var obj := {}; var idx := {}; var grond := PackedByteArray(); var hx := PackedFloat32Array(); var hv: Array = []; var ras := PackedByteArray(); var rv: Array = []; var og := {}; var gr: Array = []; var klok := 0.0; var namen: Array = []
+var idx := {}; var hv: Array = []; var hx := PackedByteArray(); var gr: Array = []; var pt := PackedVector2Array(); var bi := {}; var bl := PackedFloat32Array(); var vb := PackedByteArray(); var spoor: Array = []; var pad_: Array = []; var link: Array = []; var klok := 0.0; var namen: Array = []; var basis := 0; var bestand: FileAccess; var slot := Mutex.new()
+static func _uitpak(f: FileAccess) -> PackedByteArray: var n := f.get_32(); var m := f.get_32(); return f.get_buffer(m).decompress(n, FileAccess.COMPRESSION_BROTLI)
 func _lees() -> void:
-	var f := FileAccess.open(PAD, FileAccess.READ); var d: Array = []
-	for i in 4: var n := f.get_32(); var m := f.get_32(); d.append(f.get_buffer(m).decompress(n, FileAccess.COMPRESSION_BROTLI))
-	var j: Dictionary = JSON.parse_string((d[0] as PackedByteArray).get_string_from_utf8()); net = j.net; obj = j.obj; idx = j.idx; hv = j.hoog; rv = j.ras; grond = d[3]; ras = d[2]; gr = net.grens
-	var b: PackedByteArray = d[1]; hx.resize(b.size() / 2); for i in hx.size(): hx[i] = b.decode_s16(i * 2) * .001
-	for q in net.get("muur", []):
-		var ks := "%d,%d" % [roundi(((q[0] + q[2]) * .5 + OX) / 60.0), roundi((q[1] + q[3]) * .5 / 120.0)]
-		if not obj.has(ks): obj[ks] = {}
-		if not obj[ks].has("w"): obj[ks]["w"] = []
-		obj[ks].w.append(q)
-	for k in obj:      # de stadspoort: links en rechts van de doorgang dicht
-		for q in obj[k].get("h", []):
-			if int(q[0]) in [7, 15]:
-				if not obj[k].has("o"): obj[k]["o"] = []
-				var pm := 6.75 if int(q[0]) == 7 else 7.15; for s in [-pm, pm]: obj[k].o.append([q[2] + cos(q[5]) * s, q[3] - sin(q[5]) * s, cos(q[5]), -sin(q[5]), 2.75 if int(q[0]) == 7 else 3.4, 4.7, q[4] - 1.5, q[4] + 18.0])
-	for k in obj: for o in obj[k].get("o", []): _obb(o[0], o[1], o[2], o[3], o[4], o[5], -5.0, o[7], 0)      # muren lopen door tot onder de grond: niet elke vraag kent de hoogte van de terp
-	for k in obj:
-		for s in obj[k].get("s", []): _streep(s, .05, 1.85, 1)
-		for s in obj[k].get("w", []): _streep(s, .58, 4.0, 0)
-		for s in obj[k].get("k", []): _streep(s, .06, 1.05, 2)
-		for s in obj[k].get("g", []): _streep(s, .22, .95, 3)
-	for x in [[gr[0], -1.0, 0.0], [gr[2], 1.0, 0.0]]: _obb(x[0] + x[1] * 3.0, (gr[1] + gr[3]) * .5, 0.0, 1.0, (gr[3] - gr[1]) * .5, 3.5, -5.0, 9.0, 4)
-	for x in [[gr[1], -1.0], [gr[3], 1.0]]: _obb((gr[0] + gr[2]) * .5, x[0] + x[1] * 3.0, 1.0, 0.0, (gr[2] - gr[0]) * .5, 3.5, -5.0, 9.0, 4)
-	for e in net.E: if e.n != "" and not namen.has(e.n): namen.append(e.n)
-	_net_klaar()
+	var f := FileAccess.open(PAD, FileAccess.READ); basis = f.get_32(); var j: Dictionary = JSON.parse_string(_uitpak(f).get_string_from_utf8()); hx = _uitpak(f); pt = _uitpak(f).to_vector2_array(); bl = _uitpak(f).to_float32_array(); vb = _uitpak(f)
+	bestand = f; hv = j.hoog; gr = j.gr; namen = j.namen; pad_ = j.pad; link = j.link; bi = j.bi; spoor = j.get("trein", [])
+	for k in j.idx: var q: PackedStringArray = k.split(","); idx[Vector2i(int(q[0]), int(q[1]))] = PackedInt64Array(j.idx[k])
+	for x in [[gr[0], -1.0, 0.0], [gr[2], 1.0, 0.0]]: grens.append(_o(x[0] - x[1] * 34.0, (gr[1] + gr[3]) * .5, 0.0, 1.0, (gr[3] - gr[1]) * .5, 3.5, -5.0, 9.0, 4))
+	for x in [[gr[1], -1.0], [gr[3], 1.0]]: grens.append(_o((gr[0] + gr[2]) * .5, x[0] - x[1] * 64.0, 1.0, 0.0, (gr[2] - gr[0]) * .5, 3.5, -5.0, 9.0, 4))
+	_net_klaar(j); _paden_klaar(); _fiets_klaar(j)
+func _deel(k: Vector2i, i: int) -> PackedByteArray:
+	## een van de drie delen van een vak: 0 natuurkunde, 1 grond en spullen, 2 gebouwen
+	var q: PackedInt64Array = idx[k]; slot.lock(); bestand.seek(basis + q[i * 3]); var b := bestand.get_buffer(q[i * 3 + 2]); slot.unlock(); return b.decompress(q[i * 3 + 1], FileAccess.COMPRESSION_BROTLI)
 # ------------------------------------------------------------------ hoogte en ondergrond
 func land(x: float, z: float) -> float:
-	var u := clampf((x - hv[0]) / hv[2], 0, hv[3] - 1.001); var v := clampf((z - hv[1]) / hv[2], 0, hv[4] - 1.001); var i := int(u); var j := int(v); var a := u - i; var b := v - j; var n: int = int(hv[4]); var q := i * n + j
-	return lerpf(lerpf(hx[q], hx[q + n], a), lerpf(hx[q + 1], hx[q + n + 1], a), b)
+	if x > 8900.0: return 0.0      # binnen in een huis (nl_binnen.gd)
+	var u := clampf((x - hv[0]) / hv[2], 0, hv[3] - 1.001); var v := clampf((z - hv[1]) / hv[2], 0, hv[4] - 1.001); var i := int(u); var j := int(v); var a := u - i; var b := v - j; var n: int = int(hv[4]); var q := (i * n + j) * 2; var r := q + n * 2
+	return (lerpf(hx.decode_s16(q), hx.decode_s16(r), a) * (1.0 - b) + lerpf(hx.decode_s16(q + 2), hx.decode_s16(r + 2), a) * b) * .01
+class Vak:
+	var r := PackedByteArray(); var een := 5; var d := PackedByteArray(); var dh := PackedByteArray(); var peil := -1.0; var og := {}
+var va := {}; static var LEEG := Vak.new()
+func _va(x: float, z: float) -> Vak:
+	## wat er in dit vak op de grond ligt en tegen je op kan botsen; pas gelezen als iemand het vraagt
+	var k := Vector2i(roundi(x / 60.0) + 100, roundi(z / 120.0)); var q = va.get(k)
+	if q != null: return q
+	return _va_lees(k)
+func _va_lees(k: Vector2i) -> Vak:
+	if not idx.has(k): return LEEG
+	if va.size() > 1100:
+		for n in va.keys(): if n.x < 240 and absi(n.x - k.x) > 8 or absi(n.y - k.y) > 5: va.erase(n)
+	var b := _deel(k, 0); var v := Vak.new(); var p := 1; v.een = b[0]
+	if v.een == 255: v.r = b.slice(1, 28801); p = 28801
+	var n := b.decode_u32(p); p += 4
+	for i in n: _zet_in(v, k, _o(b.decode_float(p), b.decode_float(p + 4), b.decode_float(p + 8), b.decode_float(p + 12), b.decode_float(p + 16), b.decode_float(p + 20), b.decode_float(p + 24), b.decode_float(p + 28), int(b.decode_float(p + 32)))); p += 36
+	if b[p] == 1: v.d = b.slice(p + 1, p + 28801); v.dh = b.slice(p + 28801, p + 28801 + 61 * 121 * 2); p += 28800 + 61 * 121 * 2
+	v.peil = b.decode_float(p + 1)
+	for o in grens: if absf(o[0].x - k.x * 60.0) < 40.0 or absf(o[0].y - k.y * 120.0) < 70.0: _zet_in(v, k, o)
+	va[k] = v; return v
+static func _cel(k: Vector2i, x: float, z: float) -> int: return clampi(int((z - k.y * 120.0 + 60.0) * 2.0), 0, 239) * 120 + clampi(int((x + OX - k.x * 60.0 + 30.0) * 2.0), 0, 119)
+func ruw(x: float, z: float) -> int:
+	## de kaartcode: 0 plein, 1 rijweg, 2 water, 3 fietspad, 4 stoep, 5 gras, 6 gebouw, 7 struiken, 8 riet. Bruggen over water tellen als wat erop ligt
+	var v := _va(x, z); var k := Vector2i(roundi(x / 60.0) + 100, roundi(z / 120.0)); var c := _cel(k, x, z)
+	if v.d.size(): var e: int = v.d[c]; if e > 0 and e < 16: return 0 if e == 9 else e
+	return v.een if v.r.is_empty() else v.r[c]
 func onder(x: float, z: float) -> int:
 	## 0 plein, 1 rijweg, 2 water, 4 stoep, 5 gras
-	var u := int((x - rv[0]) / rv[2]); var v := int((z - rv[1]) / rv[2]); if u < 0 or v < 0 or u >= int(rv[3]) or v >= int(rv[4]): return 5
-	return ras[v * int(rv[3]) + u]
+	var c := ruw(x, z); return c if c < 6 else 5 if c > 6 else 0
+func dek(x: float, z: float) -> Vector2:
+	## ligt hier een brug of viaduct: (code, hoogte), code 0 als er niets is, plus 16 als er iets onderdoor gaat
+	var v := _va(x, z); if v.d.is_empty(): return Vector2.ZERO
+	var k := Vector2i(roundi(x / 60.0) + 100, roundi(z / 120.0)); var c: int = v.d[_cel(k, x, z)]; if c == 0: return Vector2.ZERO
+	var u := clampf(x + OX - k.x * 60.0 + 30.0, 0, 59.999); var w := clampf(z - k.y * 120.0 + 60.0, 0, 119.999); var i := int(u); var j := int(w); var s := 0.0; var g := 0.0
+	for q in 4: var a := i + (q & 1); var b := j + (q >> 1); var y := v.dh.decode_s16((b * 61 + a) * 2) * .01; if y > -90.0: var f := (u - i if q & 1 else 1.0 - u + i) * (w - j if q >> 1 else 1.0 - w + j) + .0001; s += y * f; g += f
+	return Vector2(c, s / g if g > 0.0 else land(x, z))
 static func h(p: Vector3) -> float:
-	var b = B if B != null else laad(); var x := p.x - OX; var o: int = b.onder(x, p.z); if o == 2: return -1.75
-	return b.land(x, p.z) + (-.07 if o == 1 else 0.0)
+	## de hoogte waar je op staat. Onder een viaduct hangt het ervan af of p.y eronder of erop is
+	var b = B if B != null else laad(); var x := p.x - OX; var v: Vak = b._va(x, p.z); var k := Vector2i(roundi(x / 60.0) + 100, roundi(p.z / 120.0)); var c := _cel(k, x, p.z)
+	if v.d.size() and v.d[c] > 0:
+		var e: Vector2 = b.dek(x, p.z); var g := int(e.x)
+		if g < 16 or p.y > e.y - 1.6: return e.y - (.07 if g & 15 == 1 else 0.0)
+	var o: int = v.een if v.r.is_empty() else v.r[c]
+	if o == 2: return v.peil - .7
+	return b.land(x, p.z) - (.07 if o == 1 else 0.0)
 # ------------------------------------------------------------------ schuine muren
-const C := 8.0
-func _obb(x: float, z: float, ux: float, uz: float, a: float, b: float, y0: float, y1: float, wat: int) -> void:
-	var o := [Vector2(x + OX, z), Vector2(ux, uz), a, b, y0, y1, wat]; var rx: float = absf(ux) * a + absf(uz) * b + 1.2; var rz: float = absf(uz) * a + absf(ux) * b + 1.2
-	for i in range(floori((x + OX - rx) / C), floori((x + OX + rx) / C) + 1):
-		for j in range(floori((z - rz) / C), floori((z + rz) / C) + 1): 
-			var k := Vector2i(i, j)
-			if og.has(k): og[k].append(o)
-			else: og[k] = [o]
-func _streep(s: Array, dik: float, hoog: float, wat: int) -> void:
-	var a := Vector2(s[0], s[1]); var b := Vector2(s[2], s[3]); var d := b - a; var L := d.length(); if L < .05: return
-	d /= L; var m := (a + b) * .5; var y := land(m.x, m.y); _obb(m.x, m.y, d.x, d.y, L * .5, dik, -5.0, y + hoog, wat)
-func bij(p: Vector2) -> Array: return og.get(Vector2i(floori(p.x / C), floori(p.y / C)), [])
+const C := 8.0; var grens: Array = []
+static func _o(x: float, z: float, ux: float, uz: float, a: float, b: float, y0: float, y1: float, wat: int) -> Array: return [Vector2(x + OX, z), Vector2(ux, uz), a, b, y0, y1, wat]
+func _zet_in(v: Vak, k: Vector2i, o: Array) -> void:
+	var u: Vector2 = o[1]; var rx: float = absf(u.x) * o[2] + absf(u.y) * o[3] + 1.2; var rz: float = absf(u.y) * o[2] + absf(u.x) * o[3] + 1.2; var m: Vector2 = o[0]
+	for i in range(maxi(floori((m.x - rx) / C), floori((k.x * 60.0 - 30.0) / C)), mini(floori((m.x + rx) / C), floori((k.x * 60.0 + 30.0) / C)) + 1):
+		for j in range(maxi(floori((m.y - rz) / C), floori((k.y * 120.0 - 60.0) / C)), mini(floori((m.y + rz) / C), floori((k.y * 120.0 + 60.0) / C)) + 1):
+			var n := Vector2i(i, j)
+			if v.og.has(n): v.og[n].append(o)
+			else: v.og[n] = [o]
+func bij(p: Vector2) -> Array: return _va(p.x - OX, p.y).og.get(Vector2i(floori(p.x / C), floori(p.y / C)), [])
 static func duw_een(o: Array, p: Vector3, r: float) -> Vector3:
 	## uit een gedraaide rechthoek duwen: [midden, as, halve lengte, halve breedte]
 	var u: Vector2 = o[1]; var d: Vector2 = Vector2(p.x, p.z) - o[0]; var a: float = d.dot(u); var b: float = d.dot(Vector2(-u.y, u.x)); var A: float = o[2]; var D: float = o[3]
@@ -72,20 +94,23 @@ static func duw_een(o: Array, p: Vector3, r: float) -> Vector3:
 		e *= r / l; a = ca + e.x; b = cb + e.y
 	var q: Vector2 = o[0] + u * a + Vector2(-u.y, u.x) * b; return Vector3(q.x, p.y, q.y)
 func duw(p: Vector3, r: float) -> Vector3:
+	var y_ := p.y; var e0 := dek(p.x - OX, p.z); p.y = maxf(y_, e0.y if e0.x > 0.0 and e0.x < 16.0 else land(p.x - OX, p.z))      # wie geen hoogte meegeeft staat op de grond of op de brug
 	for ronde in 2:
 		var was := p
 		for o in bij(Vector2(p.x, p.z)):
 			if p.y > o[5] or p.y + 1.0 < o[4]: continue
 			p = duw_een(o, p, r)
 		if p == was: break
-	return _kant(p) if r > .15 else p      # de camera mag wel boven het water hangen
+	if r <= .15: p.y = y_; return p      # de camera mag wel boven het water hangen
+	var e := dek(p.x - OX, p.z)
+	if not (e.x > 0.0 and p.y > e.y - 1.6): p = _kant(p)
+	p.y = y_; return p
 func _nat(x: float, z: float) -> float:
 	## hoeveel water er rond dit punt is, vloeiend van 0 naar 1, zodat je langs de kade glijdt
-	var u: float = (x - rv[0]) / rv[2] - .5; var v: float = (z - rv[1]) / rv[2] - .5; var i := floori(u); var j := floori(v); var a := u - i; var b := v - j; var br: int = int(rv[3]); if i < 1 or j < 1 or i > br - 3 or j > int(rv[4]) - 3: return 0.0
-	var s := 0.0
+	var u := x * 2.0 - .5; var v := z * 2.0 - .5; var i := floori(u); var j := floori(v); var a := u - i; var b := v - j; var s := 0.0
 	for y in range(-1, 3):
-		var wy: float = [1.0 - b, 1.0, 1.0, b][y + 1]; var q := (j + y) * br + i
-		for k in range(-1, 3): if ras[q + k] == 2: s += wy * [1.0 - a, 1.0, 1.0, a][k + 1]
+		var wy: float = [1.0 - b, 1.0, 1.0, b][y + 1]
+		for k in range(-1, 3): if ruw((i + k) * .5 + .25, (j + y) * .5 + .25) == 2: s += wy * [1.0 - a, 1.0, 1.0, a][k + 1]
 	return s / 9.0
 func _kant(p: Vector3) -> Vector3:
 	## te voet kom je de gracht niet in
@@ -121,245 +146,386 @@ func straal(a: Vector3, b: Vector3) -> float:
 	for i in n + 1:
 		for o in bij(p.lerp(q, float(i) / n)): var t := _snijdt([o[0], o[1], o[2] + .16, o[3] + .16], p, q); if t >= 0.0 and t < f: var y := lerpf(a.y, b.y, t); if y < o[5] and y > o[4]: f = t
 	return f
+# ------------------------------------------------------------------ rekenen in een hulpdraad
+class Opp:
+	## punten voor een oppervlak; groeit tijdens het rekenen
+	var V := PackedVector3Array(); var N := PackedVector3Array(); var T := PackedFloat32Array(); var U := PackedVector2Array(); var W := PackedVector2Array(); var K := PackedColorArray(); var I := PackedInt32Array()
+	func punt(p: Vector3, n: Vector3, t: Vector3, u := Vector2.ZERO, w := Vector2.ZERO, k := Color.WHITE) -> void: V.append(p); N.append(n); T.append(t.x); T.append(t.y); T.append(t.z); T.append(1.0); U.append(u); W.append(w); K.append(k)
+	func vier(a: Vector3, b: Vector3, c: Vector3, e: Vector3, n: Vector3, t: Vector3) -> void:
+		var i := V.size(); punt(a, n, t); punt(b, n, t); punt(c, n, t); punt(e, n, t)
+		if (b - a).cross(c - a).dot(n) > 0.0: I.append_array([i, i + 2, i + 1, i, i + 3, i + 2])
+		else: I.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
+	func klaar() -> Array: var a := []; a.resize(Mesh.ARRAY_MAX); a[0] = V; a[1] = N; a[2] = T; a[3] = K; a[4] = U; a[5] = W; a[12] = I; return a
+func _reken(k: Vector2i, uit: Dictionary) -> void:
+	_reken_grond(k, uit); _reken_huizen(k, uit, true)
+func _reken_grond(k: Vector2i, uit: Dictionary) -> void:
+	var b := _deel(k, 1); var n := b.decode_u32(0); var cel := b.decode_float(4); uit["o"] = JSON.parse_string(b.slice(8, 8 + n).get_string_from_utf8()); var p := 8 + n; var ox := (k.x - 100) * 60.0; var oz := k.y * 120.0; var M := {}; var X := Vector3.RIGHT
+	var ng := b.decode_u32(p); var nw := b.decode_u32(p + 4); p += 8
+	for q in ng:
+		var m := b[p]; var ty := b[p + 1]; var dh := b.decode_s16(p + 2) * .001; var np := b.decode_u32(p + 4); var nv := b.decode_u32(p + 8); p += 12; if not M.has(m): M[m] = Opp.new()
+		var o: Opp = M[m]; var pn := p; p += np * 2; var px := p; var pz := p + nv * 2; var py := p + nv * 4; p += nv * (4 if ty == 0 else 6)
+		for i in np:
+			var c := b.decode_u16(pn + i * 2); var P := PackedVector2Array(); P.resize(c); var sx := 0; var sz := 0; var sy := 0; var i0 := o.V.size()
+			for j in c:
+				sx += b.decode_s16(px); sz += b.decode_s16(pz); px += 2; pz += 2; var x := sx * .01; var z := sz * .01; P[j] = Vector2(x, z)
+				if ty: sy += b.decode_s16(py); py += 2; o.punt(Vector3(x, sy * .01, z), Vector3.UP if ty == 1 else Vector3.DOWN, X)
+			if ty: _driehoeken(o, P, i0, ty == 2); continue
+			var mn := P[0]; var mx := P[0]; for v in P: mn = mn.min(v); mx = mx.max(v)
+			var a0 := floori(mn.x / cel); var a1 := floori((mx.x - .001) / cel); var b0 := floori(mn.y / cel); var b1 := floori((mx.y - .001) / cel)
+			if a0 == a1 and b0 == b1: _op_grond(o, P, ox, oz, dh); continue
+			for u in range(a0, a1 + 1):      # in stukken, zodat hij de bodem volgt
+				var strook_ := [P] if a0 == a1 else Geometry2D.intersect_polygons(P, PackedVector2Array([Vector2(u * cel, mn.y - 1), Vector2((u + 1) * cel, mn.y - 1), Vector2((u + 1) * cel, mx.y + 1), Vector2(u * cel, mx.y + 1)]))
+				for S1 in strook_:
+					if b0 == b1: _op_grond(o, S1, ox, oz, dh); continue
+					var y0 := INF; var y1 := -INF; for v in S1: y0 = minf(y0, v.y); y1 = maxf(y1, v.y)
+					for w in range(floori(y0 / cel), floori((y1 - .001) / cel) + 1): for S2 in Geometry2D.intersect_polygons(S1, PackedVector2Array([Vector2(u * cel - 1, w * cel), Vector2((u + 1) * cel + 1, w * cel), Vector2((u + 1) * cel + 1, (w + 1) * cel), Vector2(u * cel - 1, (w + 1) * cel)])): _op_grond(o, S2, ox, oz, dh)
+	for q in nw:
+		var f := func(j: int) -> int: return b.decode_s16(p + (j * nw + q) * 2)
+		var m: int = f.call(0); var ty: int = f.call(1); var a := Vector3(f.call(2) * .01, 0, f.call(3) * .01); var c := Vector3(f.call(4) * .01, 0, f.call(5) * .01); var y0: float = f.call(6) * .01; var y1: float = f.call(7) * .01; var y2: float = f.call(8) * .01; var y3: float = f.call(9) * .01
+		if not M.has(m): M[m] = Opp.new()
+		var o: Opp = M[m]; var d := (c - a).normalized(); var nn := Vector3(-d.z, 0, d.x)
+		if ty <= 1:
+			a.y = land(a.x + ox, a.z + oz); c.y = land(c.x + ox, c.z + oz); var dn := Vector3(0, -.075, 0); o.vier(a, c, c + dn, a + dn, nn, d)
+			if ty == 1: var e := nn * -.13 + Vector3(0, .004, 0); a.y += .004; c.y += .004; o.vier(a, c, c + e, a + e, Vector3.UP, d)
+		elif ty == 2: o.vier(Vector3(a.x, y0, a.z), Vector3(c.x, y1, c.z), Vector3(c.x, y3, c.z), Vector3(a.x, y2, a.z), nn, d)
+		else:
+			a.y = (land(a.x + ox, a.z + oz) if ty == 3 else y0) - .062; c.y = (land(c.x + ox, c.z + oz) if ty == 3 else y1) - .062; var e := nn * y2 * .5; o.vier(a - e, c - e, c + e, a + e, Vector3.UP, d)
+	var g := []; for m in M: if M[m].I.size(): g.append([MAT[m], M[m].klaar()])
+	uit["grond"] = g
+static var proef = null      # de test telt hiermee vlakken die niet te tekenen zijn
+static func _driehoeken(o: Opp, P: PackedVector2Array, i0: int, onder_: bool) -> void:
+	var t := Geometry2D.triangulate_polygon(P); if t.is_empty() and proef != null: proef.append(P)
+	for j in range(0, t.size(), 3): var om := ((P[t[j + 1]] - P[t[j]]).cross(P[t[j + 2]] - P[t[j]]) > 0.0) != onder_; o.I.append(i0 + t[j]); o.I.append(i0 + (t[j + 1] if om else t[j + 2])); o.I.append(i0 + (t[j + 2] if om else t[j + 1]))
+func _op_grond(o: Opp, P: PackedVector2Array, ox: float, oz: float, dh: float) -> void:
+	var i0 := o.V.size()
+	for v in P: var wx := v.x + ox; var wz := v.y + oz; o.punt(Vector3(v.x, land(wx, wz) + dh, v.y), Vector3((land(wx - 1.0, wz) - land(wx + 1.0, wz)) * .5, 1.0, (land(wx, wz - 1.0) - land(wx, wz + 1.0)) * .5).normalized(), Vector3.RIGHT)
+	_driehoeken(o, P, i0, false)
+func _reken_huizen(k: Vector2i, uit: Dictionary, dicht: bool) -> void:
+	## muren met gaten voor de ramen (dicht = van dichtbij), daken, en waar de kozijnen, goten en puien komen
+	var b := _deel(k, 2); var nh := b.decode_u32(0); var nm := b.decode_u32(4); var l1 := b.decode_u32(16); var l2 := b.decode_u32(20); var l3 := b.decode_u32(24); var ph := 32; var pm := ph + nh * 16; var pr := 0; var pl := pm + l1 + l2; var pd := pl + l3; var R16 := PackedByteArray()
+	if dicht: R16.resize(l2); var n16 := l2 / 16; for i in l2: R16[i] = b[pm + l1 + (i % 16) * n16 + i / 16]
+	if nh == 0: uit["huis"] = []; return
+	var mu := Opp.new(); var pan := Opp.new(); var plat := Opp.new(); var ramen := {}; var rand := [[], [], []]; var pui: Array = []
+	for hi in nh:
+		var kl := Color(b[ph] / 255.0, b[ph + 1] / 255.0, b[ph + 2] / 255.0, b[ph + 3] / 255.0); var wt := b[ph + 4]; var pk := Color(b[ph + 5] / 255.0, b[ph + 6] / 255.0, b[ph + 7] / 255.0, kl.a); var y0 := b.decode_s16(ph + 8) * .01; var nd := b.decode_u16(ph + 10); var n_ := b.decode_u16(ph + 12); var rm := b[ph + 14]; ph += 16
+		for mi in n_:
+			var o := Vector3(b.decode_s16(pm) * .01, 0, b.decode_s16(pm + 2) * .01); var hk := b.decode_s16(pm + 4) * .0001; var np := b[pm + 6]; var nr := b[pm + 7]; var nl := b[pm + 8]; pm += 10; var n := Vector3(sin(hk), 0, cos(hk)); var u := Vector3(n.z, 0, -n.x); var P := PackedVector2Array(); P.resize(np)
+			for i in np: P[i] = Vector2(b.decode_s16(pm + i * 4) * .01, b.decode_s16(pm + i * 4 + 2) * .01)
+			pm += np * 4; var W2 := Vector2(wt, kl.a) if dicht else Vector2(wt, rm if nr > 1 else 0); var gat: Array = []
+			if dicht:
+				for i in nr:
+					var ty := R16[pr]; var vl := R16[pr + 1]; var zd := R16[pr + 2] / 255.0; var s := R16.decode_s16(pr + 4) * .01; var y := R16.decode_s16(pr + 6) * .01; var br := R16.decode_s16(pr + 8) * .01; var hg := R16.decode_s16(pr + 10) * .01; var c := Color(R16[pr + 12] / 255.0, R16[pr + 13] / 255.0, R16[pr + 14] / 255.0); pr += 16
+					gat.append(Rect2(s - br * .5, y - hg * .5, br, hg)); var q := o + u * s; if ty == 5 and hg >= 2.45: ty = 12
+					if ty == 7: pui.append([Vector3(q.x, y + hg * .5 + .30, q.z) + n * .05, hk, minf(br, 4.2), R16[pr - 14]])
+					for t in ([ty, 13] if vl & 32 and y - hg * .5 - y0 > 2.0 else [ty]):
+						if not ramen.has(t): ramen[t] = PackedFloat32Array()
+						ramen[t].append_array([u.x, 0.0, n.x, q.x, 0.0, 1.0, 0.0, y, u.z, 0.0, n.z, q.z, c.r, c.g, c.b, 1.0, br, hg, zd, float(vl & 31)])
+				for i in nl:
+					var a := Vector3(0, b.decode_s16(pl + 2) * .01, 0) + o + u * (b.decode_s16(pl) * .01); var c := Vector3(0, b.decode_s16(pl + 6) * .01, 0) + o + u * (b.decode_s16(pl + 4) * .01); var t := b[pl + 8]; pl += 10; var d := c - a; var L := d.length(); d /= L; rand[t].append(Transform3D(Basis(d * L, n.cross(d), n), (a + c) * .5))
+			else: pr += nr * 16; pl += nl * 10
+			_muur(mu, P, gat, o, u, n, y0, W2, kl)
+		for i in nd / 3:
+			var a := Vector3(b.decode_s16(pd), b.decode_s16(pd + 2), b.decode_s16(pd + 4)) * .01; var c := Vector3(b.decode_s16(pd + 6), b.decode_s16(pd + 8), b.decode_s16(pd + 10)) * .01; var e := Vector3(b.decode_s16(pd + 12), b.decode_s16(pd + 14), b.decode_s16(pd + 16)) * .01; pd += 18; var n := (e - a).cross(c - a); if n.length_squared() < .000001: continue
+			n = n.normalized(); var hz := Vector3(n.z, 0, -n.x); hz = hz.normalized() if hz.length() > .05 else Vector3.RIGHT; var op := n.cross(hz); var o_: Opp = pan if n.y < .970 and wt != 2 else plat; var kk := pk if o_ == pan or wt != 2 else Color(kl.r * .7, kl.g * .7, kl.b * .7, kl.a)
+			if o_ == plat and wt != 2 and rm > 0: kk = Color(.10, .10, .105, kl.a)
+			var j := o_.V.size(); for q in [a, c, e]: o_.punt(q, n, hz, Vector2(q.dot(hz), -q.dot(op)), Vector2.ZERO, kk)
+			o_.I.append(j); o_.I.append(j + 1); o_.I.append(j + 2)
+	var g := []; for q in [[mu, "muur" if dicht else "ver"], [pan, "pan_v"], [plat, "platdak"]]: if q[0].I.size(): g.append([q[1], q[0].klaar()])
+	uit["huis"] = g; uit["ramen"] = ramen; uit["rand"] = rand; uit["pui"] = pui
+static func _muur(m: Opp, P: PackedVector2Array, gat: Array, o: Vector3, u: Vector3, n: Vector3, y0: float, w: Vector2, k: Color) -> void:
+	if gat.is_empty():
+		var t := Geometry2D.triangulate_polygon(P)
+		if t.size():
+			var i := m.V.size(); for q in P: m.punt(o + u * q.x + Vector3(0, q.y, 0), n, u, Vector2(q.x, q.y - y0), w, k)
+			for q in range(0, t.size(), 3):
+				var a := P[t[q]]; var b := P[t[q + 1]]; var c := P[t[q + 2]]; var om := (b - a).cross(c - a) > 0.0; m.I.append(i + t[q]); m.I.append(i + (t[q + 2] if om else t[q + 1])); m.I.append(i + (t[q + 1] if om else t[q + 2]))
+			return
+	# in stroken: tussen elke twee opeenvolgende hoeken of raamranden een rechte strook, met de gaten eruit
+	var xs := PackedFloat32Array(); for q in P: xs.append(q.x)
+	for g in gat: xs.append(g.position.x); xs.append(g.end.x)
+	xs.sort(); var np := P.size()
+	for i in xs.size() - 1:
+		var a := xs[i]; var b := xs[i + 1]; if b - a < .006: continue
+		var c := (a + b) * .5; var l: Array = []
+		for j in np:
+			var p := P[j]; var q := P[(j + 1) % np]; if (p.x <= c) == (q.x <= c): continue
+			var r := (q.y - p.y) / (q.x - p.x); l.append([p.y + r * (c - p.x), p.y + r * (a - p.x), p.y + r * (b - p.x)])
+		l.sort_custom(func(x, y): return x[0] < y[0]); var gl: Array = []
+		for g in gat: if g.position.x < c and g.end.x > c: gl.append(g)
+		gl.sort_custom(func(x, y): return x.position.y < y.position.y)
+		for j in range(0, l.size() - 1, 2):
+			var la: float = l[j][1]; var lb: float = l[j][2]; var ta: float = l[j + 1][1]; var tb: float = l[j + 1][2]
+			for g in gl:
+				if g.end.y < minf(la, lb) or g.position.y > maxf(ta, tb): continue
+				_strook(m, a, b, la, lb, g.position.y, g.position.y, o, u, n, y0, w, k); la = g.end.y; lb = g.end.y
+			_strook(m, a, b, la, lb, ta, tb, o, u, n, y0, w, k)
+static func _strook(m: Opp, a: float, b: float, la: float, lb: float, ta: float, tb: float, o: Vector3, u: Vector3, n: Vector3, y0: float, w: Vector2, k: Color) -> void:
+	if ta - la < .004 and tb - lb < .004: return
+	var i := m.V.size(); for q in [Vector2(a, la), Vector2(b, lb), Vector2(b, tb), Vector2(a, ta)]: m.punt(o + u * q.x + Vector3(0, q.y, 0), n, u, Vector2(q.x, q.y - y0), w, k)
+	m.I.append_array([i, i + 2, i + 1, i, i + 3, i + 2])
+static var mats := {}
+static func stof(n: String) -> Material:
+	if not mats.has(n):
+		match n:
+			"muur": mats[n] = Bw._sh("muur", {"tk": Bw.tex("gevel_k"), "tn": Bw.tex("gevel_n"), "to_": Bw.tex("gevel_o"), "bk": Bw.tex("beton_k"), "bn": Bw.tex("beton_n")})
+			"pan_v": mats[n] = Bw._sh("pan_v", {"tk": Bw.tex("pan_k"), "tn": Bw.tex("pan_n"), "to_": Bw.tex("pan_o")})
+			"platdak": mats[n] = Bw._sh("platdak", {"bk": Bw.tex("beton_k"), "bn": Bw.tex("beton_n")})
+			"ver": mats[n] = Bw._sh("verhuis")
+			"zand": mats[n] = Bw._sh("straat", {"soort": 6, "tint": Color(1, 1, 1), "tk": Bw.tex("tegel_k"), "tn": Bw.tex("tegel_n"), "to_": Bw.tex("tegel_o"), "bk": Bw.tex("beton_k"), "bn": Bw.tex("beton_n")})
+			"steenkade": mats[n] = Bw.mat("beton")
+			"grind": mats[n] = Bw.mat("beton")
+			"kunststof": mats[n] = Bw.mat("fietspad")
+			_: mats[n] = Bw.mat(n)
+	return mats[n]
+static func mesh_van(l: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	for q in l: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, q[1]); m.surface_set_material(m.get_surface_count() - 1, stof(q[0])); m.surface_set_name(m.get_surface_count() - 1, q[0])
+	return m
 # ------------------------------------------------------------------ een vak bouwen
-func heeft(k: Vector2i) -> bool: return idx.has("%d,%d" % [k.x, k.y])
+var wees: Array = []
+func heeft(k: Vector2i) -> bool: return idx.has(k)
 func vak(w, k: Vector2i, v: Dictionary) -> void:
-	var s := "%d,%d" % [k.x, k.y]; if not idx.has(s): return
-	BB.start(w, namen); w.rij.append([k, _grond.bind(w, k, v, s)]); var o: Dictionary = obj.get(s, {})
-	w.rij.append([k, _huizen.bind(w, k, v, o)]); w.rij.append([k, _spul.bind(w, k, v, o)]); w.rij.append([k, w._mm_klaar.bind(k, v)])
-func _grond(w, k: Vector2i, v: Dictionary, s: String) -> void:
-	var p: int = int(idx[s][0]); var n := grond.decode_u16(p); p += 2; var me := ArrayMesh.new(); var i0 := 0
-	for q in n:
+	v["c"] = []; if not idx.has(k): return
+	wees = wees.filter(func(t): if WorkerThreadPool.is_task_completed(t): WorkerThreadPool.wait_for_task_completion(t); return false; return true)
+	BB.start(w, namen); v["uit"] = {}; v["taak"] = WorkerThreadPool.add_task(_reken.bind(k, v.uit)); w.rij.append([k, _grond.bind(w, k, v)]); w.rij.append([k, _huizen.bind(w, k, v)]); w.rij.append([k, _spul.bind(w, k, v)]); w.rij.append([k, w._mm_klaar.bind(k, v)])
+func _wacht(w, v: Dictionary) -> bool:
+	## tot de hulpdraad klaar is. Waar = het vak is intussen weg
+	if v.taak < 0: return false
+	while not w._alles and not WorkerThreadPool.is_task_completed(v.taak): await w.verder
+	WorkerThreadPool.wait_for_task_completion(v.taak); v.taak = -1; return not is_instance_valid(v.n) or v.get("weg", false)
+func _grond(w, k: Vector2i, v: Dictionary) -> void:
+	if await _wacht(w, v): return
+	var m := ArrayMesh.new()
+	for q in v.uit.grond:
 		if await w._adem(v): return
-		var m: String = MAT[grond.decode_u16(p)]; var nv := grond.decode_u32(p + 2); var ni := grond.decode_u32(p + 6); p += 10; var V := PackedVector3Array(); V.resize(nv); var N := PackedVector3Array(); N.resize(nv); var U := PackedVector2Array(); U.resize(nv); var T := PackedFloat32Array(); T.resize(nv * 4); var pn := p + nv * 6
-		for i in nv:
-			var a := p + i * 6; V[i] = Vector3(grond.decode_s16(a) * .002, grond.decode_s16(a + 2) * .001, grond.decode_s16(a + 4) * .002); a = pn + i * 3; N[i] = Vector3(grond.decode_s8(a), grond.decode_s8(a + 1), grond.decode_s8(a + 2)).normalized(); U[i] = Vector2(.5, .5); T[i * 4] = 1.0; T[i * 4 + 3] = 1.0
-			if i % 700 == 699 and await w._adem(v): return
-		p = pn + nv * 3; var I := PackedInt32Array(); var groot := nv >= 65536; var stap := 4 if groot else 2
-		I.resize(ni); for i in range(0, ni, 3): I[i] = grond.decode_u32(p + i * 4) if groot else grond.decode_u16(p + i * 2); I[i + 1] = grond.decode_u32(p + i * 4 + 4) if groot else grond.decode_u16(p + i * 2 + 2); I[i + 2] = grond.decode_u32(p + i * 4 + 8) if groot else grond.decode_u16(p + i * 2 + 4)
-		p += ni * stap; if nv == 0 or ni == 0: continue
-		var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[0] = V; ar[1] = N; ar[Mesh.ARRAY_TEX_UV] = U; ar[Mesh.ARRAY_TEX_UV2] = U; ar[Mesh.ARRAY_TANGENT] = T; ar[Mesh.ARRAY_INDEX] = I; me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); me.surface_set_material(i0, Bw.mat(m)); i0 += 1
-	if await w._adem(v): return
-	var gm = w._i(v.n, me, Vector3.ZERO, 0); gm.name = "grond"; gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-const KLP := [Color(.33, .150, .095), Color(.25, .12, .085), Color(.36, .29, .20), Color(.44, .40, .33), Color(.20, .13, .11), Color(.44, .20, .13), Color(.50, .47, .41), Color(.36, .25, .17)]
-func _huizen(w, k: Vector2i, v: Dictionary, o: Dictionary) -> void:
-	var m := Vector3(k.x * 60.0 - OX, 0, k.y * 120.0); v["c"] = []
-	for q in o.get("h", []):
-		if await w._adem(v): return
-		var s: String = SOORT[int(q[0])]; var i := int(q[1]); var p := Vector3(q[2], q[4], q[3]) - m; var yaw: float = q[5]; var kl := int(q[6]); var r := RandomNumberGenerator.new(); r.seed = kl * 31 + i; var rs := RandomNumberGenerator.new(); rs.seed = kl
-		match s:
-			"huis70", "huis30", "huisnieuw":
-				var W_ = w.get_script(); var st: Color = {"huis70": W_.STEEN, "huis30": W_.STEEN30, "huisnieuw": W_.STEENN}[s][rs.randi() % (6 if s == "huis70" else 3)]; var pn: Color = {"huis70": W_.PAN[rs.randi() % 3], "huis30": W_.PAN[3 if rs.randf() < .7 else 1], "huisnieuw": W_.PAN[2]}[s]; var de: Color = W_.DEUR[r.randi() % W_.DEUR.size()]
-				w._z(v, "%s:%d" % [s, r.randi() % 4], p, yaw, {"steen": Vector4(st.r, st.g, st.b, rs.randf()), "verf_i": w._kl(de), "ruit_i": Vector4(r.randf(), 0, 0, 0), "pan_i": w._kl(pn)})
-				if r.randf() < .45: var f := Basis(Vector3.UP, yaw); w._z(v, "kliko", _op(p + f * Vector3(1.2 + r.randf() * .4, 0, .55), m), yaw + r.randf_range(-.12, .12), {"verf_i": w._kl([Color(.13, .135, .14), Color(.045, .17, .07), Color(.035, .11, .28)][r.randi() % 3])}, 70.0)
-			"pand":
-				var st: Color = KLP[r.randi() % KLP.size()]; var W_ = w.get_script(); var de: Color = W_.DEUR[r.randi() % W_.DEUR.size()]; var br: float = q[8]; var vr := r.randi() % 6
-				var x = w._z(v, "pand%d:%d" % [roundi(br * 10.0), vr], p, yaw, {"steen": Vector4(st.r, st.g, st.b, r.randf()), "verf_i": w._kl(de), "ruit_i": Vector4(r.randf(), 0, 0, 0), "pan_i": w._kl(W_.PAN[[0, 1, 3, 1][r.randi() % 4]])}); x.visibility_range_end = 0.0
-				if vr in [1, 2, 4]: w._bordje(v, BB.winkel(r.randi()), p + Basis(Vector3.UP, yaw) * Vector3(br * .5, 3.39, .148), yaw, Vector2(minf(br - .6, 4.16), .52), false, 120.0, BB.mat)
-			"loods": var c: Color = [Color(.42, .44, .45), Color(.16, .24, .33), Color(.55, .54, .50), Color(.25, .30, .27)][r.randi() % 4]; w._z(v, "loods", p, yaw, {"steen": Vector4(.28, .20, .16, .2), "verf_i": w._kl(c), "ruit_i": Vector4(r.randf(), 0, 0, 0)}); w._bordje(v, w.Borden.vak("winkel", 6 + r.randi() % 2), p + Basis(Vector3.UP, yaw) * Vector3(12, 5.55, .14), yaw, Vector2(6.6, .82), true, 160.0)
-			"portiek": var st: Color = w.STEEN[[2, 4, 0, 1][rs.randi() % 4]]; var pl: Color = [Color(.20, .28, .32), Color(.52, .40, .20), Color(.60, .59, .55)][rs.randi() % 3]; w._z(v, "portiek:%d" % (r.randi() % 3), p, yaw, {"steen": Vector4(st.r, st.g, st.b, .6), "verf_i": w._kl(pl), "ruit_i": Vector4(r.randf(), 0, 0, 0)})
-			"kas": w._z(v, "kas:%d" % (kl % 3), p, yaw, {}, 420.0)
-			_: pass      # kerk, poort en station staan er altijd, zie bakens()
-	for q in o.get("o", []): _blok(w, v, q[0], q[1], q[2], q[3], q[4], q[5], q[7])
-	for q in o.get("s", []): _blok_lijn(w, v, q, .05, 1.85)
-	for q in o.get("k", []): _blok_lijn(w, v, q, .12, 1.05)
-	for q in o.get("w", []): _blok_lijn(w, v, q, .58, 4.0)
-	for q in o.get("g", []): _blok_lijn(w, v, q, .22, .95)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, q[1]); m.surface_set_material(m.get_surface_count() - 1, stof(q[0]))
+	var gm = w._i(v.n, m, Vector3.ZERO, 0); gm.name = "grond"; gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func _huizen(w, k: Vector2i, v: Dictionary) -> void:
+	if not v.uit.has("huis"): return
+	var u: Dictionary = v.uit; var o: Dictionary = u.o
+	if u.huis.size():
+		var m := ArrayMesh.new()
+		for q in u.huis:
+			if await w._adem(v): return
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, q[1]); m.surface_set_material(m.get_surface_count() - 1, stof(q[0]))
+		var x = w._i(v.n, m, Vector3.ZERO, 0); x.name = "huizen"; var dl: Array = []      # de voordeuren: plek en kijkrichting
+		for t in [5, 12]:
+			var a: PackedFloat32Array = u.ramen.get(t, PackedFloat32Array())
+			for i in range(0, a.size(), 20): dl.append([v.n.position + Vector3(a[i + 3], a[i + 7] - a[i + 17] * .5, a[i + 11]), Vector2(a[i + 2], a[i + 10])])
+		v["deuren"] = dl
+		for t in u.ramen:
+			if await w._adem(v): return
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = Ramen.vorm(t); mm.instance_count = u.ramen[t].size() / 20; mm.buffer = u.ramen[t]; var y := MultiMeshInstance3D.new(); y.multimesh = mm; y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if t != 13 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; v.n.add_child(y)
+		for i in 3: if u.rand[i].size(): v.mm["lijst:%d" % i] = u.rand[i]
+		for q in u.pui:
+			if await w._adem(v): return
+			w._bordje(v, BB.winkel(q[3]), q[0], q[1], Vector2(q[2], q[2] * .125), false, 120.0, BB.mat)
+	v["ver_klaar"] = true
+	for q in o.get("sch", []): w._mm(v, "schoorsteen", Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[0], q[1], q[2])))
+	var i := 0; var b := _va((k.x - 100) * 60.0, k.y * 120.0)      # voor auto's: dozen om de schuine dingen heen
+	var gez := {}
+	for c in b.og:
+		for q in b.og[c]:
+			if gez.has(q): continue
+			gez[q] = true; i += 1; var uu: Vector2 = q[1]; var rx: float = absf(uu.x) * q[2] + absf(uu.y) * q[3]; var rz: float = absf(uu.y) * q[2] + absf(uu.x) * q[3]; if absf(q[0].x - k.x * 60.0) > 30.0 + rx or absf(q[0].y - k.y * 120.0) > 60.0 + rz: continue
+			var d := AABB(Vector3(q[0].x - rx, q[4], q[0].y - rz), Vector3(rx * 2.0, q[5] - q[4], rz * 2.0)); v.c.append(d); w.schuin[d] = [q[0], uu, q[2], q[3]]
+			if i % 40 == 0 and await w._adem(v): return
 	w.raster.clear(); w.raster_b.clear()
-func _op(p: Vector3, m: Vector3) -> Vector3: p.y = land(p.x + m.x, p.z + m.z); return p
-func _blok(w, v: Dictionary, x: float, z: float, ux: float, uz: float, a: float, b: float, y1: float) -> void:
-	## voor auto's: een doos om het schuine ding heen, met in wereld.schuin hoe het echt staat
-	var rx: float = absf(ux) * a + absf(uz) * b; var rz: float = absf(uz) * a + absf(ux) * b; var d := AABB(Vector3(x + OX - rx, -5.0, z - rz), Vector3(rx * 2.0, y1 + 5.0, rz * 2.0)); v.c.append(d); w.schuin[d] = [Vector2(x + OX, z), Vector2(ux, uz), a, b]
-func _blok_lijn(w, v: Dictionary, s: Array, dik: float, hoog: float) -> void:
-	var a := Vector2(s[0], s[1]); var d := Vector2(s[2], s[3]) - a; var L := d.length(); if L < .05: return
-	d /= L; var m := a + d * L * .5; _blok(w, v, m.x, m.y, d.x, d.y, L * .5, dik, land(m.x, m.y) + hoog)
-func _spul(w, k: Vector2i, v: Dictionary, o: Dictionary) -> void:
-	var m := Vector3(k.x * 60.0 - OX, 0, k.y * 120.0); var q = w._rng(k, 5)
+func _op(x: float, z: float, k: Vector2i) -> Vector3:
+	## plan naar plek in het vak, op de grond (of op de brug)
+	var e := dek(x, z); return Vector3(x - (k.x - 100) * 60.0, e.y if e.x > 0.0 and e.x < 16.0 else land(x, z), z - k.y * 120.0)
+func _spul(w, k: Vector2i, v: Dictionary) -> void:
+	if not v.uit.has("o"): return
+	var o: Dictionary = v.uit.o; var q = w._rng(k, 5); var ox := (k.x - 100) * 60.0; var oz := k.y * 120.0
 	for a in o.get("l", []):
 		if await w._adem(v): return
-		w._lamp(v, _op(Vector3(a[0], 0, a[1]) - m, m), a[3] > .5, a[2])
+		w._lamp(v, _op(a[0], a[1], k), a[3] > .5, a[2])
+	var n := 0
 	for a in o.get("b", []):
+		n += 1; if n > 60: break
 		if await w._adem(v): return
-		w._boompje(v, _op(Vector3(a[0], 0, a[1]) - m, m) - Vector3(0, .05, 0), q, a[2])
+		_boom(w, v, _op(a[0], a[1], k), a[2], q)
+	n = 0
 	for a in o.get("a", []):
+		n += 1; if n > 24: break
 		if await w._adem(v): return
-		var p := Vector3(a[0], 0, a[1]) - m; p.y = land(a[0], a[1]) - .07; w._auto(v, p, a[2], q)
+		var p := _op(a[0], a[1], k); p.y -= .07; w._auto(v, p, a[2], q)
 	for a in o.get("n", []):
-		var p := _op(Vector3(a[0], 0, a[1]) - m, m); w._z(v, "paal", p, a[2]); var bv: Rect2 = BB.straat(a[3]); var f := Basis(Vector3.UP, a[2])
-		for e in [1.0, -1.0]: w._bordje(v, bv, p + Vector3(0, 2.62, 0) + f * Vector3(0, 0, .04 * e), a[2] + (0.0 if e > 0 else PI), Vector2(1.04, .13), false, 70.0, BB.mat)
-	_randen(w, k, v, m)
-	for a in o.get("s", []): _rij(w, v, a, m, "schutting", 1.84)
-	for a in o.get("g", []): _rij(w, v, a, m, ["heg:0", "beuk:0", "heg:2"][int(a[4])], .5)
-	if await w._adem(v): return
-	if o.has("k"): _leuning(w, v, o.k, m)
-	if await w._adem(v): return
-	for i in 1500:      # gras, waar gras ligt
-		var x: float = q.randf_range(-30, 30); var z: float = q.randf_range(-60, 60)
-		if onder(x + m.x, z + m.z) == 5: w._mm(v, "gras:%d" % (i % 3), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.8, 1.5)), Vector3(x, land(x + m.x, z + m.z) + .01, z)))
-		if i % 300 == 299 and await w._adem(v): return
-	if await w._adem(v): return
-	_spoor(w, k, v, m)
-func _randen(w, k: Vector2i, v: Dictionary, m: Vector3) -> void:
-	## plaatsnaamborden, wegwijzers en de stadsmuur
-	for q in net.get("wijzer", []):      # wegwijzers naar Bolle, Kampfen en Iesselmuden
-		if roundi((q[0] + OX) / 60.0) != k.x or roundi(q[1] / 120.0) != k.y: continue
-		var p := _op(Vector3(q[0], 0, q[1]) - m, m); var b = Bw.Bouw.new(); b.rond("staal", p, p + Vector3(0, 3.25, 0), .045, .045, 10); b.doos("beton", p + Vector3(0, .05, 0), Vector3(.35, .14, .35)); w._i(v.n, b.klaar(), Vector3.ZERO, 0, {}, 170.0); var y := 3.05
-		for x in q[2]: var f := Basis(Vector3.UP, x[1]); var c := p + Vector3(0, y, 0) + f.x * .92; w._bordje(v, BB.wijzer(int(x[0]), false), c + f.z * .05, x[1], Vector2(1.95, .244), false, 170.0, BB.mat); w._bordje(v, BB.wijzer(int(x[0]), true), c - f.z * .05, x[1] + PI, Vector2(1.95, .244), false, 170.0, BB.mat); y -= .28
+		if await w._adem(v): return
+		var p := _op(a[0], a[1], k); w._z(v, "paal", p, a[2], {}, 120.0); var f := Basis(Vector3.UP, a[2])
+		for e in [1.0, -1.0]: w._bordje(v, BB.straat(namen[int(a[3])]), p + Vector3(0, 2.62, 0) + f * Vector3(0, 0, .04 * e), a[2] + (0.0 if e > 0 else PI), Vector2(1.04, .13), false, 70.0, BB.naam_mat(int(a[3])))
+	for a in o.get("wz", []):      # wegwijzers naar Bolle, Kampfen en Iesselmuden
+		if await w._adem(v): return
+		var p := _op(a[0], a[1], k); var b = Bw.Bouw.new(); b.rond("staal", p, p + Vector3(0, 3.25, 0), .045, .045, 10); b.doos("beton", p + Vector3(0, .05, 0), Vector3(.35, .14, .35)); w._i(v.n, b.klaar(), Vector3.ZERO, 0, {}, 170.0); var y := 3.05
+		for x in a[2]: var f := Basis(Vector3.UP, x[1]); var c := p + Vector3(0, y, 0) + f.x * .92; w._bordje(v, BB.wijzer(int(x[0]), false), c + f.z * .05, x[1], Vector2(1.95, .244), false, 170.0, BB.mat); w._bordje(v, BB.wijzer(int(x[0]), true), c - f.z * .05, x[1] + PI, Vector2(1.95, .244), false, 170.0, BB.mat); y -= .30
 		w._dicht(v, p - Vector3(.06, 0, .06), p + Vector3(.06, 3, .06))
-	var mu = null      # de resten van de stadsmuur
-	for q in net.get("muur", []):
-		if roundi(((q[0] + q[2]) * .5 + OX) / 60.0) != k.x or roundi((q[1] + q[3]) * .5 / 120.0) != k.y: continue
-		if mu == null: mu = Bw.Bouw.new()
-		var a := _op(Vector3(q[0], 0, q[1]) - m, m); var c := _op(Vector3(q[2], 0, q[3]) - m, m); var y := minf(a.y, c.y); a.y = y; c.y = y; var d := c - a; var L := d.length(); d /= L; var f := Basis(d, Vector3.UP, d.cross(Vector3.UP)); var hg := 4.6 - 1.7 * absf(sin(q[0] * .37)); mu.doos("steen", (a + c) * .5 + Vector3(0, hg * .5 - .8, 0), Vector3(L + .12, hg + 1.6, 1.15), f); mu.doos("betonlicht", (a + c) * .5 + Vector3(0, hg + .05, 0), Vector3(L + .16, .12, 1.3), f)
-		if hg > 4.0: for i in 5: mu.doos("steen", a + d * L * (i + .5) / 5.0 + Vector3(0, hg + .5, 0) + f.z * .35, Vector3(L * .11, .9, .4), f)
-	if mu: w._i(v.n, mu.klaar(), Vector3.ZERO, 0, {"steen": Vector4(.29, .17, .13, .4)})
-	for q in net.get("kom", []): if roundi((q[0] + OX) / 60.0) == k.x and roundi(q[1] / 120.0) == k.y: w._kom(v, _op(Vector3(q[0], 0, q[1]) - m, m), q[2], q[3], q[4])
-func _rij(w, v: Dictionary, s: Array, m: Vector3, n: String, maat: float) -> void:
-	var a := Vector3(s[0], 0, s[1]) - m; var b := Vector3(s[2], 0, s[3]) - m; var L := a.distance_to(b); var c := maxi(1, int(round(L / maat))); var d := (b - a) / L
-	for i in c: var p := _op(a + d * L * i / c, m); w._mm(v, n, Transform3D(Basis(d * (L / c / maat), Vector3.UP, d.cross(Vector3.UP)), p))
-func _leuning(w, v: Dictionary, l: Array, m: Vector3) -> void:
-	var b = Bw.Bouw.new()
-	for s in l:
-		var a := _op(Vector3(s[0], 0, s[1]) - m, m); var c := _op(Vector3(s[2], 0, s[3]) - m, m); var d := c - a; var L := d.length(); if L < .05: continue
-		b.doos("steen", (a + c) * .5 + Vector3(0, .42, 0), Vector3(L + .10, .84, .24), Basis(d / L, Vector3.UP, (d / L).cross(Vector3.UP).normalized())); b.doos("betonlicht", (a + c) * .5 + Vector3(0, .89, 0), Vector3(L + .14, .10, .36), Basis(d / L, Vector3.UP, (d / L).cross(Vector3.UP).normalized()))
-	w._i(v.n, b.klaar(), Vector3.ZERO, 0, {"steen": Vector4(.30, .17, .12, .3)})
-func _spoor(w, k: Vector2i, v: Dictionary, m: Vector3) -> void:
-	## rails op de dijk, en een betonnen viaduct waar een weg eronderdoor gaat
-	var sp: Array = net.spoor; var b = null; const Y := 4.25
-	for i in sp.size() - 1:
-		var c := Vector2((sp[i][0] + sp[i + 1][0]) * .5, (sp[i][1] + sp[i + 1][1]) * .5); if roundi((c.x + OX) / 60.0) != k.x or roundi(c.y / 120.0) != k.y: continue
-		if b == null: b = Bw.Bouw.new()
-		var a := Vector3(sp[i][0], Y, sp[i][1]) - m; var e := Vector3(sp[i + 1][0], Y, sp[i + 1][1]) - m; var d := (e - a); var L := d.length(); d /= L; var z := d.cross(Vector3.UP).normalized(); var bs := Basis(d, Vector3.UP, z); var mid := (a + e) * .5; var open_ := land(c.x, c.y) < 3.7
-		b.doos("beton", mid + Vector3(0, -.12, 0), Vector3(L + .02, .28, 4.6), bs)
-		if open_:
-			b.doos("beton", mid + Vector3(0, -.55, 0), Vector3(L + .02, .75, 5.4), bs)
-			for s in [-1.0, 1.0]: b.doos("betonlicht", mid + z * s * 2.65 + Vector3(0, .35, 0), Vector3(L + .02, .9, .16), bs)
-		for s in [-1.0, 1.0]: b.doos("staal", mid + z * s * .75 + Vector3(0, .13, 0), Vector3(L + .02, .14, .07), bs)
-		for j in 3: b.doos("betonlicht", a + d * L * (j + .5) / 3.0 + Vector3(0, .03, 0), Vector3(.24, .08, 2.5), bs)
-	for g in net.gat:
-		if roundi((g[0] + OX) / 60.0) != k.x or roundi(g[1] / 120.0) != k.y: continue
-		pass
-	if b: w._i(v.n, b.klaar(), Vector3.ZERO, 0)
+	for a in o.get("kom", []): w._kom(v, _op(a[0], a[1], k), a[2], BB.PLAATS[int(a[3])], ["gemeente Bolle", "gemeente Kampfen", "gemeente Kampfen"][int(a[3])])
+	if await w._adem(v): return
+	await Spul.zet(self, w, k, v, o, q)
+	if not is_instance_valid(v.n) or v.get("weg", false): return
+	for a in o.get("s", []): _rij(w, v, a, k, "schutting", 1.84)
+	if await w._adem(v): return
+	for a in o.get("g", []): _rij(w, v, a, k, ["heg:0", "beuk:0", "heg:2"][int(a[4])], .5)
+	if await w._adem(v): return
+	var va_ := _va(ox, oz)
+	for i in 3600:      # gras waar gras ligt, struiken in de perken, riet langs de sloot
+		var x: float = q.randf_range(-30, 30); var z: float = q.randf_range(-60, 60); var c: int = va_.een if va_.r.is_empty() else va_.r[clampi(int((z + 60.0) * 2.0), 0, 239) * 120 + clampi(int((x + 30.0) * 2.0), 0, 119)]
+		if c == 5: w._mm(v, "gras:%d" % (i % 3), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.8, 1.5)), Vector3(x, land(x + ox, z + oz) + .01, z)))
+		elif c == 7: w._mm(v, "struik:%d" % (i % 3), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.7, 1.3)), Vector3(x, land(x + ox, z + oz) - .02, z)))
+		elif c == 8: w._mm(v, "riet:%d" % (i % 2), Transform3D(Basis(Vector3.UP, q.randf() * TAU).scaled(Vector3.ONE * q.randf_range(.8, 1.2)), Vector3(x, land(x + ox, z + oz) - .05, z)))
+		if i % 200 == 199 and await w._adem(v): return
+	v.erase("uit")
+static var boomh := []
+func _boom(w, v: Dictionary, p: Vector3, h_: float, q: RandomNumberGenerator) -> void:
+	if boomh.is_empty(): for i in 3: boomh.append((Bw.stuk("boom:%d" % i) as ArrayMesh).get_aabb().end.y)
+	var i := q.randi() % 3; var x = w._z(v, "boom:%d" % i, p - Vector3(0, .05, 0), q.randf() * TAU); var s: float = clampf(h_ / boomh[i], .35, 2.6); x.scale = Vector3(s * q.randf_range(.8, 1.05), s, s * q.randf_range(.8, 1.05)); x.visibility_range_end = 260; w._dicht(v, p - Vector3(.13, 0, .13) * s, p + Vector3(.13 * s, 3, .13 * s))
+func _rij(w, v: Dictionary, s: Array, k: Vector2i, n: String, maat: float) -> void:
+	var a := _op(s[0], s[1], k); var b := _op(s[2], s[3], k); var ox := (k.x - 100) * 60.0; var oz := k.y * 120.0; a.y = 0; b.y = 0; var L := a.distance_to(b); if L < .1: return
+	var c := maxi(1, int(round(L / maat))); var d := (b - a) / L
+	for i in c: var p := a + d * L * i / c; p.y = land(p.x + ox, p.z + oz); w._mm(v, n, Transform3D(Basis(d * (L / c / maat), Vector3.UP, d.cross(Vector3.UP)), p))
 # ------------------------------------------------------------------ uit de verte
 func ver(k: Vector2i, Verte) -> Dictionary:
-	var d := {}; var o: Dictionary = obj.get("%d,%d" % [k.x, k.y], {}); if o.is_empty(): return d
-	for q in o.get("h", []):
-		if int(q[1]) != 0 and int(q[0]) != 0: continue
-		var s := int(q[0]); var p := Vector3(q[2] + OX, q[4], q[3]); var yaw: float = q[5]; var r := RandomNumberGenerator.new(); r.seed = int(q[6])
-		var n := 1
-		if s in [1, 2, 3, 5, 4]: for x in o.h: if x[6] == q[6] and x[0] == q[0] and x[5] == q[5]: n = maxi(n, int(x[1]) + 1)
-		var br: float = q[8] * n if q.size() > 8 else 12.0; var hg: float = [1.45, 1.0, .96, 1.04, 1.0, 1.45][mini(s, 5)]; var dp: float = [10.5, 8.8, 8.6, 10.0, 14.0, 9.7][mini(s, 5)]; var X := Basis(Vector3.UP, yaw) * Vector3.RIGHT; var st: Color = KLP[r.randi() % KLP.size()] if s == 0 else [Color(.33, .2, .14), Color(.36, .255, .165), Color(.28, .15, .10)][r.randi() % 3]
-		if s == 16: Verte._in(d, "loods", p + X * 32.0, yaw + PI * .5, Vector3(1.4, .5, 1.3), Color(.44, .50, .50), Color(.45, .5, .5, r.randf())); continue
-		if s >= 6: continue
-		if s == 4: Verte._in(d, "loods", p + X * br, yaw + PI * .5, Vector3(1, 1, br / 24.0), Color(.40, .42, .44), Color(.2, .2, .2, r.randf())); continue
-		Verte._in(d, "rij", p, yaw + PI * .5, Vector3(dp / 9.0, hg, br / 43.2), Color(st.r, st.g, st.b, 1.0), Color(.12, .10, .095, r.randf()))
-	for q in o.get("b", []): Verte._in(d, "boom", Vector3(q[0] + OX, land(q[0], q[1]), q[1]), q[0], Vector3.ONE * q[2] * 1.15, Color.WHITE, Color(0, 0, 0, 0))
+	var d := {}; var q = bi.get("%d,%d" % [k.x, k.y]); if q == null: return d
+	for i in range(int(q[0]), int(q[0]) + int(q[1])): var j := i * 4; Verte._in(d, "boom", Vector3(bl[j] + OX, bl[j + 1], bl[j + 2]), bl[j], Vector3.ONE * bl[j + 3] / 8.6, Color.WHITE, Color(0, 0, 0, 0))
 	return d
-static func bakens(w) -> Node3D:
-	## kerk, stadspoort en station: van heel ver te zien, dus altijd aanwezig
-	var b = laad(); var n := Node3D.new()
-	for k in b.obj:
-		for q in b.obj[k].get("h", []):
-			if int(q[0]) < 6 or int(q[0]) == 16: continue
-			var s: String = SOORT[int(q[0])]; var x = w._i(n, Bw.stuk(s), Vector3(q[2] + OX, q[4], q[3]), q[5], {"steen": VAST[s], "verf_i": w._kl(Color(.05, .10, .08)), "pan_i": w._kl(Color(.11, .115, .13)), "ruit_i": Vector4(.4, 0, 0, 0)}); x.visibility_range_end = 0.0
-	return n
-static func ondergrond() -> MeshInstance3D:
+static func ondergrond() -> Node3D:
 	## het hele land in een keer, grof, net onder het echte: zo zie je de stad en de polder van ver
-	var b = laad(); const S := 10.0; var nx := int((b.gr[2] - b.gr[0]) / S) + 1; var nz := int((b.gr[3] - b.gr[1]) / S) + 1; var V := PackedVector3Array(); var K := PackedColorArray(); var I := PackedInt32Array(); var N := PackedVector3Array()
-	var kl := {0: Color(.17, .10, .08), 1: Color(.10, .10, .105), 2: Color(.055, .075, .085), 3: Color(.20, .09, .07), 4: Color(.26, .26, .25), 5: Color(.085, .115, .038)}
-	for i in nx:
-		for j in nz:
-			var x: float = b.gr[0] + i * S; var z: float = b.gr[1] + j * S; var o: int = b.onder(x, z); var nat := o == 2; for q in [[S, 0], [-S, 0], [0, S], [0, -S], [S, S], [-S, S], [S, -S], [-S, -S]]: nat = nat or b.onder(x + q[0], z + q[1]) == 2 or b.onder(x + q[0] * .5, z + q[1] * .5) == 2
-			V.append(Vector3(x + OX, (b.land(x, z) - .45) if not nat else -1.6, z)); K.append(kl.get(o, kl[5])); N.append(Vector3.UP)
-	for i in nx - 1: for j in nz - 1: var a := i * nz + j; I.append_array([a, a + nz, a + 1, a + 1, a + nz, a + nz + 1])
-	for q in [[-3000.0, -3000.0, 3000.0, b.gr[1]], [-3000.0, b.gr[3], 3000.0, 3000.0], [-3000.0, b.gr[1], b.gr[0], b.gr[3]], [b.gr[2], b.gr[1], 3000.0, b.gr[3]]]:      # weiland tot aan de horizon
-		var a := V.size(); for p in [[0, 1], [2, 1], [0, 3], [2, 3]]: V.append(Vector3(q[p[0]] + OX, -.45, q[p[1]])); K.append(Color(.095, .125, .042)); N.append(Vector3.UP)
-		I.append_array([a, a + 1, a + 2, a + 2, a + 1, a + 3])
-	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[0] = V; ar[1] = N; ar[Mesh.ARRAY_COLOR] = K; ar[Mesh.ARRAY_INDEX] = I; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); var s := StandardMaterial3D.new(); s.vertex_color_use_as_albedo = true; s.roughness = .95; s.cull_mode = BaseMaterial3D.CULL_DISABLED; m.surface_set_material(0, s)
-	var x := MeshInstance3D.new(); x.mesh = m; x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; return x
+	var b = laad(); var n := Node3D.new(); var s := StandardMaterial3D.new(); s.vertex_color_use_as_albedo = true; s.roughness = .9; var g: PackedByteArray = b.vb; var p := 4
+	for i in g.decode_u32(0):
+		var x0 := g.decode_s32(p); var z0 := g.decode_s32(p + 4); var L := g.decode_u32(p + 8); p += 12; var nv := g.decode_u32(p); var ni := g.decode_u32(p + 4); var lv := g.decode_u32(p + 8); var la := g.decode_u32(p + 12); var li := g.decode_u32(p + 16); var f := g.slice(p + 20, p + 60).to_float32_array(); var q := p + 60; var m := ArrayMesh.new()
+		m._set_surfaces([{"primitive": 3, "format": 34896613439, "vertex_data": g.slice(q, q + lv), "attribute_data": g.slice(q + lv, q + lv + la), "vertex_count": nv, "index_data": g.slice(q + lv + la, q + lv + la + li), "index_count": ni, "aabb": AABB(Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5])), "uv_scale": Vector4(f[6], f[7], f[8], f[9]), "material": s}])
+		var x := MeshInstance3D.new(); x.mesh = m; x.position = Vector3(x0 + OX, 0, z0); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; x.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.add_child(x); p += L
+	var pl := PlaneMesh.new(); pl.size = Vector2(16000, 16000); var y := MeshInstance3D.new(); y.mesh = pl; var t := StandardMaterial3D.new(); t.albedo_color = Color(.095, .125, .042); t.roughness = .95; y.material_override = t; y.position = Vector3((b.gr[0] + b.gr[2]) * .5 + OX, -4.2, (b.gr[1] + b.gr[3]) * .5); y.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.add_child(y); return n
 # ------------------------------------------------------------------ verkeer: knooppunten en takken
-var keer_: Array = []; var arm_: Array = []; var tak: Array = []; var zone_: Array = []; var plek_: Array = []; var paden := {}
-func _net_klaar() -> void:
-	for p in net.kn: arm_.append([]); plek_.append(Vector2(p[0] + OX, p[1]))
-	for e in net.E:
-		var q := PackedVector2Array(); for p in e.p: q.append(Vector2(p[0] + OX, p[1]))
-		var i := tak.size(); tak.append({"a": int(e.a), "b": int(e.b), "k": e.k, "p": q, "K": net.K[e.k], "n": e.n, "m": q[q.size() / 2]}); arm_[int(e.a)].append([i, 0]); arm_[int(e.b)].append([i, 1])
+var keer_: Array = []; var arm_: Array = []; var tak: Array = []; var zone_: Array = []; var plek_: Array = []; var paden := {}; var takvak := {}; const TV := 120.0
+func _net_klaar(j: Dictionary) -> void:
+	for p in j.kn: arm_.append([]); plek_.append(Vector2(p[0] + OX, p[1]))
+	for e in j.E:
+		var q := pt.slice(int(e[2]), int(e[2]) + int(e[3])); for i in q.size(): q[i].x += OX
+		var i := tak.size(); tak.append({"a": int(e[0]), "b": int(e[1]), "k": e[9], "p": q, "K": [e[4], "", 0, 0, 0, e[5], e[6]], "n": namen[int(e[8])] if e[8] >= 0 else "", "m": q[q.size() / 2], "r": int(e[7]), "dek": e.size() > 10 and e[10] > 0}); arm_[int(e[0])].append([i, 0]); arm_[int(e[1])].append([i, 1]); var gz := {}
+		for n in range(0, q.size(), 8): var c := Vector2i(floori(q[n].x / TV), floori(q[n].y / TV)); if not gz.has(c): gz[c] = 1; (takvak[c] if takvak.has(c) else _leeg(takvak, c)).append(i)
 	for i in arm_.size():
 		arm_[i].sort_custom(func(x, y): return _uit(x).angle() < _uit(y).angle()); var br := 0.0; for x in arm_[i]: br = maxf(br, tak[x[0]].K[0] * .5)
-		zone_.append(br + 5.6 if arm_[i].size() > 1 else 8.4); keer_.append(plek_[i]); assert(arm_[i].size() <= 4)
-	for q in net.keer: var i := int(q[0]); keer_[i] = Vector2(q[1] + OX, q[2]); zone_[i] = 8.6 + (13.0 if int(q[3]) == 1 else 0.0)
+		zone_.append(br + 4.2 if arm_[i].size() > 2 else 3.0); keer_.append(plek_[i])
+static func _leeg(d: Dictionary, c) -> Array: d[c] = []; return d[c]
 func _uit(x: Array) -> Vector2: var q: PackedVector2Array = tak[x[0]].p; return (q[mini(4, q.size() - 1)] - q[0]) if x[1] == 0 else (q[maxi(0, q.size() - 5)] - q[q.size() - 1])
 static func id(i: int) -> Vector2i: return Vector2i(KN + i, 0)
 func plek(k: Vector2i) -> Vector2: return plek_[k.x - KN]
-func arm(k: Vector2i, d: int) -> bool: return d < arm_[k.x - KN].size()
+func arm(k: Vector2i, d: int) -> bool:
+	## mag je vanaf hier deze arm in? Eenrichtingsstraten alleen aan de goede kant
+	var a: Array = arm_[k.x - KN]; return d < a.size() and (a[d][1] == 0 or tak[a[d][0]].r == 0)
 func buur(k: Vector2i, d: int) -> Vector2i: var x: Array = arm_[k.x - KN][d]; return id(tak[x[0]].b if x[1] == 0 else tak[x[0]].a)
-func straat(k: Vector2i, d: int) -> String: return tak[arm_[k.x - KN][d][0]].k
+func straat(k: Vector2i, d: int) -> String: return tak[arm_[k.x - KN][d][0]].k if d < arm_[k.x - KN].size() else "straat"
 func baan(k: Vector2i, d: int, V) -> Dictionary:
 	var key := Vector4i(k.x, k.y, d, -1); if paden.has(key): return paden[key]
 	var i := k.x - KN; var x: Array = arm_[i][d]; var T: Dictionary = tak[x[0]]; var q: PackedVector2Array = T.p.duplicate(); if x[1] == 1: q.reverse()
 	var j: int = T.b if x[1] == 0 else T.a; var L := 0.0; for n in range(1, q.size()): L += q[n].distance_to(q[n - 1])
-	var z0: float = zone_[i]; var z1: float = zone_[j]; if z0 + z1 > L * .8: var f: float = L * .8 / (z0 + z1); z0 *= f; z1 *= f
-	var o: float = T.K[0] * .25; var u := PackedVector2Array(); var s := 0.0
+	var z0: float = zone_[i]; var z1: float = zone_[j]; if z0 + z1 > L * .7: var f: float = L * .7 / (z0 + z1); z0 *= f; z1 *= f
+	var o: float = T.K[0] * .25 if T.r == 0 else 0.0; if T.r == 0 and T.K[0] < 4.6: o = clampf(T.K[0] * .5 - 1.15, 0.0, 1.2)
+	var u := PackedVector2Array(); var s := 0.0
 	for n in q.size():
 		if n: s += q[n].distance_to(q[n - 1])
 		if s < z0 or s > L - z1: continue
 		var t := (q[mini(n + 1, q.size() - 1)] - q[maxi(n - 1, 0)]).normalized(); u.append(q[n] + Vector2(-t.y, t.x) * o)
 	if u.size() < 2: var t := (q[-1] - q[0]).normalized(); var a := q[0].lerp(q[-1], z0 / L); var b := q[0].lerp(q[-1], 1.0 - z1 / L); u = PackedVector2Array([a + Vector2(-t.y, t.x) * o, b + Vector2(-t.y, t.x) * o])
 	var r: Dictionary = V._pad(u, T.K[5]); var da := 0; for n in arm_[j].size(): if arm_[j][n][0] == x[0] and arm_[j][n][1] == 1 - x[1]: da = n
-	r.merge({"van": k, "naar": id(j), "d": d, "da": (da + 2) % 4, "knoop": false, "st_": T.k, "stop": 99.0}); paden[key] = r; return r
+	r.merge({"van": k, "naar": id(j), "d": d, "da": (da + 2) % 4, "knoop": false, "st_": T.k, "stop": 99.0, "dek": T.dek}); paden[key] = r; return r
 func kruising(k: Vector2i, d: int, e: int, V) -> Dictionary:
 	## d = hoe hij binnenkomt (arm + 2), e = de arm waar hij uitgaat
 	var key := Vector4i(k.x, k.y, d, e); if paden.has(key): return paden[key]
 	var i := k.x - KN; var ai := (d + 2) % 4; var x: Array = arm_[i][ai]; var T: Dictionary = tak[x[0]]; var bk := buur(k, ai); var bd := 0; for n in arm_[bk.x - KN].size(): if arm_[bk.x - KN][n][0] == x[0] and arm_[bk.x - KN][n][1] == 1 - x[1]: bd = n
-	var A := baan(bk, bd, V); var U := baan(k, e, V); var p0: Vector2 = A.p[A.p.size() - 1]; var t0: Vector2 = (p0 - A.p[A.p.size() - 2]).normalized(); var p1: Vector2 = U.p[0]; var t1: Vector2 = (U.p[1] - p1).normalized(); var pt := PackedVector2Array([p0])
-	if ai == e:      # hofje: om het perkje heen
-		var c: Vector2 = keer_[i]; var R := 5.4; var a0 := (p0 - c).angle() - .25; var a1 := (p1 - c).angle() + .25; var sw := fposmod(a0 - a1, TAU); if sw < PI: sw += TAU if sw < .5 else 0.0
-		for n in 25: pt.append(c + Vector2.from_angle(a0 - sw * n / 24.0) * R)
-	else:
-		var l := p0.distance_to(p1) * (.36 + .10 * (1.0 - absf(t0.dot(t1)))); for n in range(1, 24): pt.append(p0.bezier_interpolate(p0 + t0 * l, p1 - t1 * l, p1, n / 24.0))
-	pt.append(p1); var mx := 0.0; var h: float = T.K[6]; for a in arm_[i]: mx = maxf(mx, tak[a[0]].K[6])
-	var links := t0.angle_to(t1) < -.4; var r: Dictionary = V._pad(pt, minf(T.K[5], tak[arm_[i][e][0]].K[5])); r.merge({"stop": .5, "van": k, "naar": k, "d": d, "e": e, "knoop": true, "ring": false, "rang": h * 2.0 + (0.0 if links else 1.0)}); paden[key] = r; return r
+	var A := baan(bk, bd, V); var U := baan(k, e, V); var p0: Vector2 = A.p[A.p.size() - 1]; var t0: Vector2 = (p0 - A.p[A.p.size() - 2]).normalized(); var p1: Vector2 = U.p[0]; var t1: Vector2 = (U.p[1] - p1).normalized(); var pn := PackedVector2Array([p0])
+	var l := p0.distance_to(p1) * (.36 + .10 * (1.0 - absf(t0.dot(t1)))); for n in range(1, 24): pn.append(p0.bezier_interpolate(p0 + t0 * l, p1 - t1 * l, p1, n / 24.0))
+	pn.append(p1); var h_: float = T.K[6]; var links := t0.angle_to(t1) < -.4; var r: Dictionary = V._pad(pn, minf(T.K[5], tak[arm_[i][e][0]].K[5])); r.merge({"stop": .5, "van": k, "naar": k, "d": d, "e": e, "knoop": true, "ring": false, "rang": h_ * 2.0 + (0.0 if links else 1.0)}); paden[key] = r; return r
 func keuze(l: Dictionary, r: RandomNumberGenerator) -> int:
 	var k: Vector2i = l.naar; var n: int = arm_[k.x - KN].size(); var t: int = (int(l.da) + 2) % 4; if n == 1: return 0
-	var som := 0.0; var g: Array = []; for e in n: var x: float = 0.0 if e == t else [.25, .8, 1.6, 2.4, 3.0][int(tak[arm_[k.x - KN][e][0]].K[6])]; g.append(x); som += x
+	var som := 0.0; var g: Array = []; for e in n: var x: float = 0.0 if e == t or not arm(k, e) else [.25, .8, 1.6, 2.4, 3.0][int(tak[arm_[k.x - KN][e][0]].K[6])]; g.append(x); som += x
+	if som <= 0.0: return t
 	var q := r.randf() * som; for e in n: q -= g[e]; if q <= 0.0 and g[e] > 0.0: return e
-	return (t + 1) % n
-var dicht_: Array = []; var dicht_t := -9.0
-func dichtbij(p: Vector2, nu: float) -> Array:
-	if absf(nu - dicht_t) > 2.0 or dicht_.is_empty(): dicht_t = nu; dicht_ = range(tak.size()).filter(func(i): return tak[i].m.distance_to(p) < 260.0)
-	return dicht_
+	for e in n: if g[e] > 0.0: return e
+	return t
+func dichtbij(p: Vector2, _nu := 0.0) -> Array:
+	var u := {}; var c := Vector2i(floori(p.x / TV), floori(p.y / TV))
+	for i in range(-2, 3): for j in range(-2, 3): for q in takvak.get(c + Vector2i(i, j), []): u[q] = 1
+	return u.keys()
 func lane(i: int, om: int) -> Array:
+	if om == 1 and tak[i].r != 0: return []
 	var n: int = tak[i].a if om == 0 else tak[i].b; for d in arm_[n].size(): if arm_[n][d][0] == i and arm_[n][d][1] == om: return [id(n), d]
 	return []
 func voor(k: Vector2i, d: int) -> Array:
 	## uit welke straten kun je deze straat inrijden
-	var u := []; var n := k.x - KN; for e in arm_[n].size(): if e != d: var x: Array = arm_[n][e]; u.append(lane(x[0], 1 - x[1]))
+	var u := []; var n := k.x - KN; for e in arm_[n].size(): if e != d: var x: Array = arm_[n][e]; var l := lane(x[0], 1 - x[1]); if l.size(): u.append(l)
 	return u
 func strook(p: Vector2, nu: float, r: RandomNumberGenerator) -> Array:
 	## een willekeurige rijstrook in de buurt: [knooppunt, arm]
 	var l := dichtbij(p, nu); if l.is_empty(): return []
-	var i: int = l[r.randi() % l.size()]; var om := r.randi() % 2; var T: Dictionary = tak[i]; var n: int = T.a if om == 0 else T.b
-	for d in arm_[n].size(): if arm_[n][d][0] == i and arm_[n][d][1] == om: return [id(n), d]
-	return []
+	var i: int = l[r.randi() % l.size()]; return lane(i, 0 if tak[i].r != 0 else r.randi() % 2)
 # ------------------------------------------------------------------ lopen
-func _pd(i: int, z: int) -> Vector2: var q: Array = net.pad[i]; var p: Array = q[0] if z == 0 else q[q.size() - 1]; return Vector2(p[0] + OX, p[1])
+var stoepvak := {}; const SV := 40.0
+func _paden_klaar() -> void:
+	for i in pad_.size():
+		var gz := {}; for n in range(int(pad_[i][0]), int(pad_[i][0]) + int(pad_[i][1])): var c := Vector2i(floori((pt[n].x + OX) / SV), floori(pt[n].y / SV)); if not gz.has(c): gz[c] = 1; (stoepvak[c] if stoepvak.has(c) else _leeg(stoepvak, c)).append(i)
+func _pd(i: int, z: int) -> Vector2: var q: Array = pad_[i]; var p := pt[int(q[0]) + (0 if z == 0 else int(q[1]) - 1)]; return Vector2(p.x + OX, p.y)
+func _stoepen(p: Vector2, r: float) -> Array:
+	var u := {}; var c := Vector2i(floori(p.x / SV), floori(p.y / SV)); var n := ceili(r / SV)
+	for i in range(-n, n + 1): for j in range(-n, n + 1): for q in stoepvak.get(c + Vector2i(i, j), []): u[q] = 1
+	return u.keys()
 func stoep(p: Vector2, r: RandomNumberGenerator) -> Array:
 	## een stuk stoep in de buurt: [nummer, richting]
-	var l: Array = []; for i in net.pad.size(): var d := minf(_pd(i, 0).distance_to(p), _pd(i, 1).distance_to(p)); if d < 130.0: l.append(i)
-	return [] if l.is_empty() else [l[r.randi() % l.size()], r.randi() % 2]
+	var l := _stoepen(p, 90.0); return [] if l.is_empty() else [l[r.randi() % l.size()], r.randi() % 2]
 func stoep_pad(i: int, om: int) -> PackedVector2Array:
-	var u := PackedVector2Array(); for q in net.pad[i]: u.append(Vector2(q[0] + OX, q[1]))
+	var u := pt.slice(int(pad_[i][0]), int(pad_[i][0]) + int(pad_[i][1])); for n in u.size(): u[n].x += OX
 	if om == 1: u.reverse()
 	return u
 func stoep_verder(i: int, om: int, r: RandomNumberGenerator, vrij: Callable) -> Array:
 	## aan het eind: de hoek om, oversteken als het kan, of omkeren
-	var einde := 1 if om == 0 else 0; var l: Array = net.link[i][einde]; var a: Array = []; var p := _pd(i, einde)
+	var einde := 1 if om == 0 else 0; var l: Array = link[i][einde]; var a: Array = []; var p := _pd(i, einde)
 	for q in l: if int(q[2]) == 0 or r.randf() < .5 and vrij.call(p, _pd(int(q[0]), int(q[1]))): a.append(q)
 	if a.is_empty(): return [i, 1 - om]
 	var q: Array = a[r.randi() % a.size()]; return [int(q[0]), 0 if int(q[1]) == 0 else 1]
 func dichtste_stoep(p: Vector2, minst := 0.0) -> Array:
 	var b := INF; var u := []
-	for i in net.pad.size():
-		if _pd(i, 0).distance_to(p) > 160.0 and _pd(i, 1).distance_to(p) > 160.0: continue
-		var l: Array = net.pad[i]; for j in l.size(): var d := Vector2(l[j][0] + OX, l[j][1]).distance_to(p); if d < b and d >= minst: b = d; u = [i, j]
+	for i in _stoepen(p, 80.0):
+		for j in int(pad_[i][1]): var c := pt[int(pad_[i][0]) + j]; var d := Vector2(c.x + OX, c.y).distance_to(p); if d < b and d >= minst: b = d; u = [i, j]
 	return u
+# ------------------------------------------------------------------ fietsen: echte fietspaden en rustige straten, knopen tellen vanaf FN
+const FN := 200000; var farm: Array = []; var ftak: Array = []; var fplek: Array = []; var fpad := {}; var fvak := {}
+func _fiets_klaar(j: Dictionary) -> void:
+	for p in j.get("fkn", []): farm.append([]); fplek.append(Vector2(p[0] + OX, p[1]))
+	for e in j.get("fE", []):
+		var q := pt.slice(int(e[2]), int(e[2]) + int(e[3])); for i in q.size(): q[i].x += OX
+		var i := ftak.size(); ftak.append({"a": int(e[0]), "b": int(e[1]), "p": q, "w": e[4], "fp": e[5] > 0}); farm[int(e[0])].append([i, 0]); farm[int(e[1])].append([i, 1]); var gz := {}
+		for n in range(0, q.size(), 8): var c := Vector2i(floori(q[n].x / TV), floori(q[n].y / TV)); if not gz.has(c): gz[c] = 1; (fvak[c] if fvak.has(c) else _leeg(fvak, c)).append(i)
+func farm_ok(k: Vector2i, d: int) -> bool: return d < farm[k.x - FN].size()
+func fbuur(k: Vector2i, d: int) -> Vector2i: var x: Array = farm[k.x - FN][d]; return Vector2i(FN + (ftak[x[0]].b if x[1] == 0 else ftak[x[0]].a), 0)
+func fbaan(k: Vector2i, d: int, U) -> Dictionary:
+	var key := Vector4i(k.x, 0, d, -1); if fpad.has(key): return fpad[key]
+	var x: Array = farm[k.x - FN][d]; var T: Dictionary = ftak[x[0]]; var q: PackedVector2Array = T.p.duplicate(); if x[1] == 1: q.reverse()
+	var L := 0.0; for n in range(1, q.size()): L += q[n].distance_to(q[n - 1])
+	var o: float = clampf(T.w * .24, .35, 1.0) if T.fp else maxf(.5, T.w * .5 - .75); var z := minf(3.2 if T.fp else 4.6, L * .32); var u := PackedVector2Array(); var s := 0.0
+	for n in q.size():
+		if n: s += q[n].distance_to(q[n - 1])
+		if s < z or s > L - z: continue
+		var t := (q[mini(n + 1, q.size() - 1)] - q[maxi(n - 1, 0)]).normalized(); u.append(q[n] + Vector2(-t.y, t.x) * o)
+	if u.size() < 2: var t := (q[-1] - q[0]).normalized(); u = PackedVector2Array([q[0].lerp(q[-1], z / L) + Vector2(-t.y, t.x) * o, q[0].lerp(q[-1], 1.0 - z / L) + Vector2(-t.y, t.x) * o])
+	var b := fbuur(k, d); var da := 0; for n in farm[b.x - FN].size(): if farm[b.x - FN][n][0] == x[0] and farm[b.x - FN][n][1] == 1 - x[1]: da = n
+	var r: Dictionary = U._pad(u, 2); r.merge({"van": k, "naar": b, "d": d, "da": (da + 2) % 4, "knoop": false, "st_": "straat"}); fpad[key] = r; return r
+func fkruising(k: Vector2i, d: int, e: int, U) -> Dictionary:
+	var key := Vector4i(k.x, 0, d, e); if fpad.has(key): return fpad[key]
+	var ai := (d + 2) % 4; var x: Array = farm[k.x - FN][ai]; var bk := fbuur(k, ai); var bd := 0; for n in farm[bk.x - FN].size(): if farm[bk.x - FN][n][0] == x[0] and farm[bk.x - FN][n][1] == 1 - x[1]: bd = n
+	var A := fbaan(bk, bd, U); var V := fbaan(k, e, U); var p0: Vector2 = A.p[A.p.size() - 1]; var t0: Vector2 = (p0 - A.p[A.p.size() - 2]).normalized(); var p1: Vector2 = V.p[0]; var t1: Vector2 = (V.p[1] - p1).normalized(); var pn := PackedVector2Array([p0]); var l := p0.distance_to(p1) * .38
+	for n in range(1, 14): pn.append(p0.bezier_interpolate(p0 + t0 * l, p1 - t1 * l, p1, n / 14.0))
+	pn.append(p1); var r: Dictionary = U._pad(pn, 3); var stop := -1.0; var over := Vector2.ZERO
+	if ftak[x[0]].fp:      # van het fietspad de rijbaan over: eerst kijken
+		for i in r.p.size(): if onder(r.p[i].x - OX, r.p[i].y) == 1: over = r.p[i]; if stop < 0.0: stop = maxf(0.0, i * r.st - .4)
+	r.merge({"van": k, "naar": k, "d": d, "e": e, "knoop": true, "stop": stop, "over": over}); fpad[key] = r; return r
+func fkeus(l: Dictionary, r: RandomNumberGenerator) -> int:
+	var k: Vector2i = l.naar; var t: int = (int(l.da) + 2) % 4; var n: int = farm[k.x - FN].size(); var a: Array = []
+	for e in n: if e != t: a.append(e); if ftak[farm[k.x - FN][e][0]].fp: a.append(e)      # liever het fietspad
+	return t if a.is_empty() else a[r.randi() % a.size()]
+func fstrook(p: Vector2, r: RandomNumberGenerator) -> Array:
+	var u := {}; var c := Vector2i(floori(p.x / TV), floori(p.y / TV)); for i in range(-1, 2): for j in range(-1, 2): for q in fvak.get(c + Vector2i(i, j), []): u[q] = 1
+	if u.is_empty(): return []
+	var l := u.keys(); var i: int = l[r.randi() % l.size()]; var om := r.randi() % 2; var n: int = ftak[i].a if om == 0 else ftak[i].b
+	for d in farm[n].size(): if farm[n][d][0] == i and farm[n][d][1] == om: return [Vector2i(FN + n, 0), d]
+	return []

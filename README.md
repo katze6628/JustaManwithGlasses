@@ -224,11 +224,17 @@ Met `M` open je de kaart, met alle plekken, je missie en de andere speler. Je ku
 
 ### 🏙️ Bolle
 
-Vanaf 0.24.0 staat er een echte stad: Bolle, losjes gebouwd naar Zwolle, met verzonnen namen. Een binnenstad op een terp, een stadspoort, een gracht in de vorm van een ster, woonwijken met hofjes . Over de Stadsbrug liggen Iesselmuden met zijn kassen en de oude kadestad Kampfen. Druk op `M` en dan op `0`, `I` of `K`. Hij is nog in aanbouw: de zaken en missies staan nog in de oude wijk.
+Er zijn drie plaatsen: **Iesselmuden**, **Kampfen** en **Bolle**. Ze zijn zo veel mogelijk één op één nagebouwd uit open kaartgegevens van de overheid. Elke straat, sloot, brug en elk huis staat op zijn echte plek, met het echte dak en de echte hoogte. Wie er woont vindt zijn eigen voordeur terug. De bel doet het.
+
+De plaatsen liggen dichter bij elkaar dan in het echt. Tussendoor ligt een ringweg, dus je komt altijd ergens uit. Er rijdt een trein die voor alles stopt. Winkels, gevels en namen zijn verzonnen, straatnamen kloppen bijna. Druk op `M` en dan `0` voor Bolle, `H` voor Stadshagen, `J` voor Het Superdom, `I` voor Iesselmuden of `K` voor Kampfen.
 
 ![Bolle](docs/bolle.jpg)
 
 ![Kampfen](docs/kampfen.jpg)
+
+Je kunt overal aanbellen, en als je dat niet kunt laten ook naar binnen. Elk adres is een eigen huis, met eigen spullen en soms iemand in bed.
+
+Kaartgegevens: BAG, BGT, AHN, 3D BAG (TU Delft/3DGI) en NWB, via PDOK en het Kadaster. Hoe de stad daaruit gemaakt wordt staat in `docs/stad_maker`.
 
 ### 👥 Samen spelen
 
@@ -368,6 +374,7 @@ Dit model is vereenvoudigd en aangepast voor gebruik in een videogame. Het is ui
 ### Gebruikte assets en databronnen
 
 - **Baksteen-, beton-, metaal- en nachtluchttexturen:** afkomstig van [ambientCG](https://ambientcg.com) (CC0). Deze materialen zijn bewerkt en aangepast om bij de Nederlandse omgeving van de game te passen.
+- **Kaart en gebouwen:** BAG en BGT (Kadaster), AHN via [PDOK](https://www.pdok.nl), wegen uit het NWB (Rijkswaterstaat), dakvormen uit [3D BAG](https://3dbag.nl) (3DGI en TU Delft, CC BY 4.0). Bewerkt en vereenvoudigd.
 - **Personages, kleding, haar en huid:** gegenereerd met [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0). De gebruikte texturen zijn afkomstig van ara3d-data (CC0) en vervolgens aangepast.
 - **Bewegingsdata (motion capture):** afkomstig van de [Carnegie Mellon University Motion Capture Database](http://mocap.cs.cmu.edu). De database is ontwikkeld met financiële ondersteuning van NSF-subsidie EIA-0196217. De BVH-conversie is uitgevoerd door Bruce Hahne / cgspeed.
 

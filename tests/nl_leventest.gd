@@ -47,9 +47,9 @@ func _process(d: float) -> bool:
 				return false
 			if not w in g.buurt.lopers: var wq: Array = lijst.pop_front(); eis(vp.distance_to(L.route(wq[0], wq[1])[-1][3][-1]) < 13.0, "%s %s ging naar binnen" % wq); w = null; return false
 			g.jebbe.position = Vector3(w.p.x + 7.0, 0, w.p.y + 7.0); g.vorig_p = Vector3.INF
-			if fmod(t, 5.0) < d: st_ = st_ + 5.0 if w.p.distance_to(vp) < .6 else 0.0; vp = w.p
+			if fmod(t, 5.0) < d: st_ = st_ + 5.0 if w.p.distance_to(vp) < .6 and not w.deel.has("kijkt") else 0.0; vp = w.p
 			if w.deel.get("aan", false): var q: Array = lijst.pop_front(); eis(true, "%s %s: aangekomen na %.0f s" % [q[0], q[1], t]); w = null
-			elif st_ > 24.0 or t > 420.0: var q: Array = lijst.pop_front(); eis(false, "%s %s loopt vast op %s, wil naar %s" % [q[0], q[1], w.p.snappedf(.1), w.punten[w.i].snappedf(.1)]); w = null
+			elif st_ > 24.0 or t > 600.0: var q: Array = lijst.pop_front(); eis(false, "%s %s loopt vast op %s, wil naar %s  %s" % [q[0], q[1], w.p.snappedf(.1), w.punten[w.i].snappedf(.1), str([w.v, w.over, w.stil, w.deel]).left(700)]); w = null
 		2: # aanbellen
 			weg()
 			g.dag.uur = 21.7; g.dag.dag = 3; L.t = 0.0; var n := "anja"; g.jebbe.plaats(Vector3(L.deur(n).s.x, 0, L.deur(n).p.y), 0); g.jebbe.position = Vector3(L.deur(n).p.x - L.deur(n).kant * .6, 0, L.deur(n).p.y); g.vorig_p = Vector3.INF

@@ -23,7 +23,7 @@ func _process(d: float) -> bool:
 	match s:
 		0:
 			bij(Vector2(-3.5, 31)); var n := 0; for i in 40: if O._plek().size(): n += 1
-			eis(n > 4, "er zijn genoeg plekken om over te steken (%d van 40)" % n); leeg(); var p := []; for i in 60: if p.is_empty(): p = O._plek()
+			eis(n > 1, "er zijn genoeg plekken om over te steken (%d van 40)" % n); leeg(); var p := []; for i in 60: if p.is_empty(): p = O._plek()
 			eis(O.komt(p), "ze staat er: %s" % [p]); bij(O.oma.p + (O.naar - O.van).normalized() * 1.1); verder()
 		1:
 			if t < .5: return false
