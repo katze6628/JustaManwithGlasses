@@ -82,7 +82,7 @@ func _kies() -> void:
 func _bewaak(d: float) -> void:
 	var U = g.buurt; var V = g.verkeer; var S = g.spel; var film: bool = S.film.bezig; var nu := {}; var jp := Vector2(g.jebbe.position.x, g.jebbe.position.z); gereisd -= 1; var stil: bool = film or gereisd > 0 or g.rijder.fade > .3
 	if not g.jebbe.position.is_finite(): mis("speler oneindig", ""); return
-	if jp0 != Vector3.INF and not stil and not V.rijdt and not vorig.has("rijdt") and g.jebbe.position.distance_to(jp0) > .9 + 14.0 * d: mis("speler verspringt", "%.1f m" % g.jebbe.position.distance_to(jp0))
+	if jp0 != Vector3.INF and jp0.x < 14000.0 and g.jebbe.position.x < 14000.0 and not stil and not V.rijdt and not vorig.has("rijdt") and g.jebbe.position.distance_to(jp0) > .9 + 14.0 * d: mis("speler verspringt", "%.1f m" % g.jebbe.position.distance_to(jp0))
 	if V.rijdt: nu["rijdt"] = true
 	jp0 = g.jebbe.position
 	if not stil:

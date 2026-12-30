@@ -3,7 +3,8 @@ extends Node
 ## Het huis staat ver buiten de kaart en wordt pas gemaakt als je naar binnen gaat. Hetzelfde adres geeft altijd hetzelfde huis.
 const Bw := preload("res://scripts/nl_bouw.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bolle := preload("res://scripts/nl_bolle.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const Geb := preload("res://scripts/nl_gebaar.gd"); const Inb := preload("res://scripts/nl_inboedel.gd"); const Mens := preload("res://scripts/nl_mens.gd")
 const TB := preload("res://scripts/nl_binnentekst.gd").T
-const O := Vector3(15000, 0, 0); const TEGEL := Vector2i(250, 0); const W := 9.6; const D := 8.0; const H := 2.6; const BESTAND := "user://huizen.json"
+var O := Vector3(15000, 0, 0); var TEGEL := Vector2i(250, 0)      # met zijn tweeën heeft ieder zijn eigen plek, anders sta je in elkaars huis
+const W := 9.6; const D := 8.0; const H := 2.6; const BESTAND := "user://huizen.json"
 var g; var spel; var st := ""; var klok := 0.0; var deur := {}; var id := 0; var n: Node3D; var dingen: Array = []; var bew = null; var bew_st := ""; var bew_t := 0.0; var binnengelaten := false; var baan := false; var bekend := {}; var politie_t := -1.0; var buiten := Vector3.ZERO; var doek: ColorRect; var bezig := false; var luiers := 0; var tvs := 0; var straks_t := 0.0; var straks := Callable()
 func start(m, s) -> void:
 	g = m; spel = s; process_priority = 900; var c := CanvasLayer.new(); c.layer = 60; add_child(c); doek = ColorRect.new(); doek.color = Color(0, 0, 0, 0); doek.set_anchors_preset(Control.PRESET_FULL_RECT); doek.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(doek); pin = Pin.new(); pin.visible = false; pin.set_anchors_preset(Control.PRESET_FULL_RECT); pin.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(pin)
@@ -146,6 +147,7 @@ func _maak(naam: String, k: String, p: Vector3, yaw: float, half: Vector2, hoog:
 	if hoog > 0.0: _blok(Vector2(p.x, p.z), h, p.y + hoog)
 	var q := {"naam": naam, "k": k, "n": x, "p": Vector2(p.x, p.z) + Vector2(O.x - W * .5, O.z - D * .5), "r": maxf(h.x, h.y) * .8 + bereik, "stuk": false}; dingen.append(q); return q
 func _bouw() -> void:
+	var rij: int = 4 if g.net.aan() and not g.net.is_host() else 0; TEGEL = Vector2i(250, rij); O = Vector3(15000, 0, rij * 120.0)
 	er_al = {}; for o in [spel.vies, g.buurt, g.wereld]: for c in o.get_children(): er_al[c.get_instance_id()] = 1
 	st = "in"; n = Node3D.new(); g.wereld.add_child(n); n.position = O - Vector3(W * .5, 0, D * .5); vak = Bolle.Vak.new(); vak.een = 0; var r := RandomNumberGenerator.new(); r.seed = id; dingen.clear()
 	var kl: Color = [Color(.62, .58, .50), Color(.50, .56, .50), Color(.60, .50, .42), Color(.55, .57, .62), Color(.66, .62, .40), Color(.58, .44, .44)][r.randi() % 6]; var m := Inb._m("bi_muur" + kl.to_html(), kl, .92); var tap: Color = [Color(.24, .07, .06), Color(.09, .13, .22), Color(.20, .19, .15), Color(.10, .19, .12)][r.randi() % 4]; var stof := Inb._m("bi_stof" + tap.to_html(), tap, .95); var th := _k("thema") % 9
@@ -206,7 +208,7 @@ func _zet_bewoner() -> void:
 	bew_st = "slaapt" if th == "slaapt" else "ziet"
 	if th == "wakker": _bew_op(Vector2(3.0, 6.4) if not binnengelaten else Vector2(5.2, 2.2), "loop")
 func _bew_op(p: Vector2, wat_: String) -> void:
-	var U = g.buurt; var nm := _bewoner(); var w = U._maak_loper(nm, id & 0xffff, ""); w.vast = true; w.p = p + Vector2(O.x - W * .5, O.z - D * .5); w.h = 0.0; w.dir = (_jp() - w.p).normalized(); w.deel["stuurt"] = _bew_loopt; w.deel["geen"] = true; w.deel["vak"] = Vector2i(250, 0); w.deel["bi"] = wat_
+	var U = g.buurt; var nm := _bewoner(); var w = U._maak_loper(nm, id & 0xffff, ""); w.vast = true; w.p = p + Vector2(O.x - W * .5, O.z - D * .5); w.h = 0.0; w.dir = (_jp() - w.p).normalized(); w.deel["stuurt"] = _bew_loopt; w.deel["geen"] = true; w.deel["vak"] = TEGEL; w.deel["bi"] = wat_
 	U.lopers.append(w); U._houding(w, .016); w.n.position = Vector3(w.p.x, 0, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); bew = w
 func _bew_loopt(x, dt: float) -> void:
 	var d: Vector2 = _jp() - x.p; x.deel["let_op"] = g.jebbe.position + Vector3(0, 1.6, 0)

@@ -53,7 +53,7 @@ func _process(d: float) -> bool:
 	elif s == 11 and t > .6:
 		var l := []; O.menu(l); eis(l.size() == 3, "keuzes: %s" % [l.map(func(x): return x[0])]); O._zoek(m.s); eis(O.geld > 0.0, "geld: %.2f" % O.geld); O._zoek(m.s); print(g.rijder.midden.text); O._zoek(m.s); O._zoek(m.s); l = []; O.menu(l)
 		s = 115; t = 0.0
-	elif s == 115 and t > 1.5: g.spel.geweld.vast = _ja; g.spel.geweld.begin(m.s, "ring", 0); s = 12; t = 0.0
+	elif s == 115 and t > 1.5 and (g.spel.geweld._vrij() or t > 12.0): g.spel.geweld.vast = _ja; g.spel.geweld.begin(m.s, "ring", 0); s = 12; t = 0.0
 	elif s == 12 and (m.s.has_meta("ring") or t > 14.0): eis(m.s.has_meta("ring") and m.s.letsel.has("vinger0"), "de ring na %.1f s: %s" % [t, m.s.letsel.get("vinger0", {}).get("wat")]); g.spel.geweld.vast = Callable(); s = 13; t = 0.0
 	elif s == 13 and t > 1.0: var gv: float = O.geld; O._terug(m.s); eis(O.geld < gv and not O.buit.has(m.n), "alles terug"); g.spel.herstel.meteen(); eis(g.spel.schuld.WIE.has(m.n), "ze telt mee voor de buurt"); s = 14; t = 0.0
 	elif s == 14 and t > 1.0: print("KLAAR  %d goed, %d fout" % [goed, fout]); quit(1 if fout else 0); return true

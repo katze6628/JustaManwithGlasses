@@ -28,7 +28,11 @@ def kade(H):
     kp=np.c_[GX0+doel[m][:,0]*STAP,GZ0+doel[m][:,1]*STAP]; vrij=np.array([(int(np.floor(a)),int(np.floor(b))) not in Dk for a,b in kp]); kp=kp[vrij]; kn=n[m][vrij]; ks=(n-o)[m][vrij]; dk=np.array(list(Dk)); dv_=np.array(list(Dk.values())); D2,k2=cKDTree(kp).query(dk+.5,distance_upper_bound=7.0); ok2=np.isfinite(D2); k2=np.minimum(k2,len(kp)-1); g=np.clip(1-D2/7,0,1)*ok2*(np.abs(kn[k2]-dv_)<1.0)*(kn[k2]>dv_); nv=dv_+(kn[k2]-dv_)*np.nan_to_num(g)
     for a,v in zip(dk[g>0],nv[g>0]): Dk[(int(a[0]),int(a[1]))]=float(v)
     print('dek langs kade',int((g>0).sum())); print('kade',m.sum(),'opgehoogd %.2f'%(n-o)[m].mean()); return H
-H=kade(np.load('uit/H2raw.npy').astype(np.float32)); R=Rooster(H,GX0,GZ0,STAP); NET=pickle.load(open('uit/net.pkl','rb')); P=[];Y=[];W=[]; im=Image.new('L',(H.shape[0],H.shape[1]),0); d=ImageDraw.Draw(im)
+def pukkels(H):
+    """bij bruggen is de hoogte uit het gemeten oppervlak genomen; een auto of struik geeft daar een losse bult"""
+    from scipy.ndimage import median_filter
+    B0=np.load('uit/H.npy',mmap_mode='r'); m=np.abs(H-B0)>.2; md=median_filter(H,5); x=m&(np.abs(H-md)>.3); H[x]=md[x]; print('pukkels weg',int(x.sum())); return H
+H=kade(pukkels(np.load('uit/H2raw.npy').astype(np.float32))); R=Rooster(H,GX0,GZ0,STAP); NET=pickle.load(open('uit/net.pkl','rb')); P=[];Y=[];W=[]; im=Image.new('L',(H.shape[0],H.shape[1]),0); d=ImageDraw.Draw(im)
 for e in NET['E']+NET['dood']:
     if e['L']<4: continue
     hi=e['niv']>0

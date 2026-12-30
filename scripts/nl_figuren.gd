@@ -18,7 +18,7 @@ static func _bedrag(b: float) -> String: return "%d euro" % roundi(b)
 # ------------------------------------------------------------------ neerzetten en opruimen
 func plek(k: String) -> Vector2: return Plek.P[k][0]
 func _maak(k: String) -> void:
-	var q: Array = WIE[k]; var w = g.buurt._maak_loper(q[0], hash(k) & 0xffff, ""); g.buurt._weg_kleding(w, q[2], q[3], q[4]); w.vast = true; w.p = plek(k); w.dir = Vector2.from_angle(Plek.P[k][1]); w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); w.deel["vak"] = Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)); w.deel["figuur"] = k; w.deel["stuurt"] = _staat; w.deel["geen"] = true
+	var q: Array = WIE[k]; var w = g.buurt._maak_loper(q[0], hash(k) & 0xffff, ""); g.buurt._weg_kleding(w, q[2], q[3], q[4]); w.vast = true; var vr_: Vector3 = g.wereld.duw_stil(Vector3(plek(k).x, 0, plek(k).y), .42); w.p = Vector2(vr_.x, vr_.z); w.dir = Vector2.from_angle(Plek.P[k][1]); w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)); w.deel["vak"] = Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)); w.deel["figuur"] = k; w.deel["stuurt"] = _staat; w.deel["geen"] = true
 	g.buurt.lopers.append(w); g.buurt._houding(w, .016); w.n.position = Vector3(w.p.x, w.h, w.p.y); w.n.rotation.y = atan2(-w.dir.x, -w.dir.y); hier[k] = w; if q[5] != "": _op(w, q[5])
 	if not ding.has(k): _spullen(k)
 	if Plek.BORD.has(k) and not ding.has("gevel_" + k): _gevel(k)

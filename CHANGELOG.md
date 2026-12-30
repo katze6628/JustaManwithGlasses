@@ -1,5 +1,10 @@
 # Wat is er nieuw
 
+## 0.26.1-pre-alpha
+- Bij bruggen lagen er bulten in de stoep en het fietspad. Dat waren auto's en struiken die per ongeluk als grond waren gemeten. Ze zijn er vijfduizend keer uit gehaald
+- Met zijn tweeën heeft ieder zijn eigen huis als je ergens naar binnen gaat. Je staat niet meer in de woonkamer van de ander
+- Remco staat niet meer half in zijn eigen gevel
+
 ## 0.26.0-pre-alpha
 **De drie plaatsen zijn opnieuw gebouwd, nu naar het echt**
 - Iesselmuden, Kampfen en Bolle zijn niet meer verzonnen. Ze zijn nagebouwd uit de open kaartgegevens van de overheid: elke straat, elke stoep, elke sloot en elk huis staat op zijn echte plek, met de echte vorm van het dak
