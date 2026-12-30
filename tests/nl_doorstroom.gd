@@ -6,6 +6,8 @@ func _process(d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1; var V = g.verkeer; var U = g.buurt
 	if f == 5: g.jebbe.plaats([Vector3(12, 0, 72), Vector3(-10, 0, 48), Vector3(68, 0, 74)][int(OS.get_environment("PLEK")) if OS.has_environment("PLEK") else 0], 0); g.vorig_p = Vector3.INF
+	if f == 5 and OS.has_environment("STAD"): var st := OS.get_environment("STAD").split(","); var p := Vector3(6000.0 + float(st[0]), 0, float(st[1])); g.wereld.tik(p, true); g.jebbe.plaats(g.wereld.duw_uit(Vector3(p.x, g.wereld.get_script().hoogte(p), p.z), .3), 0)
+	if f % 1200 == 0: print("stand t %.0f auto's %d lopers %d" % [f / 60.0, V.wagens.size(), U.lopers.size()])
 	if f < 600: return false
 	for w in V.wagens: km += w.v * d; langst = maxf(langst, w.stil if w.af < 60 else 0.0)
 	for w in U.fietsers: kf += w.v * d
@@ -27,5 +29,5 @@ func _process(d: float) -> bool:
 		if a.af > 60: continue
 		for p in U.fietsers.map(func(w): return w.c) + U.lopers.map(func(w): return w.p):
 			var l: Vector2 = V._lokaal(a, p); var di: float = minf(a.M.W - absf(l.x), a.M.L - absf(l.y)); if di > .1: door += 1; erg = maxf(erg, di)
-	if f >= 36600: print("KLAAR  auto's %.1f km, fietsers %.1f km | vast: auto %.2f fiets %.2f loper %.2f gemiddeld, langste auto %.0f s | door een auto heen: %d keer, diepst %.2f m | opgeruimd %d" % [km / 1000, kf / 1000, float(vast) / n, float(vastf) / n, float(vastl) / n, langst, door, erg, V.opgeruimd]); return true
+	if f >= (3600 * int(OS.get_environment("MIN")) if OS.has_environment("MIN") else 36600): print("KLAAR  auto's %.1f km, fietsers %.1f km | vast: auto %.2f fiets %.2f loper %.2f gemiddeld, langste auto %.0f s | door een auto heen: %d keer, diepst %.2f m | opgeruimd %d" % [km / 1000, kf / 1000, float(vast) / n, float(vastf) / n, float(vastl) / n, langst, door, erg, V.opgeruimd]); return true
 	return false

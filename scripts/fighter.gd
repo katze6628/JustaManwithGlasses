@@ -409,12 +409,18 @@ func _rest_p(i: int) -> Vector3:
 
 func plaats(p: Vector3, y: float) -> void:
 	gier = 0.0; tempo = 0.0; ren = 0.0
-	position = p; yaw = y; rotation.y = y
+	position = p; _grond_(0.0); yaw = y; rotation.y = y
 	for i in 2:
 		foot[i] = to_w(base[M.LF + i]); foot_a[i] = foot[i]; foot_yaw[i] = yaw; foot_t[i] = 1.0
 	solve(0.0)
 	jp_prev = jp.duplicate()
 
+var gy := 0.0      # hoogte van de grond onder zijn voeten; in de oude wijk altijd nul, in Bolle niet
+func _grond_(dt: float) -> void:
+	var h: float = game.wereld.grond(position) if position.x > 4500.0 and game.wereld.has_method("grond") else 0.0
+	var nu: float = h if dt <= 0.0 or absf(h - gy) > .6 else lerpf(gy, h, 1.0 - exp(-dt * 14.0))
+	if nu != gy: for i in 2: foot[i].y += nu - gy; foot_a[i].y += nu - gy      # de voeten gaan met de stoep mee omhoog
+	gy = nu; position.y = gy
 func to_w(l: Vector3) -> Vector3: return position + Basis(Vector3.UP, yaw) * l * maat
 var zit := false      # zittend in een auto: het lijf volgt de carrosserie, ook als die kantelt
 func to_l(w: Vector3) -> Vector3: return global_transform.affine_inverse() * w / maat if zit else Basis(Vector3.UP, -yaw) * (w - position) / maat
@@ -640,7 +646,7 @@ func val(v: Vector3, kop: Vector3) -> void:
 	# eerst alle gewrichten rustig op lengte brengen, zodat er geen schok ontstaat
 	for it in 24:
 		for l in links: _lengte(l)
-		for i in 15: P[i].y = maxf(P[i].y, PR[i])
+		for i in 15: P[i].y = maxf(P[i].y, gy + PR[i])
 	var plat := Vector3(v.x, 0, v.z); var voor := -Basis(Vector3.UP, yaw).z
 	stijf = 0.0; vast.clear()
 	if stijf_kans > randf():
@@ -648,7 +654,7 @@ func val(v: Vector3, kop: Vector3) -> void:
 		stijf = .62
 		for q in [[9,11],[12,14],[0,2],[1,10],[1,13],[3,5],[6,8],[9,14],[12,11],[2,9],[2,12]]: vast.append([q[0], q[1], P[q[0]].distance_to(P[q[1]])])
 	for i in 15:
-		var h := clampf(P[i].y / 1.6, 0, 1.1)
+		var h := clampf((P[i].y - gy) / 1.6, 0, 1.1)
 		var u := Vector3(last_v.x, 0, last_v.z) * .4 + (plat * h if stijf > 0 else plat * (.35 + .65 * h))
 		if i == 2: u += kop
 		elif i in [1, 3, 6]: u += Vector3(kop.x, 0, kop.z) * .30
@@ -672,11 +678,11 @@ func sta_op() -> void:
 	var nieuw := atan2(as_.x, as_.z) if not buikzijde else atan2(-as_.x, -as_.z)
 	var old := global_basis
 	yaw = nieuw; rotation.y = yaw
-	position = game.wereld.duw_uit(Vector3(hw.x, 0, hw.z), .33); _verhuisd()
+	position = game.wereld.duw_uit(Vector3(hw.x, gy, hw.z), .33); _verhuisd()
 	var conv := Basis(Vector3.UP, -yaw) * old
 	for i in 17: snap_B[i] = conv * B[i]
 	snap_pos = to_l(hw); snap_w = 1.0
-	base = M.RISE.duplicate(); cur = base.duplicate(); hip_h = hw.y / maat
+	base = M.RISE.duplicate(); cur = base.duplicate(); hip_h = (hw.y - gy) / maat
 	for i in 2:
 		foot[i] = to_w(base[M.LF + i]); foot_a[i] = foot[i]; foot_t[i] = 1.0; foot_yaw[i] = yaw
 	for i in 5: sx[i] = Vector3.ZERO; sv[i] = Vector3.ZERO
@@ -685,7 +691,7 @@ func sta_op() -> void:
 
 func op_knieen(naar: Vector3, plek: Vector3) -> void:
 	## van liggend naar op zijn knieen, met zijn gezicht naar `naar`
-	sta_op(); var oud := Basis(Vector3.UP, yaw); var hw := to_w(snap_pos); position = plek; var d := naar - plek
+	sta_op(); var oud := Basis(Vector3.UP, yaw); var hw := to_w(snap_pos); position = plek; _grond_(0.0); var d := naar - plek
 	yaw = atan2(-d.x, -d.z); rotation.y = yaw; var conv := Basis(Vector3.UP, -yaw) * oud
 	for i in 17: snap_B[i] = conv * snap_B[i]
 	snap_pos = to_l(hw); snap_w = 1.0; basis_houding = M.KNIELT; base = M.KNIELT.duplicate(); cur = base.duplicate(); hip_h = .5
@@ -786,12 +792,12 @@ func _beweeg(dt: float) -> void:
 	vel.y = 0
 	var voor := position
 	position += (walk + vel) * dt
-	position.y = 0
+	_grond_(dt)
 	var na: Vector3 = game.wereld.duw_veilig(voor, position, .30) if game.wereld.has_method("duw_veilig") else game.wereld.duw_uit(position, .30)
 	if na.distance_to(position) > .30: na = position.move_toward(na, .30)      # diep in een auto beland: er in een paar beelden uit schuiven, niet verspringen
 	if na.distance_to(position) > .001 and vel.length() > 2.0 and state == S.GERAAKT:
 		klap_muur.emit(self, vel.length()); stoot(-(na - position).normalized(), .5, false); vel *= .1
-	position = na
+	na.y = position.y; position = na
 	rotation.y = yaw
 	last_v = (position - voor) / maxf(dt, .001)
 var last_v := Vector3.ZERO
@@ -871,10 +877,10 @@ func _voeten(dt: float) -> void:
 			foot_t[i] = minf(1.0, foot_t[i] + dt / foot_dur)
 			var x: float = foot_t[i]; var e := x * x * (3 - 2 * x)
 			foot_a[i] = foot_a[i]
-			foot[i] = foot_a[i].lerp(want[i], e); foot[i].y = sin(x * PI) * (.05 + minf(.09, sp * .03)) * (1.0 if foot_y0[i] <= 0.0 else .25) + foot_y0[i] * (1.0 - e)
+			foot[i] = foot_a[i].lerp(want[i], e); foot[i].y = gy + sin(x * PI) * (.05 + minf(.09, sp * .03)) * (1.0 if foot_y0[i] <= 0.0 else .25) + foot_y0[i] * (1.0 - e)
 			foot_yaw[i] = lerp_angle(foot_ya[i], yaw, e)
 			if foot_t[i] >= 1.0:
-				foot[i].y = 0; foot_y0[i] = 0.0
+				foot[i].y = gy; foot_y0[i] = 0.0
 				if sp > .5: game.stap(self, foot[i], sp)
 	var drempel := .10 + minf(.16, sp * .07)
 	var w := 0 if err[0] > err[1] else 1
@@ -997,7 +1003,7 @@ func _lopen_speler(dt: float) -> void:
 	var l := Basis(Vector3.UP, -yaw) * last_v; var v := l.length(); var bezig_: bool = state == S.VRIJ and not in_gevecht and not wil.blok and clip.is_empty(); var wil_: bool = bezig_ and v > .12 and -l.z > v * .35
 	if wil_ and loop_w <= 0.0: loop_f = (.53 if to_l(foot[0]).z < to_l(foot[1]).z else .03)      # vertrek met het been dat achter staat
 	if loop_aan and not wil_:      # stoppen: de voet die nog in de lucht is, maakt zijn pas af
-		for i in 2: if foot[i].y > .012: foot_t[i] = 0.0; foot_a[i] = foot[i]; foot_y0[i] = foot[i].y; foot_ya[i] = foot_yaw[i]
+		for i in 2: if foot[i].y - gy > .012: foot_t[i] = 0.0; foot_a[i] = foot[i]; foot_y0[i] = foot[i].y - gy; foot_ya[i] = foot_yaw[i]
 	loop_aan = wil_
 	loop_w = move_toward(loop_w, 1.0 if wil_ else 0.0, dt * (3.6 if wil_ else 3.0)); ren = lerpf(ren, smoothstep(2.35, 3.5, v), 1.0 - exp(-dt * 5.0))
 	if loop_w <= 0.0: return
@@ -1014,10 +1020,10 @@ func _lopen_speler(dt: float) -> void:
 	# in een bocht: naar binnen hellen, schouders en hoofd vooruit de bocht in
 	var bo := clampf(gier * v * .9, -9.0, 9.0) * e; u[M.HR].z += bo * .5; u[M.CH].y += clampf(gier * 5.0, -14, 14) * e
 	for i in 2:
-		loop_pt[i] = pt[i] * e; var q: Vector3 = u[M.LF + i]; var w_ := to_w(q); w_.y = q.y * maat; var hoog: float = foot[i].y; foot[i] = foot[i].lerp(w_, e if wil_ else 0.0); foot_yaw[i] = lerp_angle(foot_yaw[i], yaw, e)
+		loop_pt[i] = pt[i] * e; var q: Vector3 = u[M.LF + i]; var w_ := to_w(q); w_.y = gy + q.y * maat; var hoog: float = foot[i].y - gy; foot[i] = foot[i].lerp(w_, e if wil_ else 0.0); foot_yaw[i] = lerp_angle(foot_yaw[i], yaw, e)
 		if wil_:
 			foot_t[i] = 1.0
-			if hoog > .012 and foot[i].y <= .012 and loop_w > .5: game.stap(self, foot[i], v)
+			if hoog > .012 and foot[i].y - gy <= .012 and loop_w > .5: game.stap(self, foot[i], v)
 	for i in M.COUNT:
 		if i != M.LF and i != M.RF: cur[i] = (cur[i] as Vector3).lerp(u[i], e)
 func _lopen(dt: float) -> void:
@@ -1029,11 +1035,11 @@ func _lopen(dt: float) -> void:
 	loop_f += v * dt / (st_ * k * maat); var e := loop_w * loop_w * (3.0 - 2.0 * loop_w); var u := []
 	for i in M.COUNT: u.append(a[i].lerp(b[i], moe_))
 	for i in 2:
-		loop_pt[i] = lerpf(a[M.COUNT][i], b[M.COUNT][i], moe_) * e; var q: Vector3 = u[M.LF + i]; q.z *= k; var w_ := to_w(q); w_.y = q.y * maat
-		var hoog: float = foot[i].y; foot[i] = foot[i].lerp(w_, e if wil_ else 0.0); foot_yaw[i] = lerp_angle(foot_yaw[i], yaw, e)
+		loop_pt[i] = lerpf(a[M.COUNT][i], b[M.COUNT][i], moe_) * e; var q: Vector3 = u[M.LF + i]; q.z *= k; var w_ := to_w(q); w_.y = gy + q.y * maat
+		var hoog: float = foot[i].y - gy; foot[i] = foot[i].lerp(w_, e if wil_ else 0.0); foot_yaw[i] = lerp_angle(foot_yaw[i], yaw, e)
 		if wil_:
 			foot_t[i] = 1.0
-			if hoog > .012 and foot[i].y <= .012 and loop_w > .6: game.stap(self, foot[i], v)
+			if hoog > .012 and foot[i].y - gy <= .012 and loop_w > .6: game.stap(self, foot[i], v)
 	for i in M.COUNT:
 		if i != M.LF and i != M.RF: cur[i] = (cur[i] as Vector3).lerp(u[i], e)
 func _uit_houding(dt: float) -> void:
@@ -1221,7 +1227,7 @@ func verplaats(p: Vector3, y: float, duur := .7) -> void:
 	## naar een andere plek of draai, maar het lijf beweegt er vloeiend heen in plaats van te springen
 	var oud := Basis(Vector3.UP, yaw); var hw := position + oud * hips_pos * maat; for i in 17: snap_B[i] = B[i]
 	for i in 2: snap_h[i] = jp[7 + i * 3]
-	position = p; _verhuisd(); yaw = y; rotation.y = y; var c := Basis(Vector3.UP, -y) * oud
+	position = p; _grond_(0.0); _verhuisd(); yaw = y; rotation.y = y; var c := Basis(Vector3.UP, -y) * oud
 	for i in 17: snap_B[i] = c * snap_B[i]
 	snap_pos = to_l(hw); snap_w = 1.0; snap_d = duur; vel = Vector3.ZERO; walk = Vector3.ZERO; pool = [Vector3.ZERO, Vector3.ZERO]
 	for i in 2: foot_a[i] = foot[i]
@@ -1254,7 +1260,7 @@ func _ragdoll(dt: float) -> void:
 		rag_acc -= 1.0 / 120.0
 		_rag_stap()
 	var c := P[0]
-	position = Vector3(c.x, 0, c.z)
+	position = Vector3(c.x, gy, c.z); _grond_(1.0 / 60.0)
 var rag_acc := 0.0
 var wakker := 0.0
 var wacht_v := randf_range(.55, .75)
@@ -1270,8 +1276,8 @@ func _rag_stap() -> void:
 		Q[i] = P[i]; P[i] += v + Vector3(0, -9.81 / 14400.0 * 1.12, 0)
 	if rag_t > .8:   # niet op je hoofd tegen een muur blijven balanceren
 		for i in [0, 9, 12, 10, 13]:
-			if P[i].y > .24: P[i].y -= .0009
-		if P[0].y > .24: lev = 0.0
+			if P[i].y - gy > .24: P[i].y -= .0009
+		if P[0].y - gy > .24: lev = 0.0
 	if lev > 0:   # nog bij bewustzijn: rolt zich op, grijpt naar gezicht en buik, ademt
 		var puls := .6 + .4 * sin(rt * 2.6) + .3 * sin(rt * .83)
 		var up := (P[1] - P[0]).normalized()
@@ -1295,9 +1301,9 @@ func _rag_stap() -> void:
 		if it % 2 == 1: _rag_armen()
 		for i in 15:
 			var r: float = PR[i]
-			if P[i].y < r:
-				var diep := r - P[i].y; var vy := P[i].y - Q[i].y
-				P[i].y = r
+			if P[i].y < gy + r:
+				var diep := gy + r - P[i].y; var vy := P[i].y - Q[i].y
+				P[i].y = gy + r
 				var glij := P[i] - Q[i]; glij.y = 0
 				P[i] -= glij * (.92 if stijf > 0 and i in [11, 14] else ((.10 if i in [0, 1, 2] else .14) if rag_t < 2.0 else .6))
 				if vy < -.018 and rag_hit_cd < 0 and i in [0, 1, 2]: rag_hit_cd = .28; game.lijf_valt(self, P[i], -vy * 120.0)
@@ -1345,7 +1351,7 @@ func _rag_armen() -> void:
 		for q in [[h, h, 0.0, .040], [e, h, .6, .038], [e, h, .3, .038], [e, e, 0.0, .042], [s_, e, .7, .036]]:
 			var a: int = q[0]; var b: int = q[1]; var w: float = q[2]; var p := P[a].lerp(P[b], w); var d := (eruit(p, q[3] * m, vs) - p).limit_length(.012)
 			if d == Vector3.ZERO: continue
-			if p.y < .07 and d.y < 0: d = Vector3(d.x, 0, d.z) * 1.2
+			if p.y - gy < .07 and d.y < 0: d = Vector3(d.x, 0, d.z) * 1.2
 			if a == b: w = 1.0
 			for z in [[a, 1.0 - w], [b, w]]:
 				if z[1] <= .01 or pin.has(z[0]) or z[0] == s_: continue

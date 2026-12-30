@@ -112,6 +112,7 @@ func _goede_plek(q: Vector2, begin: bool) -> bool:
 	for w in verkeer.wagens: if w.midden().distance_to(q) < 7.0: return false
 	return true
 func _nieuwe_fietser(begin := false) -> bool:
+	if _bolle_in(): return false      # in Bolle fietst nog niemand
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-2, 2), floori(p.y / 120.0) + r.randi_range(-1, 1)); var d := r.randi() % 4
 	if not Verkeer.arm(k, d) or _vol() <= 0.0: return false
 	var b := baan(k, d); var s: float = int(r.randf_range(2.0, b.L - 4.0) / b.st) * b.st; var q: Vector2 = b.p[int(s / b.st + .5)]
@@ -334,6 +335,7 @@ func _zet_fiets(w: Fietser, dt: float) -> void:
 	x.rotation = Vector3(atan((w.hf - w.hr) / Fiets.BASIS), atan2(-w.fwd.x, -w.fwd.y), x.hel); var av: float = wereld.avond; x.lamp.visible = av > .05 and w.af < 60.0 and w.id % 5 != 0; x.lamp.light_energy = av * 2.2; x.achterlicht.visible = av > .05 and w.id % 5 != 0
 # ------------------------------------------------------------------ voetgangers
 static func _stoep(st: String, sx: int) -> float: return {"hoofd": 8.3, "bedrijf": 4.1}.get(st, 3.55 if sx < 0 else 5.75)
+func _bolle_in() -> bool: return jebbe.position.x > 4500.0
 static func hoekpunt(k: Vector2i, sx: int, sz: int) -> Vector2:
 	## hoek van de stoep bij knooppunt k; oneindig als daar geen stoep is
 	var st := Wereld.soort(k.x, k.y + (1 if sz > 0 else 0))
@@ -353,6 +355,9 @@ func _buren(k: Vector2i, sx: int, sz: int) -> Array:
 	return u
 var leven = null; var druk := 1.0      # nl_leven: bewoners met een eigen dag. druk = hoe vol het op dit uur is
 func _kies(w: Loper) -> void:
+	if w.p.x > 4500.0:
+		var S = Wereld.Bolle.laad(); var bp: Array = w.deel.get("bp", []); if bp.is_empty(): aan_de_loop(w); return
+		bp = S.stoep_verder(bp[0], bp[1], r, func(a, b): return vrij(a, b, 6.0)); w.deel["bp"] = bp; w.punten = S.stoep_pad(bp[0], bp[1]); w.i = 0; w.over = false; w.plan = {}; w.stop_t = 0.0; return
 	if leven and leven.verder(w): return
 	var l := _buren(w.k, w.sx, w.sz); var som := 0.0; var vorig: Array = w.plan.get("van", [])
 	l = l.filter(func(q): return [q[0], q[1], q[2]] != vorig or l.size() == 1)
@@ -374,6 +379,13 @@ func _weg_kleding(w, jas: Color, soort: float, broek: Color) -> void:
 	var n: String = w.mens.naam; w.mens.free(); w.mens = Mens.new(); w.n.add_child(w.mens); w.mens.maak(n, jas, soort, broek); w.n.set_meta("kleding", [jas, soort, broek])
 func _nieuwe_loper(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + [0, 0, 0, 1, -1, 1, -1, 2, -2][r.randi() % 9], floori(p.y / 120.0) + r.randi_range(-1, 1)); var sx := 1 if r.randf() < .5 else -1; var sz := 1 if r.randf() < .5 else -1
+	if p.x > 4500.0:
+		if _vol() <= 0.0: return false
+		var S = Wereld.Bolle.laad(); var bp: Array = S.stoep(p, r); if bp.is_empty(): return false
+		var pt: PackedVector2Array = S.stoep_pad(bp[0], bp[1]); if pt.size() < 2: return false
+		var j := r.randi_range(1, pt.size() - 1); var pl_ := pt[j - 1].lerp(pt[j], r.randf()); if not _goede_plek(pl_, begin): return false
+		var nm_ := _naam(); if nm_ == "": return false
+		var y := r.randf(); var L := _maak_loper(nm_, r.randi(), "hond" if y < .22 else ("paraplu" if y < .62 and nat > .5 else ("tas" if y > .82 else ""))); L.p = pl_; L.punten = pt; L.i = j; L.plan = {}; L.deel["bp"] = bp; L.dir = (pt[j] - pl_).normalized(); L.v = L.v0; L.loop = 1.0; L.h = Wereld.hoogte(Vector3(pl_.x, 0, pl_.y)); lopers.append(L); _houding(L, .016); return true
 	if hoekpunt(k, sx, sz) == Vector2.INF or _vol() <= 0.0: return false
 	var l := _buren(k, sx, sz).filter(func(q): return not q[4])
 	if l.is_empty(): return false
@@ -383,6 +395,9 @@ func _nieuwe_loper(begin := false) -> bool:
 	if nm == "": return false
 	var x := r.randf(); var w := _maak_loper(nm, r.randi(), "hond" if x < .26 else ("paraplu" if x < .62 and nat > .5 else "")); w.p = pl; w.k = q[0]; w.sx = q[1]; w.sz = q[2]; w.punten = q[3]; w.i = i; w.plan = {"van": [k, sx, sz]}; w.dir = (q[3][i] - pl).normalized(); w.v = w.v0; w.loop = 1.0; w.h = Wereld.hoogte(Vector3(pl.x, 0, pl.y)); lopers.append(w); _houding(w, .016); return true
 func aan_de_loop(w, ander := false) -> void:
+	if w.p.x > 4500.0:
+		var S = Wereld.Bolle.laad(); var q: Array = S.dichtste_stoep(w.p, 12.0 if ander else 0.0); w.vast = false; w.deel.erase("om"); w.deel.erase("weg"); if q.is_empty(): w.vast = true; return
+		var pt: PackedVector2Array = S.stoep_pad(q[0], 0); w.deel["bp"] = [q[0], 0]; w.punten = PackedVector2Array([w.p]) + pt.slice(q[1]); w.i = 1; w.over = false; w.plan = {}; zoek.vraag(w, w.punten[1]); return
 	## iemand zonder plan (net uit een auto gehaald, net opgestaan): hij loopt naar de dichtstbijzijnde stoephoek en gaat van daar verder
 	var c := Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)); var b := INF; w.vast = false; w.deel.erase("om"); w.deel.erase("weg")
 	for a in 25:
@@ -565,6 +580,7 @@ func _houding_kniel(w: Loper, dt: float) -> void:
 		m.arm(i, rust.lerp(doel_, kn), Vector3(s, -.3, .5), Mens.handstand(i, Vector3(-s * .2, -.35, -1), Vector3(0, -1, 0)) if kn > .5 else null)
 	m.greep(false); m.klaar()
 func _houding(w: Loper, dt: float) -> void:
+	if not w.deel.has("h0"): w.deel["h0"] = 1; w.h = Wereld.hoogte(Vector3(w.p.x, 0, w.p.y))      # meteen op de grond, ook boven op de terp
 	if w.deel.get("kniel", 0.0) > .02: _houding_kniel(w, dt); return
 	if w.soort == "zit":
 		if not w.deel.has("gw") and not w.deel.has("spring"): _houding_zit(w, dt); return

@@ -19,7 +19,11 @@ func _zie(p: Vector2, h := 1.0) -> bool: return g.cam.is_position_in_frustum(Vec
 func _process(d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1; t += d
-	if f == 5: g.jebbe.plaats(Vector3(-3.5, 0, 33), 0); g.vorig_p = Vector3.INF; return false
+	if f == 5: 
+		var st := OS.get_environment("STAD").split(",", false)      # STAD=x,z : begin daar in Bolle
+		if st.size() == 2: var p := Vector3(6000.0 + float(st[0]), 0, float(st[1])); g.wereld.tik(p, true); g.jebbe.plaats(Vector3(p.x, g.wereld.get_script().hoogte(p), p.z), 0)
+		else: g.jebbe.plaats(Vector3(-3.5, 0, 33), 0)
+		g.vorig_p = Vector3.INF; return false
 	if f == 60 and r.seed % 2 == 0: g.kies_karakter("juan")
 	if f < 90: return false
 	for q in straks.duplicate():
@@ -71,7 +75,9 @@ func _kies() -> void:
 	elif x < .90: var k: int = [KEY_G, KEY_P, KEY_M, KEY_C, KEY_F, KEY_B][r.randi() % 6]; tik_(k); laatst.append(OS.get_keycode_string(k))
 	else:      # naar een plek waar iets te doen is, en daar aan de slag
 		gereisd = 3; var P = S.Pl; var Sl = S.Slager.Sl; var l := [Vector3(-3.5, 0, 33), Vector3(300, 0, 58), Vector3(410, 0, 26), Vector3(120, 0, 61), P.DEUR, P.KLANT, P.LUIK, P.KEUKEN, P.TAFEL, P.BBQ, P.RUBY, P.VDEUR, P.DIXI, Sl.DEUR, Sl.BALIE, Sl.STROOM, Sl.HAAK, Sl.LAAD, Sl.SLEUTEL, Vector3(35.4, 0, 16.8), Vector3(39.4, 0, 6.6), Vector3(300, 0, -21), Vector3(-7.5, 0, 25.3)]
-		var c: Vector3 = l[r.randi() % l.size()] + Vector3(r.randf_range(-.8, .8), 0, r.randf_range(-.8, .8)); S.reis(c); laatst.append("reis %s" % c.round()); straks.append([.6, -5]); doe_t = 1.6
+		var c: Vector3 = l[r.randi() % l.size()] + Vector3(r.randf_range(-.8, .8), 0, r.randf_range(-.8, .8)); 
+		if OS.has_environment("STAD"): var B = g.wereld.Bolle.laad(); var q: Vector2 = B._pd(r.randi() % B.net.pad.size(), 0); c = Vector3(q.x, 0, q.y)
+		S.reis(c); laatst.append("reis %s" % c.round()); straks.append([.6, -5]); doe_t = 1.6
 	if S.kaart.groot: S.kaart.open(false)
 func _bewaak(d: float) -> void:
 	var U = g.buurt; var V = g.verkeer; var S = g.spel; var film: bool = S.film.bezig; var nu := {}; var jp := Vector2(g.jebbe.position.x, g.jebbe.position.z); gereisd -= 1; var stil: bool = film or gereisd > 0 or g.rijder.fade > .3

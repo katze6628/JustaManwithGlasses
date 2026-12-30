@@ -8,6 +8,7 @@ const STEEN30 := [Color(.33, .150, .095), Color(.29, .135, .095), Color(.36, .18
 const PAN := [Color(.120, .110, .108), Color(.165, .085, .060), Color(.095, .095, .105), Color(.27, .115, .060)]
 const DEUR := [Color(.055, .115, .085), Color(.27, .035, .035), Color(.045, .075, .16), Color(.72, .71, .67), Color(.10, .10, .105), Color(.30, .33, .33), Color(.42, .27, .05), Color(.17, .10, .06)]
 const LAK := [Color(.42, .43, .44), Color(.025, .025, .028), Color(.62, .62, .60), Color(.07, .085, .11), Color(.16, .165, .17), Color(.045, .09, .20), Color(.32, .035, .035), Color(.30, .28, .23), Color(.10, .16, .13)]
+const Bolle := preload("res://scripts/nl_bolle.gd"); var raster_b := {}; var schuin := {}      # doos -> de echte, gedraaide rechthoek [midden, as, halve lengte, halve breedte]
 var vakken = {}; var rij: Array = []; var deuren := {}      # vak -> voordeuren, zie nl_leven
 var speler = Vector3.ZERO; var bord_m: StandardMaterial3D; var licht_m: StandardMaterial3D; var avond = 0.0; var lampen: Array = []; var ver = 1; var verkeer = null; var buurt = null; var r = RandomNumberGenerator.new()
 func _ready() -> void:
@@ -15,6 +16,7 @@ func _ready() -> void:
 	licht_m = bord_m.duplicate(); licht_m.emission_enabled = true; licht_m.emission_texture = bord_m.albedo_texture; licht_m.emission = Color.WHITE; licht_m.emission_energy_multiplier = 0.0; licht_m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	var g = MeshInstance3D.new(); var p = PlaneMesh.new(); p.size = Vector2(3000, 3000); g.mesh = p; g.material_override = Bw.mat("gras"); g.position.y = -1.5; add_child(g); g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 static func soort(cx: int, cz: int) -> String:
+	if cx >= 75: return "bolle"
 	var a = posmod(cx + 4, 13); var b = posmod(cz + 2, 7)
 	if a == 5: return "hoofd" if b <= 4 else "laan"      # de hoofdweg loopt door de polder door
 	if a > 8 or b > 4: return "polder"
@@ -67,7 +69,8 @@ func _kies(c: Vector2i, alles: bool) -> void:
 			nodig[c + Vector2i(dx, dz)] = Vector2(dx * .5, dz).length()
 	for k in vakken.keys():
 		if (absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2) and not (k in VAST and not rij.any(func(q): return q[0] == k)):
-			for b in vakken[k].d: autos.erase(b); palen.erase(b)
+			for b in vakken[k].d: autos.erase(b); palen.erase(b); schuin.erase(b)
+			for b in vakken[k].get("c", []): schuin.erase(b)
 			vakken[k]["weg"] = true; _weg.append(vakken[k].n); vakken.erase(k); raster.clear()
 			rij = rij.filter(func(q): return q[0] != k)
 	var ks = nodig.keys(); ks.sort_custom(func(a, b): return nodig[a] < nodig[b]); _nog = ks.filter(func(k): return not vakken.has(k))
@@ -86,7 +89,9 @@ func _opruimen(alles: bool) -> void:
 		n.queue_free(); _weg.pop_front()
 func _nieuw(k: Vector2i) -> void:
 	var n = Node3D.new(); n.position = Vector3(k.x * CX, 0, k.y * CZ); add_child(n); var s = soort(k.x, k.y); vakken[k] = {"n": n, "s": s, "d": [], "mm": {}}
-	var v: Dictionary = vakken[k]; var gm = _i(n, _grond(s), Vector3.ZERO, 0); gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var v: Dictionary = vakken[k]
+	if s == "bolle": Bolle.laad().vak(self, k, v); return
+	var gm = _i(n, _grond(s), Vector3.ZERO, 0); gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match s:
 		"hoofd": rij.append([k, _hoofd.bind(k, v)]); rij.append([k, _hoofd2.bind(k, v)])
 		"bedrijf":
@@ -148,9 +153,12 @@ func _mm_groep(v: Dictionary, n: String, l: Array, gras: bool) -> void:
 		x.visibility_range_end_margin = 5.0
 		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		x.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-func _dicht(v: Dictionary, a: Vector3, b: Vector3) -> void: var o: Vector3 = v.n.position; var mn = Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z)); v.d.append(AABB(o + mn, (a - b).abs())); raster.clear()
+func _dicht(v: Dictionary, a: Vector3, b: Vector3) -> void:
+	var o: Vector3 = v.n.position; var mn := Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z)); var mt := (a - b).abs()
+	if o.x > Bolle.GRENS_X: mt.y += mn.y + 5.0; mn.y = -5.0      # Bolle is niet vlak, en niet elke vraag kent de hoogte
+	v.d.append(AABB(o + mn, mt)); raster.clear()
 static var bm = {}
-func _bordje(v: Dictionary, vak: Rect2, p: Vector3, yaw: float, maat: Vector2, licht := false, ver_ := 90.0) -> void:
+func _bordje(v: Dictionary, vak: Rect2, p: Vector3, yaw: float, maat: Vector2, licht := false, ver_ := 90.0, stof: Material = null) -> void:
 	var k = "%s%s%s" % [vak, maat, licht]
 	if not bm.has(k):
 		var b = QuadMesh.new()
@@ -163,7 +171,7 @@ func _bordje(v: Dictionary, vak: Rect2, p: Vector3, yaw: float, maat: Vector2, l
 			var m = ArrayMesh.new()
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 			bm[k] = m
-	var n = _i(v.n, bm[k], p, yaw, {}, ver_); n.material_override = licht_m if licht else bord_m
+	var n = _i(v.n, bm[k], p, yaw, {}, ver_); n.material_override = stof if stof != null else (licht_m if licht else bord_m)
 	if maat.y < .9 and maat.x < 1.0 and not licht:
 		var a = MeshInstance3D.new()
 		a.mesh = bm[k]
@@ -203,13 +211,17 @@ func _auto(v: Dictionary, p: Vector3, yaw: float, q: RandomNumberGenerator, soor
 		for i in 2: v.n.get_child(v.n.get_child_count() - 1).free()
 		return
 	var n0: int = v.n.get_child_count() - 2; var b = Basis(Vector3.UP, yaw); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, M.kv.x, M.kv.y), yaw + PI, Vector2(.52, .11), false, 40.0); _bordje(v, Borden.vak("kent", k), p + b * Vector3(0, M.ka.x, M.ka.y), yaw, Vector2(.52, .11), false, 40.0)
-	var h = Vector3(.95, 0, L + .05) if absf(sin(yaw)) < .5 else Vector3(L + .05, 0, .95); _dicht(v, p - h, p + h + Vector3(0, M.h, 0)); var nd = []
+	var h = Vector3(.95, 0, L + .05) if absf(sin(yaw)) < .5 else Vector3(L + .05, 0, .95)
+	if wp.x > Bolle.GRENS_X: var u_ := Vector2(sin(yaw), cos(yaw)); h = Vector3(absf(u_.x) * (L + .05) + absf(u_.y) * .95, 0, absf(u_.y) * (L + .05) + absf(u_.x) * .95)
+	_dicht(v, p - h, p + h + Vector3(0, M.h, 0))
+	if wp.x > Bolle.GRENS_X: schuin[v.d[-1]] = [Vector2(wp.x, wp.z), Vector2(sin(yaw), cos(yaw)), L + .05, .95]
+	var nd = []
 	for i in range(n0, v.n.get_child_count()): nd.append(v.n.get_child(i))
 	autos[v.d[-1]] = {"p": wp, "yaw": yaw, "t": t, "c": c, "k": k, "nodes": nd, "v": v, "box": v.d[-1]}
 var genomen = {}; var autos = {}
 func geparkeerd(doos: AABB): return autos.get(doos)
 func haal_weg(rec: Dictionary) -> void:
-	genomen[Vector2i(roundi(rec.p.x * 2), roundi(rec.p.z * 2))] = 1; autos.erase(rec.box); rec.v.d.erase(rec.box); raster.clear()
+	genomen[Vector2i(roundi(rec.p.x * 2), roundi(rec.p.z * 2))] = 1; autos.erase(rec.box); schuin.erase(rec.box); rec.v.d.erase(rec.box); raster.clear()
 	for n in rec.nodes: if is_instance_valid(n): n.queue_free()
 static func _automesh(n: String, l: int) -> ArrayMesh: return Auto.heel(n, l)
 func _boompje(v: Dictionary, p: Vector3, q: RandomNumberGenerator, s := 1.0) -> void: var n = _z(v, "boom:%d" % (q.randi() % 3), p, q.randf() * TAU, {}, 0.0); n.scale = Vector3.ONE * s * q.randf_range(.88, 1.15); n.visibility_range_end = 260; _dicht(v, p - Vector3(.13, 0, .13), p + Vector3(.13, 3, .13))
@@ -423,7 +435,9 @@ func paal_onder(p: Vector2) -> float:
 		if a.distance_squared_to(p) > 90.0: continue
 		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, a + P.ri * P.L)); if d < .16: return .09 * (1.0 - d / .16 * .6)
 	return 0.0
+static func grond(p: Vector3) -> float: return Bolle.h(p) if p.x > Bolle.GRENS_X else 0.0      # waar de speler op staat; de oude wijk is voor hem vlak
 static func hoogte(p: Vector3) -> float:
+	if p.x > Bolle.GRENS_X: return Bolle.h(p)
 	var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var x = p.x - c.x * CX; var z = p.z - c.y * CZ; var az = absf(z); var ax = absf(x); var s = soort(c.x, c.y)
 	if s == "hoofd" or s == "laan":
 		var d = Vector2(x, az - 60).length()
@@ -626,7 +640,7 @@ func _laan(k: Vector2i, v: Dictionary) -> void:
 	var kom := posmod(k.y + 2, 7); if kom == 6: _kom(v, Vector3(-4.6, 0, 38.0), PI)
 	elif kom == 5: _kom(v, Vector3(4.6, 0, -38.0), 0.0)
 static var _komst: Array = []
-func _kom(v: Dictionary, p: Vector3, yaw: float) -> void:
+func _kom(v: Dictionary, p: Vector3, yaw: float, naam := "Apsurt", gem := "gemeente Apsurt") -> void:
 	## het plaatsnaambord. Welke kant je ook op rijdt, je komt in Apsurt uit
 	if _komst.is_empty(): for k in [Color(.012, .075, .33), Color(.42, .43, .44), Color(.62, .02, .02), Color(.86, .86, .86)]: var m := StandardMaterial3D.new(); m.albedo_color = k; m.roughness = .38; _komst.append(m)
 	var o := Node3D.new(); o.position = p; o.rotation.y = yaw; v.n.add_child(o); var deel := []
@@ -634,8 +648,9 @@ func _kom(v: Dictionary, p: Vector3, yaw: float) -> void:
 	deel.append_array([[Vector3(0, 1.86, .045), Vector3(2.06, .60, .02), 3], [Vector3(0, 1.86, .052), Vector3(2.0, .54, .02), 0], [Vector3(0, 1.86, -.045), Vector3(2.0, .54, .02), 0]])
 	for d in deel: var n := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = d[1]; n.mesh = b; n.position = d[0]; n.material_override = _komst[d[2]]; n.visibility_range_end = 150.0; o.add_child(n)
 	var s := MeshInstance3D.new(); var sb := BoxMesh.new(); sb.size = Vector3(2.0, .045, .006); s.mesh = sb; s.position = Vector3(0, 1.86, -.060); s.rotation.z = .24; s.material_override = _komst[2]; s.visibility_range_end = 150.0; o.add_child(s)
-	var w := {"n": o}; Plekken._bord(w, "Apsurt", Vector3(0, 1.91, .066), 0, 62, Color(.95, .95, .95)); Plekken._bord(w, "gemeente Apsurt", Vector3(0, 1.67, .066), 0, 18, Color(.95, .95, .95)); Plekken._bord(w, "Apsurt", Vector3(0, 1.88, -.058), PI, 62, Color(.95, .95, .95))
+	var w := {"n": o}; Plekken._bord(w, naam, Vector3(0, 1.91, .066), 0, 62, Color(.95, .95, .95)); Plekken._bord(w, gem, Vector3(0, 1.67, .066), 0, 18, Color(.95, .95, .95)); Plekken._bord(w, naam, Vector3(0, 1.88, -.058), PI, 62, Color(.95, .95, .95))
 static func op_gras(p: Vector3) -> bool:
+	if p.x > Bolle.GRENS_X: return Bolle.laad().onder(p.x - Bolle.OX, p.z) == 5
 	## waar je voetstappen in het gras klinken: weiland en bermen
 	var x := absf(p.x - roundf(p.x / CX) * CX); var z := absf(p.z - roundf(p.z / CZ) * CZ); var s := soort(roundi(p.x / CX), roundi(p.z / CZ))
 	if s == "polder" and z < 48.0: return true
@@ -675,12 +690,28 @@ func _polder(k: Vector2i, v: Dictionary) -> void:
 	_gras(v, q, -14, -3, -43, -20, 5, y, 1.5)
 # ------------------------------------------------------------------ botsen en licht
 func _dozen(p: Vector3) -> Array:
+	if p.x > Bolle.GRENS_X: return _dozen_b(p)
 	## alle obstakels van dit vak. Let op: dit kan de lijst zelf zijn, dus nooit wijzigen
 	var c := Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var u: Array = vakken[c].d if vakken.has(c) else []
 	var f := Vector2(p.x / CX - c.x, p.z / CZ - c.y)
 	for o in [Vector2i(int(signf(f.x)), 0), Vector2i(0, int(signf(f.y)))]:
 		if (absf(f.x) > .42 if o.x else absf(f.y) > .46) and vakken.has(c + o): u = u + vakken[c + o].d
 	return u
+func _dozen_b(p: Vector3) -> Array:
+	## Bolle: alleen wat binnen een meter of tien staat, met de huizen als rijtjes blokken
+	if raster.is_empty(): raster_b.clear()
+	var k := Vector2i(floori(p.x / 10.0), floori(p.z / 10.0)); var u = raster_b.get(k); if u != null: return u
+	var a := Vector2(k.x * 10.0 - 5.0, k.y * 10.0 - 5.0); var b := a + Vector2(20, 20); var l: Array = []
+	for x in range(roundi(a.x / CX), roundi(b.x / CX) + 1):
+		for z in range(roundi(a.y / CZ), roundi(b.y / CZ) + 1):
+			var v = vakken.get(Vector2i(x, z)); if v == null: continue
+			for n in ["d", "c"]: for q in v.get(n, []): if q.position.x < b.x and q.position.z < b.y and q.position.x + q.size.x > a.x and q.position.z + q.size.z > a.y:
+				if schuin.has(q):      # lange schuine rij: alleen als hij hier echt langskomt
+					var o: Array = schuin[q]; var d: Vector2 = (a + b) * .5 - o[0]; if absf(d.dot(o[1])) > o[2] + 14.2 or absf(d.dot(Vector2(-o[1].y, o[1].x))) > o[3] + 14.2: continue
+				l.append(q)
+	if raster_b.size() > 900: raster_b.clear()
+	raster_b[k] = l; if raster.is_empty(): raster[Vector2i(-99999, 0)] = []
+	return l
 const RC := 3.0      # het zoekraster: vierkantjes van drie meter met alleen de obstakels die daar in de buurt staan
 const RM := 1.2      # zo ver buiten zijn vierkantje telt een obstakel nog mee
 var raster := {}
@@ -708,13 +739,18 @@ func duw_veilig(van: Vector3, p: Vector3, r_: float) -> Vector3:
 	if n == p or Vector2(n.x - van.x, n.z - van.z).length() < .02: return n
 	var a := Vector3(van.x, van.y + .3, van.z); var b := Vector3(n.x, n.y + .3, n.z)
 	for d: AABB in _vlakbij(van):
+		if schuin.has(d): continue
 		if d.end.y < van.y + .25 or d.position.y > van.y + 1.2 or d.has_point(a): continue
 		if d.intersects_segment(a, b) != null: return duw_stil(Vector3(van.x, p.y, van.z), r_)      # klem: je blijft staan waar je stond
 	return n
 func duw_stil(p: Vector3, r_: float) -> Vector3:
+	if p.x > Bolle.GRENS_X: p = Bolle.laad().duw(p, r_)
 	for k in 2:
 		var was := p
 		for a: AABB in (_vlakbij(p) if r_ <= 1.0 else _dozen(p)):
+			if schuin.has(a):
+				if autos.has(a) and p.y - r_ * .5 <= a.end.y: p = Bolle.duw_een(schuin[a], p, r_)
+				continue
 			if p.y - r_ * .5 > a.end.y or p.y + r_ < a.position.y: continue
 			var q = p.clamp(a.position, a.end); var d = p - q; d.y = 0; var l = d.length()
 			if l > .0001:
@@ -732,9 +768,11 @@ func duw_stil(p: Vector3, r_: float) -> Vector3:
 func straal(a: Vector3, b: Vector3, minst := .10) -> float:
 	var f = 1.0
 	for q in _dozen(b) + _dozen(a):
+		if schuin.has(q): continue
 		var h = q.grow(.16).intersects_segment(a, b)
 		if h != null:
 			f = minf(f, a.distance_to(h) / a.distance_to(b))
+	if a.x > Bolle.GRENS_X: f = minf(f, Bolle.laad().straal(a, b))
 	if verkeer: f = minf(f, verkeer.straal(a, b))
 	return clampf(f, minst, 1.0)
 var lamp_t := 0.0

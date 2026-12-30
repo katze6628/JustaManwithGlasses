@@ -120,6 +120,7 @@ func _dichtste() -> Dictionary:
 		for b: AABB in g.wereld.autos:
 			if absf(b.position.x - jp.x) > 8.0 or absf(b.position.z - jp.y) > 8.0: continue
 			var q: Dictionary = g.wereld.autos[b]; var af: float = Vector2(maxf(0, maxf(b.position.x - jp.x, jp.x - b.end.x)), maxf(0, maxf(b.position.z - jp.y, jp.y - b.end.z))).length()
+			if g.wereld.schuin.has(b): var s_: Array = g.wereld.schuin[b]; var e_: Vector2 = jp - s_[0]; af = Vector2(maxf(0, absf(e_.dot(s_[1])) - s_[2]), maxf(0, absf(e_.dot(Vector2(-s_[1].y, s_[1].x))) - s_[3])).length()
 			if af < minf(d, 1.1): d = af; best = {"wat": "auto", "rec": q}
 	return best
 func _bij_deur():
@@ -184,7 +185,7 @@ func mee_uit(dwing := false) -> void:
 func _meerijden(_dt: float) -> void:
 	var w = mee
 	if not w in V.wagens: mee_uit(true); return
-	var yw := atan2(-w.fwd.x, -w.fwd.y); ky += wrapf(yw - mee_yw, -PI, PI) if stand == 2 else 0.0; mee_yw = yw; g.jebbe.position = Vector3(w.pos.x, 0, w.pos.y); g.jebbe.last_v = Vector3(w.vel.x, 0, w.vel.y); g.jebbe.yaw = yw
+	var yw := atan2(-w.fwd.x, -w.fwd.y); ky += wrapf(yw - mee_yw, -PI, PI) if stand == 2 else 0.0; mee_yw = yw; g.jebbe.position = Vector3(w.pos.x, g.wereld.grond(Vector3(w.pos.x, 0, w.pos.y)), w.pos.y); g.jebbe.last_v = Vector3(w.vel.x, 0, w.vel.y); g.jebbe.yaw = yw
 # ------------------------------------------------------------------ elk beeld, voor en na de wereld
 func voor(dt: float) -> void:
 	start_t -= dt
@@ -226,7 +227,7 @@ func voor(dt: float) -> void:
 	else: auto.gas = maxf(y, 0.0); auto.rem_ = maxf(-y, 0.0)
 	gas_ = lerpf(gas_, auto.gas, 1 - exp(-dt * 14)); auto.gas = gas_ if gas_ > .01 else 0.0
 	if y == 0 and absf(v) < .4 and x == 0 and bakstand == 0: auto.rem_ = .4
-	g.jebbe.position = Vector3(auto.pos.x, 0, auto.pos.y); g.jebbe.last_v = Vector3(auto.vel.x, 0, auto.vel.y); g.jebbe.yaw = atan2(-auto.fwd.x, -auto.fwd.y)
+	g.jebbe.position = Vector3(auto.pos.x, g.wereld.grond(Vector3(auto.pos.x, 0, auto.pos.y)), auto.pos.y); g.jebbe.last_v = Vector3(auto.vel.x, 0, auto.vel.y); g.jebbe.yaw = atan2(-auto.fwd.x, -auto.fwd.y)
 func camera(dt: float) -> bool:
 	if not auto and not mee: return false
 	var w = auto if auto else mee; var yw := atan2(-w.fwd.x, -w.fwd.y); var sp: float = w.vel.length(); var c: Camera3D = g.cam

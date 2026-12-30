@@ -1,0 +1,26 @@
+extends Control
+## Het bordenvel van Bolle: straatnamen, winkels in de binnenstad en de wegafzettingen aan de rand. Alles verzonnen.
+const S := 2048.0
+const WINKEL := [["Bakkerij Kruimel", Color(.36, .20, .09), Color(.96, .90, .78)], ["De Halve Haring", Color(.05, .16, .30), Color(.94, .94, .90)], ["Opticien Troebel", Color(.90, .90, .87), Color(.10, .10, .12)], ["Juwelier Nep & Echt", Color(.07, .07, .08), Color(.80, .66, .36)], ["Boekhandel Bladluis", Color(.10, .24, .16), Color(.94, .92, .84)], ["Cafe De Natte Hond", Color(.20, .05, .04), Color(.93, .82, .52)], ["Kaas van Kees", Color(.86, .62, .05), Color(.14, .09, .03)], ["Schoenen Linksaf", Color(.88, .87, .83), Color(.45, .06, .08)],
+	["Slijterij Nog Eentje", Color(.15, .04, .10), Color(.92, .86, .74)], ["Tweedehands Alles", Color(.24, .27, .30), Color(.94, .94, .92)], ["Pianostemmer Vals", Color(.05, .05, .06), Color(.90, .89, .86)], ["Drogist Het Pukkeltje", Color(.93, .93, .91), Color(.05, .33, .30)], ["Lunchroom Lauw", Color(.80, .72, .62), Color(.22, .13, .08)], ["Hoeden & Petten", Color(.16, .19, .30), Color(.93, .88, .76)], ["Fietsen Krom", Color(.70, .24, .03), Color(.97, .95, .90)], ["Notaris Kleine Letters", Color(.92, .91, .87), Color(.13, .15, .20)],
+	["Uitvaart Tot Ziens", Color(.08, .09, .10), Color(.80, .80, .78)], ["Speelgoed Stuk", Color(.10, .30, .55), Color(.98, .85, .20)], ["Tegelhuis Koud", Color(.30, .40, .43), Color(.95, .95, .93)], ["Wolwinkel De Steek", Color(.42, .20, .30), Color(.95, .90, .88)], ["Broodjes Van Gisteren", Color(.55, .10, .06), Color(.98, .94, .84)], ["Lampen Uit", Color(.13, .12, .11), Color(.96, .84, .50)], ["Tapijt & Kruipruimte", Color(.32, .23, .16), Color(.93, .88, .80)], ["Reisbureau Blijf Thuis", Color(.03, .32, .42), Color(.96, .96, .93)]]
+static var namen: Array = []; static var mat: StandardMaterial3D = null; static var licht: StandardMaterial3D = null
+static func vak(i: int) -> Rect2: return Rect2((i % 4) * 512, (i / 4) * 64, 512, 64)
+static func straat(n: String) -> Rect2: return vak(maxi(0, namen.find(n)))
+static func winkel(i: int) -> Rect2: return vak(64 + i % WINKEL.size())
+static func dicht() -> Rect2: return Rect2(0, 1536, 2048, 128)
+static func start(ouder: Node, l: Array) -> void:
+	if mat != null and is_instance_valid(vp) and vp.is_inside_tree(): return
+	namen = l; vp = SubViewport.new(); vp.size = Vector2i(2048, 2048); vp.disable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ONCE; ouder.add_child(vp); var c: Control = load("res://scripts/nl_borden_b.gd").new(); c.size = Vector2(S, S); vp.add_child(c)
+	mat = StandardMaterial3D.new(); mat.albedo_texture = vp.get_texture(); mat.roughness = .42; mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+static var vp: SubViewport = null
+func _t(r: Rect2, t: String, g: int, k: Color, vet := 1) -> void:
+	var f := ThemeDB.fallback_font; while f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, g).x > r.size.x - 24: g -= 1
+	for d in vet + 1: draw_string(f, r.position + Vector2(d, r.size.y * .5 + g * .36), t, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, g, k)
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, S, S), Color(.5, .5, .5))
+	for i in mini(namen.size(), 64): var v := vak(i); draw_rect(v, Color(.93, .93, .91)); draw_rect(v.grow(-4), Color(.02, .13, .40)); _t(v, namen[i], 42, Color(.93, .93, .91))
+	for i in WINKEL.size(): var v := vak(64 + i); draw_rect(v, WINKEL[i][1]); _t(v, WINKEL[i][0], 44, WINKEL[i][2])
+	var r := dicht(); draw_rect(r, Color(.90, .90, .88))
+	for i in 18: var x := i * 128.0 - 64; draw_colored_polygon(PackedVector2Array([Vector2(x, r.end.y), Vector2(x + 64, r.end.y), Vector2(x + 128, r.position.y), Vector2(x + 64, r.position.y)]), Color(.68, .03, .04))
+	var m := Rect2(420, r.position.y + 14, 1208, 100); draw_rect(m, Color(.90, .90, .88)); _t(m, "HIER HOUDT BOLLE VOORLOPIG OP", 66, Color(.05, .05, .06), 2)

@@ -2,7 +2,8 @@ extends Control
 ## Kaart. Klein in de hoek, groot met M. Tekent uit dezelfde regels als de wereld zelf, dus hij klopt altijd. Ook de pijl naar je doel zit hier.
 const Wereld := preload("res://scripts/nl_wereld.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Sl := preload("res://scripts/nl_slagerij.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
 const KL := {"70": Color(.23, .25, .24), "30": Color(.25, .24, .23), "nieuw": Color(.22, .25, .27), "hoofd": Color(.24, .26, .22), "laan": Color(.17, .24, .15), "polder": Color(.13, .21, .11), "bedrijf": Color(.25, .25, .29)}
-const PLEK := [["De Uitbuiter", "restaurant", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter De Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij", Sl.O + Vector3(13.6, 0, 4.4), "S", Color(.55, .05, .20)], ["De Dijk", "winkelwagens en kliko's", Vector3(300, 0, -23), "D", Color(.20, .50, .25)], ["Parkeerplaats", "de laatste vrije plek", Vector3(43.5, 0, 9.5), "P", Color(.15, .35, .75)], ["De Laatste Rit", "autosloperij", Vector3(249, 0, 122.5), "L", Color(.62, .46, .05)]]
+const PLEK := [["De Uitbuiter", "restaurant", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter De Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij", Sl.O + Vector3(13.6, 0, 4.4), "S", Color(.55, .05, .20)], ["De Dijk", "winkelwagens en kliko's", Vector3(300, 0, -23), "D", Color(.20, .50, .25)], ["Parkeerplaats", "de laatste vrije plek", Vector3(43.5, 0, 9.5), "P", Color(.15, .35, .75)], ["De Laatste Rit", "autosloperij", Vector3(249, 0, 122.5), "L", Color(.62, .46, .05)], ["Bolle", "de stad, in aanbouw", Vector3(5962.6, 0, 179.9), "B", Color(.10, .42, .62)], ["Apsurt", "dorp, daar kijkt niemand op", Vector3(6668.5, 0, -6.5), "A", Color(.38, .30, .52)]]
+const TOETS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_A]; const TNAAM := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "A"]
 var g; var groot := false; var zoom := 2.6; var mid := Vector2.ZERO; var ft: Font; var vet: Font; var sleep := false
 func start(m) -> void: g = m; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; ft = O_.letter(); vet = O_.letter(true)
 func ik() -> Vector2: return Vector2(g.jebbe.position.x, g.jebbe.position.z)
@@ -26,6 +27,7 @@ func _draw() -> void:
 func _tegels(r: Rect2, c: Vector2, z: float) -> void:
 	## alle vakken die in rechthoek r vallen; c = wereldpunt in het midden
 	var h := r.size * .5 / z; var P := func(x: float, y: float) -> Vector2: return r.position + r.size * .5 + (Vector2(x, y) - c) * z
+	if c.x > 4500.0: _bolle(r, c, z); return
 	var B := func(x0: float, y0: float, x1: float, y1: float, k: Color) -> void: draw_rect(Rect2(P.call(x0, y0), Vector2(x1 - x0, y1 - y0) * z).intersection(r), k)
 	for cx in range(roundi((c.x - h.x) / 60.0), roundi((c.x + h.x) / 60.0) + 1):
 		for cz in range(roundi((c.y - h.y) / 120.0), roundi((c.y + h.y) / 120.0) + 1):
@@ -44,6 +46,19 @@ func _tegels(r: Rect2, c: Vector2, z: float) -> void:
 			if s in ["hoofd", "laan"]: B.call(x - 7, y - 60, x - 5.2, y + 60, Color(.48, .20, .16)); B.call(x + 5.2, y - 60, x + 7, y + 60, Color(.48, .20, .16))
 			if w > 0: B.call(x - w, y - 60, x + w, y + 60, Color(.60, .60, .58))
 			B.call(x - 30, y - 60, x + 30, y - 56.6, Color(.60, .60, .58)); B.call(x - 30, y + 56.6, x + 30, y + 60, Color(.60, .60, .58))
+var stad: Texture2D = null; const SM := 1.0      # Bolle als een plaatje, een meter per beeldpunt
+func _bolle(r: Rect2, c: Vector2, z: float) -> void:
+	var S = Wereld.Bolle.laad(); var gr: Array = S.gr
+	if stad == null: stad = load("res://assets/bolle/kaart.png")
+	draw_rect(r, KL.polder); var h := r.size * .5 / z; var v := Rect2(c - h, h * 2.0); var a := Rect2(gr[0] + 6000.0, gr[1], stad.get_width() * SM, stad.get_height() * SM); var u := v.intersection(a)
+	if u.has_area(): draw_texture_rect_region(stad, Rect2(r.position + (u.position - v.position) * z, u.size * z), Rect2((u.position - a.position) / SM, u.size / SM))
+	if z < 1.3: return
+	var P := func(p: Vector2) -> Vector2: return r.position + r.size * .5 + (p - c) * z
+	for T in S.tak:      # straatnamen
+		if T.k == "hof" and z < 3.0: continue
+		var p: Vector2 = P.call(T.m); var b: float = ft.get_string_size(T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x; if not r.grow(-b * .6).has_point(p) or T.p.size() * .5 * z < b * .4: continue
+		var i: int = T.p.size() / 2; var w: float = (T.p[mini(i + 3, T.p.size() - 1)] - T.p[maxi(i - 3, 0)]).angle(); if absf(w) > PI * .5: w -= signf(w) * PI
+		draw_set_transform(p, w); draw_string_outline(ft, Vector2(-b * .5, 4), T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0, 0, 0, .8)); draw_string(ft, Vector2(-b * .5, 4), T.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(.92, .92, .88)); draw_set_transform(Vector2.ZERO)
 func _speler(p: Vector2, yaw: float, k: Color, s := 1.0) -> void: var f := Vector2(-sin(yaw), -cos(yaw)); var z := f.orthogonal(); draw_colored_polygon(PackedVector2Array([p + f * 12 * s, p - f * 8 * s + z * 8 * s, p - f * 3 * s, p - f * 8 * s - z * 8 * s]), k); draw_polyline(PackedVector2Array([p + f * 12 * s, p - f * 8 * s + z * 8 * s, p - f * 3 * s, p - f * 8 * s - z * 8 * s, p + f * 12 * s]), Color(0, 0, 0, .8), 1.5, true)
 func _punten(r: Rect2, c: Vector2, z: float, namen: bool) -> void:
 	var P := func(p: Vector2) -> Vector2: return r.position + r.size * .5 + (p - c) * z
@@ -67,7 +82,7 @@ func _klein() -> void:
 func _groot() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, .72)); var r := Rect2(70, 90, size.x - 470, size.y - 160); _tegels(r, mid, zoom); _punten(r, mid, zoom, true); draw_rect(r, Color(1, 1, 1, .25), false, 2); draw_string(vet, Vector2(70, 66), "Kaart", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, O_.WIT); var x := size.x - 370; var y := 120.0
 	draw_string(vet, Vector2(x, y), "Taxi", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, O_.ACC); y += 28; draw_string(ft, Vector2(x, y), "Druk op het cijfer om erheen te gaan", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, O_.ZACHT); y += 42
-	for i in PLEK.size(): var q: Array = PLEK[i]; draw_style_box(O_.vlak(Color(1, 1, 1, .10), 6), Rect2(x, y - 22, 32, 32)); draw_string(vet, Vector2(x, y), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 32, 18, O_.WIT); draw_string(vet, Vector2(x + 46, y - 4), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, O_.WIT); draw_string(ft, Vector2(x + 46, y + 14), "%s, %d m" % [q[1], roundi(Vector2(q[2].x, q[2].z).distance_to(ik()))], HORIZONTAL_ALIGNMENT_LEFT, 300, 14, O_.ZACHT); y += 56
+	for i in PLEK.size(): var q: Array = PLEK[i]; draw_style_box(O_.vlak(Color(1, 1, 1, .10), 6), Rect2(x, y - 22, 32, 32)); draw_string(vet, Vector2(x, y), TNAAM[i], HORIZONTAL_ALIGNMENT_CENTER, 32, 18, O_.WIT); draw_string(vet, Vector2(x + 46, y - 4), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, O_.WIT); draw_string(ft, Vector2(x + 46, y + 14), "%s, %d m" % [q[1], roundi(Vector2(q[2].x, q[2].z).distance_to(ik()))], HORIZONTAL_ALIGNMENT_LEFT, 300, 14, O_.ZACHT); y += 56
 	draw_string(ft, Vector2(70, size.y - 36), "Slepen: verschuiven      Wiel: in- en uitzoomen      M of Esc: sluiten", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, O_.ZACHT)
 func toets(k: int) -> bool:
 	if k == KEY_M and not g.menu.open_:
@@ -75,9 +90,9 @@ func toets(k: int) -> bool:
 		open(not groot); return true
 	if not groot: return false
 	if k == KEY_ESCAPE: open(false)
-	elif k >= KEY_1 and k < KEY_1 + PLEK.size() and g.spel.keuzes.size(): return false      # het cijfer is voor het gesprek
-	elif k >= KEY_1 and k < KEY_1 + PLEK.size():
-		var n := k - KEY_1
+	elif k in TOETS and g.spel.keuzes.size(): return false      # het cijfer is voor het gesprek
+	elif k in TOETS:
+		var n := TOETS.find(k)
 		if g.spel.reis(PLEK[n][2]): open(false); g.rijder.zeg("De taxi zet je af bij: %s." % PLEK[n][0], 3.0)
 	return true
 func _pijl() -> void:

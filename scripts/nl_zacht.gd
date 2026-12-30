@@ -91,15 +91,16 @@ func _duw(i: int, n: Vector2, d: float, mu: float) -> void:
 func tegen_vast(x: Dictionary) -> void:
 	## muur of blok: punten eruit; paal of hoek: het lijnstuk van de omtrek ertegenaan
 	var iw: PackedFloat32Array = S.w
+	var ux: Vector2 = x.get("u", Vector2(1, 0)); var uz := Vector2(-ux.y, ux.x)
 	for y in NY:
 		var r: PackedInt32Array = S.rand[y]; var n := r.size()
 		if not x.rond:
 			for i in r:
 				if P[i].y > x.h: continue
-				var dx: float = P[i].x - x.c.x; var dz: float = P[i].z - x.c.y; var ox: float = x.hx - absf(dx); var oz: float = x.hz - absf(dz)
+				var ax: float = P[i].x - x.c.x; var az: float = P[i].z - x.c.y; var dx := ax * ux.x + az * ux.y; var dz := ax * uz.x + az * uz.y; var ox: float = x.hx - absf(dx); var oz: float = x.hz - absf(dz)
 				if ox <= 0 or oz <= 0: continue
-				if ox < oz: _duw(i, Vector2(signf(dx), 0), ox, .5)
-				else: _duw(i, Vector2(0, signf(dz)), oz, .5)
+				if ox < oz: _duw(i, ux * signf(dx), ox, .5)
+				else: _duw(i, uz * signf(dz), oz, .5)
 		for c in x.punten:
 			var best := .32; var bi := -1; var bu := 0.0; var bn := Vector2.ZERO
 			for j in n:

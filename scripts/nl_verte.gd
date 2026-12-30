@@ -82,6 +82,7 @@ static func _bol(b, m: Vector3, s: float, r: RandomNumberGenerator) -> void:
 	for f in [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]: b.d3(v[f[0]], v[f[2]], v[f[1]], 3, m - Vector3(0, .6, 0))
 # ------------------------------------------------------------------ wat staat waar
 static func baken(k: Vector2i) -> String:
+	if k.x >= 75: return ""
 	## grote dingen in de polder. Ook de echte wereld vraagt dit op, voor de botsing
 	var a := posmod(k.x + 4, 13); var b := posmod(k.y + 2, 7)
 	if k == DIJK or a <= 8 and b <= 4 or a == 5: return ""
@@ -99,6 +100,7 @@ static func _in(d: Dictionary, s: String, p: Vector3, yaw: float, sc: Vector3, k
 	if not d.has(s): d[s] = PackedFloat32Array()
 	var co := cos(yaw); var si := sin(yaw); d[s].append_array([co * sc.x, 0, si * sc.z, p.x, 0, sc.y, 0, p.y, -si * sc.x, 0, co * sc.z, p.z, k.r, k.g, k.b, k.a, c.r, c.g, c.b, c.a])
 func _vak(k: Vector2i) -> Dictionary:
+	if k.x >= 75: return w.Bolle.laad().ver(k, get_script())
 	var W = w.get_script(); var s: String = W.soort(k.x, k.y); var d := {}; var o := Vector3(k.x * W.CX, 0, k.y * W.CZ); var q: RandomNumberGenerator = w._rng(k, 77); var zd := q.randf()
 	match s:
 		"polder":
@@ -126,6 +128,7 @@ func vastes(k: Vector2i) -> Dictionary:
 func tik(p: Vector3, alles := false) -> void:
 	var W = w.get_script(); var c := Vector2i(roundi(p.x / W.CX), roundi(p.z / W.CZ)); t -= 1.0
 	if c != mid: mid = c; vers = false
+	if p.x > 4500.0 and bolle_g == null: bolle_g = w.Bolle.ondergrond(); add_child(bolle_g); add_child(w.Bolle.bakens(w))
 	var t0 := Time.get_ticks_usec(); var klaar := true
 	if not vers:
 		for dx in range(-RX, RX + 1):
@@ -141,7 +144,7 @@ func tik(p: Vector3, alles := false) -> void:
 		var st := _staan(); if st == gezien: t = 12.0; return
 		gezien = st; t = 12.0; _bezig = mm.keys(); _bc = c
 		if alles: while _bezig.size(): _zet_een()
-var gezien := {}
+var bolle_g = null; var gezien := {}
 func _staan() -> Dictionary:
 	var bezig := {}; for q in w.rij: bezig[q[0]] = true
 	var u := {"mid": mid}; for k in w.vakken: if not bezig.has(k): u[k] = true

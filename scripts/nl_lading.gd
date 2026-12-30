@@ -30,7 +30,7 @@ func _auto_bij():
 		var l: Vector2 = g.verkeer._lokaal(w, jp); if absf(l.x) < w.M.W + .7 and l.y > w.M.L - .9 and l.y < w.M.L + 1.2: return w
 	for b: AABB in g.wereld.autos:
 		if absf(b.position.x - jp.x) > 7.0 or absf(b.position.z - jp.y) > 7.0: continue
-		var q: Dictionary = g.wereld.autos[b]; var c := Vector2(b.get_center().x, b.get_center().z); var f := Vector2(-sin(q.yaw), -cos(q.yaw)); var l := jp - c; var lang: float = maxf(b.size.x, b.size.z) * .5
+		var q: Dictionary = g.wereld.autos[b]; var c := Vector2(b.get_center().x, b.get_center().z); var f := Vector2(-sin(q.yaw), -cos(q.yaw)); var l := jp - c; var lang: float = maxf(b.size.x, b.size.z) * .5 if not g.wereld.schuin.has(b) else g.wereld.schuin[b][2]
 		if -l.dot(f) > lang - .9 and -l.dot(f) < lang + 1.2 and absf(l.dot(Vector2(-f.y, f.x))) < 1.6: return q
 	return null
 func vol(w) -> bool: return w is not Dictionary and (w.get_meta("klem", "") != "" or lading(w) != null)
