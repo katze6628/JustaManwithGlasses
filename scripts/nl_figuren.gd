@@ -223,10 +223,19 @@ func _klus(dt: float) -> void:
 	if d < 3.0: spel.stil.schrijf("gras"); klus.st = "terug"; gras = 0; g.rijder.zeg("Een deur gaat op een kier. Een hand neemt het gras aan.\n\"Zeg maar tegen Remco dat zijn moeder belt.\" Ga terug naar de winkel.", 6.0); return
 	if not klus.agent and klus.t > 14.0 and d < 220.0 and not g.verkeer.rijdt and g.jebbe.kan_iets() and spel.keuzes.is_empty() and randf() < dt * .06: klus.agent = true; roep_agent(_jp(), "stop")
 # ------------------------------------------------------------------ politie, te voet
+func _ziet(c: Vector2, p: Vector2) -> bool:
+	var S = Wereld.Bolle.laad(); return S.zicht(Vector3(c.x, S.land(c.x - 6000.0, c.y) + 1.0, c.y), Vector3(p.x, g.jebbe.position.y + 1.0, p.y))
+func _agentplek(p: Vector2) -> Vector2:
+	## het liefst uit beeld en met niets ertussen. Achter een huizenrij beginnen heeft geen zin, daar loopt hij een kwartier omheen
+	var S = Wereld.Bolle.laad()
+	for i in 160:
+		var c: Vector2 = p + Vector2.from_angle(randf() * TAU) * randf_range(16.0 if i < 90 else 9.0, 30.0); var v: Vector3 = g.wereld.duw_stil(Vector3(c.x, 0, c.y), .4); c = Vector2(v.x, v.z)
+		if not S.ruw(c.x - 6000.0, c.y) in [0, 4] or i < 60 and g.cam.is_position_in_frustum(Vector3(c.x, g.jebbe.position.y + 1, c.y)): continue
+		if i > 145 or _ziet(c, p): return c
+	return Vector2.INF
 func roep_agent(p: Vector2, waarvoor: String) -> void:
 	if agent != null: return
-	var S = Wereld.Bolle.laad(); var plk := Vector2.INF
-	for i in 60: var c: Vector2 = p + Vector2.from_angle(randf() * TAU) * randf_range(16.0, 30.0); var v: Vector3 = g.wereld.duw_stil(Vector3(c.x, 0, c.y), .4); c = Vector2(v.x, v.z); if S.ruw(c.x - 6000.0, c.y) in [0, 4] and not (g.cam.is_position_in_frustum(Vector3(c.x, g.jebbe.position.y + 1, c.y)) and i < 30) and (i > 45 or S.zicht(Vector3(c.x, S.land(c.x - 6000.0, c.y) + 1.0, c.y), Vector3(p.x, g.jebbe.position.y + 1.0, p.y))): plk = c; break
+	var plk := _agentplek(p)
 	if plk == Vector2.INF: return
 	var w = g.buurt._maak_loper("winston", randi() & 0xffff, ""); g.buurt._weg_kleding(w, Color(.02, .03, .09), 0.0, Color(.02, .025, .06)); w.p = plk; w.dir = (_jp() - plk).normalized(); w.h = Wereld.hoogte(Vector3(plk.x, g.jebbe.position.y + 1.0, plk.y)); w.deel["heet"] = "Agent"; w.deel["stuurt"] = _agent_loopt; w.vast = true; w.deel["vak"] = Vector2i(roundi(plk.x / 60.0), roundi(plk.y / 120.0)); w.deel["geen"] = true; g.buurt.lopers.append(w); g.buurt._houding(w, .016); _op(w, "politie"); agent = w; ag = {"st": "komt", "t": 0.0, "om": waarvoor, "naar": p}
 func _agent_loopt(x, dt: float) -> void:
@@ -259,6 +268,9 @@ func _agent_na(dt: float) -> void:
 			if hier.has("koos") and is_instance_valid(hier.koos.n): get_tree().create_timer(6.0).timeout.connect(_koos_mee)
 		elif not g.jebbe.kan_iets() or g.verkeer.rijdt: ag.st = "komt"
 		else: met = agent; ag["met"] = 1; gehad = {}; zeg(met, "agent", "ken" if politie_kent else "stop", _aanhouden if politie_kent else _k_agent)
+	elif ag.st == "komt" and ag.om != "meld" and ag.t > float(ag.get("kijk", 14.0)) and not _ziet(agent.p, naar):      # hij komt er niet uit: opnieuw, van een kant waar het wel kan
+		ag["kijk"] = ag.t + 8.0; var z := _agentplek(naar)
+		if z != Vector2.INF: agent.p = z; agent.dir = (naar - z).normalized(); agent.v = 0.0; for k in ["weg", "vast_m"]: agent.deel.erase(k)
 	elif ag.st == "komt" and (ag.t > 45.0 or agent.p.distance_to(naar) > 60.0): ag.st = "klaar"; ag.t = 0.0
 	elif ag.st == "praat" and met != agent:
 		ag.st = "klaar"; ag.t = 0.0

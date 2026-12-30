@@ -12,6 +12,10 @@
 - Botsproefcentrum Dummy BV: dertig euro als je in de stoel gaat zitten
 - Ze zijn open van zeven tot half elf 's avonds
 
+**Verder**
+- Een agent bleef in Bolle soms achter een huizenrij steken en kwam nooit bij je aan. Nu komt hij van een kant waar hij erdoor kan
+- Als een boze automobilist wilde uitstappen terwijl zijn auto net gestolen werd, ging er iets mis. Dat is weg
+
 ## 0.26.1-pre-alpha
 - Bij bruggen lagen er bulten in de stoep en het fietspad. Dat waren auto's en struiken die per ongeluk als grond waren gemeten. Ze zijn er vijfduizend keer uit gehaald
 - Met zijn tweeën heeft ieder zijn eigen huis als je ergens naar binnen gaat. Je staat niet meer in de woonkamer van de ander

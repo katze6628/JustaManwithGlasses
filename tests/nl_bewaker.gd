@@ -130,7 +130,7 @@ func _bewaak(d: float) -> void:
 			if o is String or nu.has(o): continue
 			var q: Dictionary = vorig[o]; if q.p.distance_to(jp) > 45.0 or not q.z or not _zie(q.p): continue
 			var ok := false
-			for w in nu: if not w is String and not vorig.has(w) and nu[w].p.distance_to(q.p) < 3.5: ok = true; break
+			for w in nu.keys(): if w != null and not w is String and not vorig.has(w) and nu[w].p.distance_to(q.p) < 3.5: ok = true; break
 			if not ok and not _deur(q.p) and g.wereld.straal(g.cam.global_position, Vector3(q.p.x, 1.4, q.p.y)) > .97: mis("verdwijnt " + q.s, "%s op %.0f m, plek %s" % [q.n, q.p.distance_to(jp), q.p])
 	vorig = nu
 func _deur(p: Vector2) -> bool:
