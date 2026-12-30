@@ -369,7 +369,7 @@ func _bloeden(van: Vector3, naar: Vector3, d: float, st: String, n := 6) -> void
 		if randf() < .35: V.veren(van, Color.from_hsv(randf(), .85, .95), 9)
 	else: spuit("bloed", van, naar, d); _sp(randf() < .25, naar, BLOED, n, 1.1, .004)
 func _slacht(d: Dictionary) -> void:
-	var st := str(d.get("stijl", "")); var heilig: bool = str(d.get("wijze", "")) == "heilig"; var K := Sl.STROOM; var H := Sl.HAAK; var B := Sl.BLOK; var wie: Array = d.kar; var kar: String = wie[0]; m.n = 0
+	var st := str(d.get("stijl", "")); var heilig: bool = str(d.get("wijze", "")) == "heilig"; var onv: bool = str(d.get("wijze", "")) == "onverdoofd"; var K := Sl.STROOM; var H := Sl.HAAK; var B := Sl.BLOK; var wie: Array = d.kar; var kar: String = wie[0]; m.n = 0
 	var f = Vies.Figurant.new(); V.add_child(f); los.append(f); f.start(d.wie, d.kl[0], float(d.kl[1]), d.kl[2]); f.tafel = false; f.global_position = K; f.rotation.y = 0.0; m.f = f; var nek := func() -> Vector3: return f.global_transform * ((f.mens.loc[4] + f.mens.B[4] * Vector3(0, -.03, -.055)) * f.mens.maat)
 	var J := acteur(kar, K + Vector3(.10, 0, -1.02), K); if wie.size() > 1: acteur(wie[1], K + Vector3(1.6, 0, -1.6), K)
 	if st == "hoed": var at := BoneAttachment3D.new(); at.bone_name = "head"; f.mens.skel.add_child(at); los.append(at); _hoed(at, Vector3(0, .30, .02))
@@ -380,10 +380,10 @@ func _slacht(d: Dictionary) -> void:
 	var bek := K + Vector3(0, 1.52, -.02); var pl_: Array = []
 	# 1. oog in oog
 	shot(maxf(3.4, duur(kar + ("_heilig" if heilig else "_slacht"))), K + Vector3(1.55, 1.75, -2.1), K + Vector3(1.10, 1.62, -1.55), K + Vector3(0, 1.35, -.2), K + Vector3(0, 1.42, -.1), 42, func(): zeg(J, kar + ("_heilig" if heilig else "_slacht")); _roep_als(st == "disco", K), func(x: float, _dt: float): sfeer.call(); f.kijk = sin(x * 3.0) * 22.0; f.schrik = 1.0 if x > 1.6 else 0.0)
-	if heilig:
-		if not is_instance_valid(spel.slager.altaar): var al := Slager.pizza(); V.add_child(al); al.global_position = Sl.ALTAAR; al.rotation.y = PI / 2; los.append(al)
+	if heilig or onv:
+		if heilig and not is_instance_valid(spel.slager.altaar): var al := Slager.pizza(); V.add_child(al); al.global_position = Sl.ALTAAR; al.rotation.y = PI / 2; los.append(al)
 		# 2. het altaar, dan een snelle haal
-		shot(2.0, Sl.ALTAAR + Vector3(1.5, .15, -.4), Sl.ALTAAR + Vector3(1.0, .05, -.1), Sl.ALTAAR, Sl.ALTAAR, 40, func(): geluid("klok", Sl.ALTAAR, 0, .6), func(_x: float, _dt: float): sfeer.call())
+		if heilig: shot(2.0, Sl.ALTAAR + Vector3(1.5, .15, -.4), Sl.ALTAAR + Vector3(1.0, .05, -.1), Sl.ALTAAR, Sl.ALTAAR, 40, func(): geluid("klok", Sl.ALTAAR, 0, .6), func(_x: float, _dt: float): sfeer.call())
 		shot(3.4, K + Vector3(-1.35, 1.72, -1.35), K + Vector3(-.95, 1.62, -.95), bek + Vector3(0, -.08, 0), bek + Vector3(0, -.12, 0), 38, func(): m.mes = _mes(.24, .035); J.plaats(K + Vector3(.16, 0, -.62), PI); doe(J, "snijdt"); m.n = 0; geluid("messchuif", K, 0), func(x: float, dt: float):
 			sfeer.call(); _vastpak(m.mes, J, .1); f.schrik = 1.0 if x < 1.0 else 0.0
 			if x > .72 and m.n == 0: m.n = 1; geluid("snij0", bek, 6, .8); schud = .5; V.spat(nek.call(), BLOED, 50, 2.2, .005) if st != "confetti" else V.veren(nek.call(), Color(.9, .2, .5), 30); klodder(5, BLOED)

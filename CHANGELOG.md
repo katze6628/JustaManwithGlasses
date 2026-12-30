@@ -1,5 +1,15 @@
 # Wat is er nieuw
 
+## 0.23.0-pre-alpha
+- Wie op de grond ligt kun je over je schouder leggen (G) en in een kofferbak stoppen. Eruit halen kan altijd. Er past er één in, want er ligt soms al iemand
+- Voor de slagerij staat een batterij: twaalf mensen in twee lagen hokken, een A4'tje per persoon. Je kunt de hokken openzetten
+- Onverdoofd slachten, en het bloed verkopen als melk. Vier flessen per mens
+- Gerda staat bij het draaiorgel. Ze heeft een bril en is niet snel tevreden
+- Juan heeft bruinere krullen, een snor en een sikje
+
+**Opgelost**
+- Tijdens het persen op de sloperij werd het beeld grijs, en soms stak de camera in de persplaat
+
 ## 0.22.0-pre-alpha
 **In je hoofd**
 - Maak je te veel slachtoffers, dan word je psychotisch. Je hoort gefluister, je verstaat dingen die niemand zegt en er staan mensen die er niet meer kunnen zijn. Kijk je weg, dan staan ze dichterbij

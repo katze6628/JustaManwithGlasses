@@ -35,7 +35,7 @@ func _auto_bij():
 	return null
 func vol(w) -> bool: return w is not Dictionary and (w.get_meta("klem", "") != "" or lading(w) != null)
 func lading(w):
-	var s = w.get_meta("lading", null) if w is not Dictionary else null
+	var s = w.get_meta("lading") if w is not Dictionary and w.has_meta("lading") else null
 	return s if s != null and is_instance_valid(s) and s in g.buurt.slacht else null
 func inladen(w) -> void:
 	if draagt == null: return

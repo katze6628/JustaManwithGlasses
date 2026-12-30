@@ -2,7 +2,7 @@ extends Node3D
 ## Open Nederlandse wijk. Vakken van 60 x 120 meter worden gemaakt terwijl je loopt en opgeruimd als je weg bent.
 ## Zelfde plek = zelfde huizen: alles volgt uit de coordinaten.
 const Bw := preload("res://scripts/nl_bouw.gd"); const Borden := preload("res://scripts/nl_borden.gd"); const Auto := preload("res://scripts/nl_auto.gd")
-const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const Sloperij := preload("res://scripts/nl_sloperij.gd"); const Dijk := preload("res://scripts/nl_dijk.gd"); const Haper := preload("res://scripts/nl_haper.gd"); const Verte := preload("res://scripts/nl_verte.gd"); const Koe := preload("res://scripts/nl_koe.gd"); const CX := 60.0; const CZ := 120.0
+const Plekken := preload("res://scripts/nl_plekken.gd"); const Slagerij := preload("res://scripts/nl_slagerij.gd"); const Sloperij := preload("res://scripts/nl_sloperij.gd"); const Batterij := preload("res://scripts/nl_batterij.gd"); const Dijk := preload("res://scripts/nl_dijk.gd"); const Haper := preload("res://scripts/nl_haper.gd"); const Verte := preload("res://scripts/nl_verte.gd"); const Koe := preload("res://scripts/nl_koe.gd"); const CX := 60.0; const CZ := 120.0
 const STEEN := [Color(.30, .165, .115), Color(.36, .255, .165), Color(.40, .33, .22), Color(.255, .150, .125), Color(.33, .215, .155), Color(.44, .40, .33)]      # partijen baksteen: rood, geelbruin, geel, paarsrood, bruin, grijsgeel
 const STEEN30 := [Color(.33, .150, .095), Color(.29, .135, .095), Color(.36, .18, .11)]; const STEENN := [Color(.155, .125, .115), Color(.24, .19, .165), Color(.40, .37, .33)]
 const PAN := [Color(.120, .110, .108), Color(.165, .085, .060), Color(.095, .095, .105), Color(.27, .115, .060)]
@@ -92,7 +92,7 @@ func _nieuw(k: Vector2i) -> void:
 		"bedrijf":
 			rij.append([k, _bedrijf.bind(k, v)])
 			if k == Plekken.VAK: rij.append([k, Plekken.bouw.bind(self, v)])
-			if k == Slagerij.VAK: rij.append([k, Slagerij.bouw.bind(self, v)])
+			if k == Slagerij.VAK: rij.append([k, Slagerij.bouw.bind(self, v)]); rij.append([k, Batterij.bouw.bind(self, v)])
 			if k == Sloperij.VAK: rij.append([k, Sloperij.bouw.bind(self, v)])
 		"polder": rij.append([k, _polder.bind(k, v) if k != Dijk.VAK else Dijk.bouw.bind(self, v)])
 		"laan": rij.append([k, _laan.bind(k, v)])

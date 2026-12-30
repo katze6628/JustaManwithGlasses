@@ -57,7 +57,7 @@ static var aan_het_woord := {}
 static func _rang(n: String) -> int:
 	var a := n.get_slice("_", 0)
 	if a in ["roep", "fiets", "scheet", "vogel", "zaag"] or n == "zaag": return 3
-	if a in ["am", "om", "au", "vh", "vg", "bu", "pk", "or", "ho", "echt", "film", "vr", "lv", "ro", "ri", "kb", "ve"]: return 2
+	if a in ["am", "om", "au", "vh", "vg", "bu", "pk", "or", "ho", "echt", "film", "vr", "lv", "ro", "ri", "kb", "ve", "ko"]: return 2
 	return 1
 static func _beurt(n: String, bij: Node3D, duur: float) -> float:
 	## hoeveel seconden wachten voor deze zin; -1 = laat maar

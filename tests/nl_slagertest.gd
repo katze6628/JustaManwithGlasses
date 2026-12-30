@@ -47,7 +47,7 @@ func _process(d: float) -> bool:
 			H.verkeer._weg(S.wagen); zet(H, Sl.SLEUTEL); S._bus(); S.lading = [{"wie": "henk", "kl": [Color(.3, .28, .2), 0.0, Color(.4, .4, .4)]}]; zet(H, Vector3(Sl.BUS.x, 0, Sl.BUS.z + 2.0)); verder()
 		10: if t > .5: hint("uitladen"); H.spel.e(); verder()
 		11: if t > .5: eis(S.hok.size() == 1 and T.hok.size() == 1 and S.lading.is_empty(), "henk staat in de scharrelruimte, bij allebei"); zet(H, Sl.STROOM + Vector3(.1, 0, -1.2)); zet(G, Sl.STROOM + Vector3(1.4, 0, -2.4)); verder()
-		12: if t > .5: eis(S.stal.size() == 1 and T.stal.size() == 1, "en is te zien"); hint("volgende: Henk"); H.spel.e(); eis(H.spel.keuzes.size() == 3, "keuze: slachten, loslaten of niet"); eis(kies("Toch even niet"), "niets doen kan"); verder()
+		12: if t > .5: eis(S.stal.size() == 1 and T.stal.size() == 1, "en is te zien"); hint("volgende: Henk"); H.spel.e(); eis(H.spel.keuzes.size() == 4, "keuze: slachten, onverdoofd, loslaten of niet"); eis(kies("Toch even niet"), "niets doen kan"); verder()
 		13: if t > .5: eis(S.hok.size() == 1 and not H.spel.film.bezig, "dan gebeurt er niets"); H.spel.e(); eis(kies("Henk loslaten"), "loslaten"); verder()
 		14: if t > .5: eis(S.hok.is_empty() and T.hok.is_empty(), "vrij, bij allebei"); H.spel.meld("slager", {"a": "uitladen", "l": [{"wie": "henk", "kl": [Color(.3, .28, .2), 0.0, Color(.4, .4, .4)]}]}); verder()
 		15: if t > .5: H.spel.e(); eis(kies("Stroomstoot"), "slachten"); verder()

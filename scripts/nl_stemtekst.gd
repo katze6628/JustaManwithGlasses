@@ -251,3 +251,9 @@ const FLUISTER := {
 	"10": "Het zit in de radio.",
 	"11": "Niemand gelooft jou.",
 }
+const KOOI := {
+	"0": "Kunt u een stukje opschuiven? O nee. Dat kan niet.",
+	"1": "Ik had om een raam gevraagd. Dit telt, zeggen ze.",
+	"2": "Het is hier prima. We hebben een A4'tje de man.",
+	"3": "Welke dag is het? Dinsdag? Dan krijgen we stro.",
+}

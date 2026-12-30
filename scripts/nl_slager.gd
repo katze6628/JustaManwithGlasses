@@ -3,7 +3,7 @@ extends Node
 ## Busje pakken, iemand meenemen, uitladen, slachten (of loslaten: dat kan altijd), verkopen, uitbreiden.
 const Sl := preload("res://scripts/nl_slagerij.gd"); const Vies := preload("res://scripts/nl_vies.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
 const PAD := "user://slagerij.cfg"
-const DEEL := {"oog": ["Oog", 15, 2], "oor": ["Oor", 12, 2], "arm": ["Arm", 45, 2], "been": ["Been", 60, 2], "hoofd": ["Half hoofd", 75, 2], "hart": ["Hart", 40, 1], "lever": ["Lever", 25, 1], "ribben": ["Spareribs", 50, 2], "gehakt": ["Gehakt", 35, 0]}
+const DEEL := {"oog": ["Oog", 15, 2], "oor": ["Oor", 12, 2], "arm": ["Arm", 45, 2], "been": ["Been", 60, 2], "hoofd": ["Half hoofd", 75, 2], "hart": ["Hart", 40, 1], "lever": ["Lever", 25, 1], "ribben": ["Spareribs", 50, 2], "gehakt": ["Gehakt", 35, 0], "melk": ["Melk", 18, 0]}
 const VAKKEN := ["oog", "oor", "hart", "lever", "gehakt", "ribben", "hoofd", "arm", "been"]
 const UP := {"molen": ["Gehaktmolen", 300, "Van armen en benen maak je gehakt. Meer porties, zelfde mens."], "heilig": ["Heilig slachten", 350, "Voor de Kerk van het Heilige Pizzapiraatje. Gezegend vlees is anderhalf keer zo duur."], "markt": ["De Vleesmarkt", 400, "Een geheime website. Dieren met vreemde wensen en veel geld."], "bus": ["Grotere bedrijfsauto", 450, "Vier mensen per rit in plaats van een."], "machine": ["Automatische slachtmachine", 900, "Mens erin, stukjes eruit. Je hoeft er niet eens bij te zijn."]}
 const DIER := {"koe": 1.0, "varken": 1.0, "schaap": 1.0, "eend": 1.0}
@@ -119,6 +119,7 @@ func _weg(s, q: Dictionary) -> void:
 func _slachtkeus() -> void:
 	if hok.is_empty(): return
 	var n: String = hok[0].wie.capitalize(); var l := [["Stroomstoot en slachten", _slacht.bind("stroom")]]
+	l.append(["Onverdoofd slachten, en het bloed als melk verkopen", _slacht.bind("onverdoofd")])
 	if up.has("heilig"): l.append(["Heilig slachten voor het Pizzapiraatje", _slacht.bind("heilig")])
 	if up.has("machine"): l.append(["In de slachtmachine", func(): spel.meld("slager", {"a": "machine"})])
 	l.append(["%s loslaten" % n, func(): spel.meld("slager", {"a": "vrij1"})]); l.append(["Toch even niet", func(): pass]); spel._kies(l, "%s kijkt je aan." % n)
@@ -195,6 +196,7 @@ func geslacht(d: Dictionary) -> void:
 	for i in hok.size(): if hok[i].wie == str(d.get("wie", "")): hok.remove_at(i); break
 	_opbrengst()
 	if str(d.get("wijze", "")) == "heilig": gezegend += 14
+	if str(d.get("wijze", "")) == "onverdoofd": vrd.melk += 4; _zeg("Vier flessen vol. Je plakt er een etiket op: melk.", 5.0)
 	if str(d.get("stijl", "")) == stijl: stijl = ""
 	bewaar()
 func _opbrengst() -> void: for k in DEEL: vrd[k] += DEEL[k][2]
@@ -232,6 +234,8 @@ func _toon() -> void:
 	var s := str(vrd)
 	if s == vak_oud: return
 	vak_oud = s; for n in bak.get_children(): n.queue_free()
+	for j in mini(vrd.melk, 9): _fles(bak, Sl.TOON + Vector3(.30, .55, -2.4 + j * .12))
+	if vrd.melk > 0: Vies.ding(bak, Vies.blok(Vector3(.16, .012, 1.3)), Sl.TOON + Vector3(.30, .54, -1.92), Vies.stof(Color(.45, .46, .47), .3))
 	for i in VAKKEN.size():
 		var k: String = VAKKEN[i]; var o := Sl.TOON + Vector3(0, .0, -2.66 + i * .665)
 		for j in mini(vrd[k], {"oog": 8, "oor": 8, "gehakt": 4, "hart": 4, "lever": 4}.get(k, 3)):
@@ -260,7 +264,12 @@ func _klant(d: Dictionary) -> void:
 	var n := Node3D.new(); node.add_child(n); n.position = Sl.DEUR + Vector3(-1.5, 0, 0); var m := Vies.ding(n, stuk(s), Vector3.ZERO, huid(.75)); m.name = "lijf"
 	if s == "varken" or s == "koe": Vies.ding(n, Vies.blok(Vector3(.26, .20, .10)), Vector3(.30 if s == "koe" else .26, .62 if s == "koe" else .56, -.32), Vies.stof(Color(.10, .03, .03) if s == "koe" else Color(.05, .10, .20), .3))      # handtas
 	klanten.append({"id": int(d.get("id", 0)), "dier": s, "wil": k, "z": str(d.get("z", "a")), "n": n, "t": 0.0, "weg": false, "klaar": false, "zei": false, "vast": null, "loop": randf() * 6.0})
-func _hand_deel(k: Dictionary) -> Node3D: var h: float = {"koe": .90, "varken": .80, "schaap": .84, "eend": .60}[k.dier]; return Vies.ding(k.n, stuk(k.wil), Vector3(0, h, -.42 if k.dier != "eend" else -.30), huid(), Vector3(0, PI / 2, 0), Vector3.ONE * (.8 if k.dier != "eend" else .5))
+func _fles(o: Node, p: Vector3) -> Node3D:
+	## melk, zegt het etiket
+	var n := Node3D.new(); o.add_child(n); n.position = p; Vies.ding(n, Vies.buis(.036, .038, .17, 14), Vector3(0, .085, 0), Vies.stof(Color(.30, .012, .012), .12)); Vies.ding(n, Vies.buis(.016, .034, .06, 14), Vector3(0, .20, 0), Vies.stof(Color(.42, .10, .09), .12)); Vies.ding(n, Vies.buis(.019, .019, .02, 12), Vector3(0, .238, 0), Vies.stof(Color(.85, .85, .83), .4)); Vies.ding(n, Vies.buis(.0392, .0392, .07, 14), Vector3(0, .09, 0), Vies.stof(Color(.88, .87, .82), .7)); _label(n, "MELK", Vector3(-.0405, .09, 0), -PI / 2, 7, Color(.05, .12, .40)); return n
+func _hand_deel(k: Dictionary) -> Node3D:
+	if k.wil == "melk": return _fles(k.n, Vector3(0, .84 if k.dier != "eend" else .5, -.42 if k.dier != "eend" else -.30))
+	var h: float = {"koe": .90, "varken": .80, "schaap": .84, "eend": .60}[k.dier]; return Vies.ding(k.n, stuk(k.wil), Vector3(0, h, -.42 if k.dier != "eend" else -.30), huid(), Vector3(0, PI / 2, 0), Vector3.ONE * (.8 if k.dier != "eend" else .5))
 func _klanten_lopen(dt: float) -> void:
 	var eend: bool = klanten.size() > 0 and klanten[0].dier == "eend" and klanten[0].klaar      # een eend komt niet boven de toonbank uit
 	if not is_instance_valid(krat): krat = Vies.ding(node, Vies.blok(Vector3(.46, .32, .46)), Sl.RIJ + Vector3(0, .16, 0), Vies.stof(Color(.30, .18, .08), .8))
