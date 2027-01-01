@@ -1,5 +1,8 @@
 # Wat is er nieuw
 
+## 0.28.2-pre-alpha
+- Poep gooien met Q. Raakt het een voorbijganger, dan staat Jebbe even later op als aap. Na twee minuten is hij weer zichzelf
+
 ## 0.28.1-pre-alpha
 - Over de Stadsbrug kon je niet rijden: de auto botste tegen muren die onder de brug staan. Stapte je uit, dan viel je eronder. Dat gold ook voor de Voorsterbrug. Een vaste test rijdt nu over alle bruggen en stapt onderweg steeds uit
 - Haatland was voor de helft kapot. Het spel dacht daar nog dat je op de oude kaart liep
