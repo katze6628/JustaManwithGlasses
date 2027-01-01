@@ -4,7 +4,7 @@ extends Node
 const Mens := preload("res://scripts/nl_mens.gd"); const Slacht := preload("res://scripts/nl_slachtoffer.gd"); const Botsen := preload("res://scripts/nl_botsen.gd"); const Wereld := preload("res://scripts/nl_wereld.gd")
 const JAS := [Color(.10, .17, .22), Color(.24, .08, .07), Color(.12, .14, .11), Color(.30, .27, .20), Color(.05, .05, .06), Color(.16, .13, .24)]
 const SMEEK := ["Neem hem maar! Neem die auto maar!", "Alsjeblieft. Ik heb niks gedaan.", "Mijn dochter wacht op me.", "Hou op. Hou op, hou op.", "Ik zeg niks. Ik zweer het, ik zeg niks."]
-var g; var V; var U; var R; var bezig = null; var t := 0.0; var fase := 0; var s = null; var n := 0; var calc; var rook: GPUParticles3D; var tanden: Array = []; var weg_: Array = []; var mik := -1; var smeek_t := 3.0; var klappen := 0; var bloed: GPUParticles3D
+var g; var V; var U; var R; var bezig = null; var t := 0.0; var fase := 0; var s = null; var n := 0; var calc; var rook: GPUParticles3D; var tanden: Array = []; var weg_: Array = []; var mik := -1; var off := 0.0; var smeek_t := 3.0; var klappen := 0; var bloed: GPUParticles3D
 func start(m) -> void:
 	g = m; V = m.verkeer; U = m.buurt; R = m.rijder; calc = Mens.new(); calc.leen(m.jebbe.J, m.jebbe.maat)
 	bloed = GPUParticles3D.new(); bloed.amount = 26; bloed.lifetime = .7; bloed.one_shot = true; bloed.explosiveness = .95; bloed.emitting = false; var pm := ParticleProcessMaterial.new(); pm.direction = Vector3(0, 1, 0); pm.spread = 55; pm.initial_velocity_min = .8; pm.initial_velocity_max = 2.6; pm.gravity = Vector3(0, -9.8, 0); pm.scale_min = .4; pm.scale_max = 1.3; bloed.process_material = pm; var q := SphereMesh.new(); q.radius = .006; q.height = .014; q.radial_segments = 6; q.rings = 3; var bm := StandardMaterial3D.new(); bm.albedo_color = Color(.56, .022, .018); bm.roughness = .08; q.material = bm; bloed.draw_pass_1 = q; bloed.visibility_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4)); m.add_child(bloed)
@@ -83,8 +83,11 @@ func hint(w) -> String: return "E   de deur openwrikken en %s eruit helpen" % st
 func e(w) -> void:
 	if w.slot and w.ruit[0] < .5: g.sfx.speel("blik", g.jebbe.position, -10, 1.4); R.zeg("Op slot. De bestuurder kijkt je aan.", 2.0); _stop(w); w.toeter = 1.0; return
 	# eerst kijken of er naast de auto plek is om te staan
-	var ri := Vector2(-w.fwd.y, w.fwd.x); var bij: Vector2 = w.midden() - ri * (w.M.W + .52) - w.fwd * (w.M.deur[1] - .28); var b3 := Vector3(bij.x, 0, bij.y)
-	if g.wereld.duw_stil(b3, .22).distance_to(b3) > .10: R.zeg("Hier is geen ruimte om de deur open te trekken.", 2.0); return
+	var ri := Vector2(-w.fwd.y, w.fwd.x); off = 99.0
+	for o in [0.0, .35, -.35, .7, -.7, 1.0, -1.0]:      # eerst vlak bij de deur, dan iets verder naar voren of achteren
+		var bij: Vector2 = w.midden() - ri * (w.M.W + .52) - w.fwd * (w.M.deur[1] - .28 + o); var b3 := Vector3(bij.x, 0, bij.y)
+		if g.wereld.duw_stil(b3, .22).distance_to(b3) <= .10: off = o; break
+	if off == 99.0: R.zeg("Hier is geen ruimte om de deur open te trekken.", 2.0); return
 	_stop(w); bezig = w; t = 0; fase = 0; s = null
 func _stop(w) -> void: V.botsen.maak_los(w); w.vel = Vector2.ZERO; w.v = 0.0; w.gas = 0.0; w.hand = true; w.houd = 6.0; w.geschrokken = true
 func klik(knop: int) -> bool:
@@ -131,7 +134,7 @@ func voor(dt: float) -> void:
 	if not bezig: return
 	var w = bezig; var j = g.jebbe; t += dt; j.wil.move = Vector3.ZERO; w.houd = 2.0
 	if not w in V.wagens or fase >= 2 and not (is_instance_valid(s) and s in U.slacht): s = null; _klaar(); return      # de auto of de bestuurder is er niet meer
-	var M: Dictionary = w.M; var T: Transform3D = Transform3D(Basis(Vector3.UP, atan2(-w.fwd.x, -w.fwd.y)), Vector3(w.pos.x, 0, w.pos.y)); var kijk := atan2(-(T.basis * Vector3(1, 0, -.15)).x, -(T.basis * Vector3(1, 0, -.15)).z); var bij: Vector3 = T * Vector3(-M.W - .52, 0, M.deur[1] - .28)
+	var M: Dictionary = w.M; var T: Transform3D = Transform3D(Basis(Vector3.UP, atan2(-w.fwd.x, -w.fwd.y)), Vector3(w.pos.x, 0, w.pos.y)); var kijk := atan2(-(T.basis * Vector3(1, 0, -.15)).x, -(T.basis * Vector3(1, 0, -.15)).z); var bij: Vector3 = T * Vector3(-M.W - .52, 0, M.deur[1] - .28 + off)
 	match fase:
 		0:
 			if t < .06: j.verplaats(bij, kijk, .3)
