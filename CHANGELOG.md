@@ -1,5 +1,10 @@
 # Wat is er nieuw
 
+## 0.28.6-pre-alpha
+- Bolle is helemaal weg uit het spel: de binnenstad, de wijk op de horizon, de stadsbeelden en de tekening op de kaart. Alleen Kampfen en Iesselmuden blijven over
+- Het bestand met de kaartgegevens is opnieuw gemaakt: van 70 naar 35 megabyte
+- Tests die alleen over Bolle gingen, zijn weg
+
 ## 0.28.5-pre-alpha
 - De oude, gegenereerde wijk is helemaal weg: geen huizen, straten of Dijk meer, ook niet in de verte. Ook de windmolens, de kerk en de masten op de horizon zijn weg
 - Je ziet vanaf Kampfen de oude wijk niet meer in de verte

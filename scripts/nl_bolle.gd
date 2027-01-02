@@ -418,11 +418,6 @@ func _rij(w, v: Dictionary, s: Array, k: Vector2i, n: String, maat: float) -> vo
 	var a := _op(s[0], s[1], k); var b := _op(s[2], s[3], k); var ox := (k.x - 100) * 60.0; var oz := k.y * 120.0; a.y = 0; b.y = 0; var L := a.distance_to(b); if L < .1: return
 	var c := maxi(1, int(round(L / maat))); var d := (b - a) / L
 	for i in c: var p := a + d * L * i / c; p.y = land(p.x + ox, p.z + oz); w._mm(v, n, Transform3D(Basis(d * (L / c / maat), Vector3.UP, d.cross(Vector3.UP)), p))
-# ------------------------------------------------------------------ uit de verte
-func ver(k: Vector2i, Verte) -> Dictionary:
-	var d := {}; var q = bi.get("%d,%d" % [k.x, k.y]); if q == null: return d
-	for i in range(int(q[0]), int(q[0]) + int(q[1])): var j := i * 4; Verte._in(d, "boom", Vector3(bl[j] + OX, bl[j + 1], bl[j + 2]), bl[j], Vector3.ONE * bl[j + 3] / 8.6, Color.WHITE, Color(0, 0, 0, 0))
-	return d
 static func ondergrond() -> Node3D:
 	## het hele land in een keer, grof, net onder het echte: zo zie je de stad en de polder van ver
 	var b = laad(); var n := Node3D.new(); var s := StandardMaterial3D.new(); s.vertex_color_use_as_albedo = true; s.roughness = .9; var g: PackedByteArray = b.vb; var p := 4

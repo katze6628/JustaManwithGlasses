@@ -100,7 +100,6 @@ static func _in(d: Dictionary, s: String, p: Vector3, yaw: float, sc: Vector3, k
 	if not d.has(s): d[s] = PackedFloat32Array()
 	var co := cos(yaw); var si := sin(yaw); d[s].append_array([co * sc.x, 0, si * sc.z, p.x, 0, sc.y, 0, p.y, -si * sc.x, 0, co * sc.z, p.z, k.r, k.g, k.b, k.a, c.r, c.g, c.b, c.a])
 func _vak(k: Vector2i) -> Dictionary:
-	if k.x >= 75: return w.Bolle.laad().ver(k, get_script())
 	var W = w.get_script(); var s: String = W.soort(k.x, k.y); var d := {}; var o := Vector3(k.x * W.CX, 0, k.y * W.CZ); var q: RandomNumberGenerator = w._rng(k, 77); var zd := q.randf()
 	match s:
 		"polder":
