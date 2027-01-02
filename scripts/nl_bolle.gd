@@ -2,8 +2,12 @@ extends RefCounted
 ## Bolle, Iesselmuden en Kampfen: nagebouwd uit de open kaartgegevens van de overheid (BGT, BAG, AHN, 3D-gebouwen, wegenbestand). De omzetting gebeurt buiten het spel
 ## (docs/stad_maker, uitvoer stad.res.dat); hier wordt het per vak van 60 x 120 meter opgebouwd. Een hulpdraad pakt uit en rekent, de hoofddraad zet het neer.
 ## Hoogtes zijn meters boven NAP. Plan = wereld min 6000 op x.
-const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/bolle/stad.res.dat"; const OX := 6000.0; const GRENS_X := 3870.0; const KN := 100000
+const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/bolle/stad.res.dat"; const SNIJ := 2330.0; const OX := 6000.0;
+const GRENS_X := 3870.0; const KN := 100000
 const MAT := ["asfalt", "keper", "elleboog", "parkeer", "betonlicht", "gras", "fietspad", "tegel", "terras", "aarde", "wit", "water", "beton", "steenkade", "zand", "grind", "kunststof", "hout"]
+static func _over(q: PackedVector2Array) -> bool:
+	for p in q: if p.y > SNIJ: return true
+	return false
 static var B = null      # de geladen stad, of niets
 static func in_(x: float) -> bool: return x > GRENS_X
 static func laad():
@@ -13,10 +17,12 @@ var idx := {}; var hv: Array = []; var hx := PackedByteArray(); var gr: Array = 
 static func _uitpak(f: FileAccess) -> PackedByteArray: var n := f.get_32(); var m := f.get_32(); return f.get_buffer(m).decompress(n, FileAccess.COMPRESSION_BROTLI)
 func _lees() -> void:
 	var f := FileAccess.open(PAD, FileAccess.READ); basis = f.get_32(); var j: Dictionary = JSON.parse_string(_uitpak(f).get_string_from_utf8()); hx = _uitpak(f); pt = _uitpak(f).to_vector2_array(); bl = _uitpak(f).to_float32_array(); vb = _uitpak(f)
-	bestand = f; hv = j.hoog; gr = j.gr; namen = j.namen; pad_ = j.pad; link = j.link; bi = j.bi; spoor = j.get("trein", [])
-	for k in j.idx: var q: PackedStringArray = k.split(","); idx[Vector2i(int(q[0]), int(q[1]))] = PackedInt64Array(j.idx[k])
+	bestand = f; hv = j.hoog; gr = j.gr; namen = j.namen; pad_ = j.pad; link = j.link; bi = j.bi; spoor = j.get("trein", []).filter(func(t): return not t.any(func(p): return p[2] > SNIJ))
+	for k in j.idx: var q: PackedStringArray = k.split(","); if int(q[1]) > 19: continue; idx[Vector2i(int(q[0]), int(q[1]))] = PackedInt64Array(j.idx[k])      # alles voorbij de snijlijn (Bolle) wordt niet geladen
 	for x in [[gr[0], -1.0, 0.0], [gr[2], 1.0, 0.0]]: grens.append(_o(x[0] - x[1] * 34.0, (gr[1] + gr[3]) * .5, 0.0, 1.0, (gr[3] - gr[1]) * .5, 3.5, -5.0, 9.0, 4))
 	for x in [[gr[1], -1.0], [gr[3], 1.0]]: grens.append(_o((gr[0] + gr[2]) * .5, x[0] - x[1] * 64.0, 1.0, 0.0, (gr[2] - gr[0]) * .5, 3.5, -5.0, 9.0, 4))
+	for x in range(int(gr[0]), int(gr[2]), 60): grens.append(_o(x + 30.0, SNIJ, 1.0, 0.0, 30.0, 3.5, -5.0, 9.0, 4))      # de snijlijn: Bolle begint hierachter
+	for z in range(int(gr[1]), int(SNIJ), 60): grens.append(_o(gr[0] + 34.0, z + 30.0, 0.0, 1.0, 30.0, 3.5, -5.0, 9.0, 4))      # de westkant, waar vroeger de oude wijk aansloot
 	_net_klaar(j); _paden_klaar(); _fiets_klaar(j)
 func _deel(k: Vector2i, i: int) -> PackedByteArray:
 	## een van de drie delen van een vak: 0 natuurkunde, 1 grond en spullen, 2 gebouwen
@@ -427,11 +433,12 @@ static func ondergrond() -> Node3D:
 var keer_: Array = []; var arm_: Array = []; var tak: Array = []; var zone_: Array = []; var plek_: Array = []; var paden := {}; var takvak := {}; const TV := 120.0
 var vri: Array = []
 func _net_klaar(j: Dictionary) -> void:
-	vri = j.get("vri", [])
+	vri = j.get("vri", []).filter(func(v): return v[1] <= SNIJ)
 	for q in j.get("fijn", []): fijn[Vector2i(int(q[0]), int(q[1]))] = true
 	for p in j.kn: arm_.append([]); plek_.append(Vector2(p[0] + OX, p[1]))
 	for e in j.E:
 		var q := pt.slice(int(e[2]), int(e[2]) + int(e[3])); for i in q.size(): q[i].x += OX
+		if _over(q): continue
 		var i := tak.size(); tak.append({"a": int(e[0]), "b": int(e[1]), "k": e[9], "p": q, "K": [e[4], "", 0, 0, 0, e[5], e[6]], "n": namen[int(e[8])] if e[8] >= 0 else "", "m": q[q.size() / 2], "r": int(e[7]), "dek": e.size() > 10 and e[10] > 0}); arm_[int(e[0])].append([i, 0]); arm_[int(e[1])].append([i, 1]); var gz := {}
 		for n in range(0, q.size(), 8): var c := Vector2i(floori(q[n].x / TV), floori(q[n].y / TV)); if not gz.has(c): gz[c] = 1; (takvak[c] if takvak.has(c) else _leeg(takvak, c)).append(i)
 	for i in arm_.size():
@@ -493,7 +500,20 @@ func strook(p: Vector2, nu: float, r: RandomNumberGenerator) -> Array:
 # ------------------------------------------------------------------ lopen
 var stoepvak := {}; const SV := 40.0
 func _paden_klaar() -> void:
+	var goed := PackedByteArray(); goed.resize(pad_.size())
 	for i in pad_.size():
+		goed[i] = 1; for n in range(int(pad_[i][0]), int(pad_[i][0]) + int(pad_[i][1])): if pt[n].y > SNIJ: goed[i] = 0
+	var veranderd := true
+	while veranderd:      # een pad dat naar een weggevallen pad loopt, valt ook weg
+		veranderd = false
+		for i in pad_.size():
+			if goed[i] == 0: continue
+			for e in 2: for q in link[i][e]: if goed[int(q[0])] == 0 and goed[i] == 1: goed[i] = 0; veranderd = true
+	for i in pad_.size():
+		if goed[i] == 0: link[i] = [[], []]; continue
+		for e in 2: link[i][e] = link[i][e].filter(func(q): return goed[int(q[0])] == 1)
+	for i in pad_.size():
+		if goed[i] == 0: continue
 		var gz := {}; for n in range(int(pad_[i][0]), int(pad_[i][0]) + int(pad_[i][1])): var c := Vector2i(floori((pt[n].x + OX) / SV), floori(pt[n].y / SV)); if not gz.has(c): gz[c] = 1; (stoepvak[c] if stoepvak.has(c) else _leeg(stoepvak, c)).append(i)
 func _pd(i: int, z: int) -> Vector2: var q: Array = pad_[i]; var p := pt[int(q[0]) + (0 if z == 0 else int(q[1]) - 1)]; return Vector2(p.x + OX, p.y)
 func _stoepen(p: Vector2, r: float) -> Array:
@@ -524,6 +544,7 @@ func _fiets_klaar(j: Dictionary) -> void:
 	for p in j.get("fkn", []): farm.append([]); fplek.append(Vector2(p[0] + OX, p[1]))
 	for e in j.get("fE", []):
 		var q := pt.slice(int(e[2]), int(e[2]) + int(e[3])); for i in q.size(): q[i].x += OX
+		if _over(q): continue
 		var i := ftak.size(); ftak.append({"a": int(e[0]), "b": int(e[1]), "p": q, "w": e[4], "fp": e[5] > 0}); farm[int(e[0])].append([i, 0]); farm[int(e[1])].append([i, 1]); var gz := {}
 		for n in range(0, q.size(), 8): var c := Vector2i(floori(q[n].x / TV), floori(q[n].y / TV)); if not gz.has(c): gz[c] = 1; (fvak[c] if fvak.has(c) else _leeg(fvak, c)).append(i)
 func farm_ok(k: Vector2i, d: int) -> bool: return d < farm[k.x - FN].size()

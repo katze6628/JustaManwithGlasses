@@ -2,8 +2,8 @@ extends Control
 ## Kaart. Klein in de hoek, groot met M. Tekent uit dezelfde regels als de wereld zelf, dus hij klopt altijd. Ook de pijl naar je doel zit hier.
 const Wereld := preload("res://scripts/nl_wereld.gd"); const Pl := preload("res://scripts/nl_plekken.gd"); const Sl := preload("res://scripts/nl_slagerij.gd"); const O_ := preload("res://scripts/nl_menudelen.gd")
 const KL := {"70": Color(.23, .25, .24), "30": Color(.25, .24, .23), "nieuw": Color(.22, .25, .27), "hoofd": Color(.24, .26, .22), "laan": Color(.17, .24, .15), "polder": Color(.13, .21, .11), "bedrijf": Color(.25, .25, .29)}
-const PLEK := [["De Uitbuiter van Kampfen", "proberen en eten, aan de kade", Pl.DEUR, "U", Color(.80, .16, .12)], ["Ruby", "parkieten", Pl.POORT, "R", Color(.90, .70, .08)], ["Barbecue", "achter de oude Uitbuiter", Pl.BBQ + Vector3(-2, 0, 1), "B", Color(.88, .40, .10)], ["Thuis", "hier begon je", Vector3(-3.5, 0, 33), "T", Color(.25, .55, .85)], ["Winkels", "Snackbar 't Hoekje en de supermarkt", Vector3(38, 0, 8), "W", Color(.30, .60, .35)], ["Het Lieve Mensje", "slagerij, Oudestraat 212", Sl.SDEUR, "S", Color(.55, .05, .20)], ["De Dijk", "winkelwagens en kliko's", Vector3(300, 0, -23), "D", Color(.20, .50, .25)], ["Parkeerplaats", "de laatste vrije plek", Vector3(43.5, 0, 9.5), "P", Color(.15, .35, .75)], ["De Laatste Rit", "autosloperij, Dieselstraat 22", Vector3(4525.8, 0, -309.0), "L", Color(.62, .46, .05)], ["Bolle", "de binnenstad, bij de poort", Vector3(9387.4, 0, 6177.6), "B", Color(.10, .42, .62)], ["Stadshagen", "station en wijk", Vector3(6363.4, 0, 4171.2), "H", Color(.20, .45, .55)], ["Het Superdom", "school voor volwassenen", Vector3(8610.1, 0, 4978.7), "?", Color(.62, .40, .05)], ["Iesselmuden", "het dorp", Vector3(7560.3, 0, -961.4), "I", Color(.38, .30, .52)], ["Kampfen", "de oude stad aan de Iessel", Vector3(7109.5, 0, 461.1), "K", Color(.60, .30, .12)], ["Station Kampfen", "aan de Iesselmudense kant", Vector3(7331.1, 0, -97.4), "V", Color(.10, .22, .50)]]
-const TOETS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_H, KEY_J, KEY_I, KEY_K, KEY_V]; const TNAAM := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "H", "J", "I", "K", "V"]
+const PLEK := [["De Uitbuiter van Kampfen", "proberen en eten, aan de kade", Pl.DEUR, "U", Color(.80, .16, .12)], ["Het Lieve Mensje", "slagerij, Oudestraat 212", Sl.SDEUR, "S", Color(.55, .05, .20)], ["De Laatste Rit", "autosloperij, Dieselstraat 22", Vector3(4525.8, 0, -309.0), "L", Color(.62, .46, .05)], ["Iesselmuden", "het dorp", Vector3(7560.3, 0, -961.4), "I", Color(.38, .30, .52)], ["Kampfen", "de oude stad aan de Iessel", Vector3(7109.5, 0, 461.1), "K", Color(.60, .30, .12)], ["Station Kampfen", "aan de Iesselmudense kant", Vector3(7331.1, 0, -97.4), "V", Color(.10, .22, .50)]]
+const TOETS := [KEY_1, KEY_6, KEY_9, KEY_I, KEY_K, KEY_V]; const TNAAM := ["1", "6", "9", "I", "K", "V"]
 var g; var groot := false; var zoom := 2.6; var mid := Vector2.ZERO; var ft: Font; var vet: Font; var sleep := false
 func start(m) -> void: g = m; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; ft = O_.letter(); vet = O_.letter(true)
 func ik() -> Vector2:
@@ -18,7 +18,7 @@ var gesleept := 0.0
 func _wijs(p: Vector2) -> void:
 	## klik op de kaart: daar gaat de navigatie heen
 	var r := Rect2(70, 90, size.x - 470, size.y - 160); if not r.has_point(p): return
-	var q := mid + (p - r.position - r.size * .5) / zoom; if q.x < 3870.0: g.rijder.zeg("De navigatie werkt alleen in Kampfen, Iesselmuden en Bolle.", 3.0); return
+	var q := mid + (p - r.position - r.size * .5) / zoom; if q.x < 3870.0: g.rijder.zeg("De navigatie werkt alleen in Kampfen en Iesselmuden.", 3.0); return
 	g.spel.navi.naar(q)
 var rol := 0.0; const RH := 47.0
 func _lijst() -> Rect2: return Rect2(size.x - 370, 104, 330, size.y - 104 - 50)      # hier staat de taxilijst
@@ -78,7 +78,7 @@ var stad: Texture2D = null; const SM := 2.0      # de echte plaatsen als een pla
 func _bolle(r: Rect2, c: Vector2, z: float) -> void:
 	var S = Wereld.Bolle.laad(); var gr: Array = S.gr
 	if stad == null: stad = load("res://assets/bolle/kaart.png")
-	draw_rect(r, KL.polder); var h := r.size * .5 / z; var v := Rect2(c - h, h * 2.0); var a := Rect2(gr[0] + 6000.0, gr[1], stad.get_width() * SM, stad.get_height() * SM); var u := v.intersection(a)
+	draw_rect(r, KL.polder); var h := r.size * .5 / z; var v := Rect2(c - h, h * 2.0); var a := Rect2(gr[0] + 6000.0, gr[1], stad.get_width() * SM, minf(stad.get_height() * SM, Wereld.Bolle.SNIJ - gr[1])); var u := v.intersection(a)
 	if u.has_area(): draw_texture_rect_region(stad, Rect2(r.position + (u.position - v.position) * z, u.size * z), Rect2((u.position - a.position) / SM, u.size / SM))
 	if z > 2.4: _scherp(r, c, z)
 	if z > 1.7: _gebouwen(r, c, z)

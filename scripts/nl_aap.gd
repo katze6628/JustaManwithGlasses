@@ -31,7 +31,7 @@ func gooi() -> bool:
 	for w in g.buurt.lopers:      # een beetje hulp bij het mikken: een voorbijganger vlak voor je
 		var d := Vector3(w.p.x, 0, w.p.y) - p; var af := Vector2(d.x, d.z).length()
 		if af < 2.0 or af > 16.0 or ri.angle_to(Vector3(d.x, 0, d.z)) > .12: continue
-		var tt := af / SNEL; v = Vector3(d.x / tt, (1.2 - p.y) / tt + 4.905 * tt, d.z / tt); break
+		var tt := af / SNEL; v = Vector3(d.x / tt, (Wereld.hoogte(Vector3(w.p.x, 0, w.p.y)) + 1.2 - p.y) / tt + 4.905 * tt, d.z / tt); break
 	var n := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = .075; s.height = .15; n.mesh = s; n.material_override = poep; g.add_child(n); n.global_position = p
 	vlucht.append({"n": n, "p": p, "v": v, "t": 0.0}); g.sfx.speel("zwiep0", p, -8, 1.2); return true
 func na(dt: float) -> void:

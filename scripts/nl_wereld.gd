@@ -67,6 +67,7 @@ func _kies(c: Vector2i, alles: bool) -> void:
 	for dx in range(-2 - ver, 3 + ver):
 		for dz in range(-1 - ver / 2, 2 + ver / 2):
 			nodig[c + Vector2i(dx, dz)] = Vector2(dx * .5, dz).length()
+	for k in nodig.keys().duplicate(): if k.x * CX <= Bolle.GRENS_X: nodig.erase(k)      # de oude wijk is weg
 	for k in vakken.keys():
 		if (absi(k.x - c.x) > 3 + ver or absi(k.y - c.y) > 2 + ver / 2) and not (k in VAST and not rij.any(func(q): return q[0] == k)):
 			for b in vakken[k].d: autos.erase(b); palen.erase(b); schuin.erase(b)

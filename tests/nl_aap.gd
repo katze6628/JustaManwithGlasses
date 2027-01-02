@@ -13,7 +13,7 @@ func _process(_d: float) -> bool:
 	var A = g.spel.aap; var ri := Vector3(0, 0, -1); var jp: Vector3 = g.jebbe.position
 	eis(not g.buurt.lopers.is_empty(), "er is een voorbijganger")
 	if g.buurt.lopers.is_empty(): quit(); return true
-	var w = g.buurt.lopers[0]; w.p = Vector2(jp.x + ri.x * 5, jp.z + ri.z * 5)
+	var w = g.buurt.lopers[0]; w.p = Vector2(jp.x + ri.x * 5, jp.z + ri.z * 5); if is_instance_valid(w.n): w.n.visible = true
 	eis(A.gooi(), "gooien geeft true")
 	eis(not A.gooi(), "tweede keer gooien direct na de eerste wordt geweigerd")
 	for i in 120: A.na(1.0 / 60.0)
