@@ -18,7 +18,7 @@ var gesleept := 0.0
 func _wijs(p: Vector2) -> void:
 	## klik op de kaart: daar gaat de navigatie heen
 	var r := Rect2(70, 90, size.x - 470, size.y - 160); if not r.has_point(p): return
-	var q := mid + (p - r.position - r.size * .5) / zoom; if q.x < 3870.0: g.rijder.zeg("De navigatie werkt alleen in Kampfen en Iesselmuden.", 3.0); return
+	var q := mid + (p - r.position - r.size * .5) / zoom; if not g.spel.navi.binnen(q): g.rijder.zeg("De navigatie werkt alleen in Kampfen en Iesselmuden.", 3.0); return
 	g.spel.navi.naar(q)
 var rol := 0.0; const RH := 47.0
 func _lijst() -> Rect2: return Rect2(size.x - 370, 104, 330, size.y - 104 - 50)      # hier staat de taxilijst
@@ -53,27 +53,10 @@ func _draw() -> void:
 	if groot: _groot()
 	else: _klein()
 func _tegels(r: Rect2, c: Vector2, z: float) -> void:
-	## alle vakken die in rechthoek r vallen; c = wereldpunt in het midden
-	var h := r.size * .5 / z; var P := func(x: float, y: float) -> Vector2: return r.position + r.size * .5 + (Vector2(x, y) - c) * z
-	if c.x > 3870.0: _bolle(r, c, z); return
-	var B := func(x0: float, y0: float, x1: float, y1: float, k: Color) -> void: draw_rect(Rect2(P.call(x0, y0), Vector2(x1 - x0, y1 - y0) * z).intersection(r), k)
-	for cx in range(roundi((c.x - h.x) / 60.0), roundi((c.x + h.x) / 60.0) + 1):
-		for cz in range(roundi((c.y - h.y) / 120.0), roundi((c.y + h.y) / 120.0) + 1):
-			var s: String = Wereld.soort(cx, cz); if s == "bolle": continue      # dat tekent _bolle
-			var x := cx * 60.0; var y := cz * 120.0; B.call(x - 30, y - 60, x + 30, y + 60, KL[s]); var hs := Color(.42, .40, .38)
-			match s:
-				"polder": for q in [[-30, -45.5, 30, -44], [-30, 44, 30, 45.5], [-.8, -42, .8, 42]]: B.call(x + q[0], y + q[1], x + q[2], y + q[3], Color(.12, .25, .34))
-				"hoofd": B.call(x - 39, y - 25, x - 27, y + 32.4, Color(.36, .46, .36)); B.call(x + 15.1, y - 36.5, x + 26.2, y - 5.3, hs); B.call(x + 15.1, y + 3.5, x + 26.2, y + 34.7, hs)
-				"bedrijf":
-					for i in 3:
-						if cx == Pl.VAK.x and cz == Pl.VAK.y and i == 1: B.call(x + 16, y - 14, x + 30, y + 6, Color(.62, .20, .15)); B.call(x - 30, y - 14, x - 16, y + 10, Color(.20, .32, .12)); B.call(x - 28.5, y - 12.5, x - 22, y - 7.5, Color(.75, .60, .15)); continue
-						for t in [-1, 1]: B.call(x + (16.0 if t > 0 else -30.0), y - 44 + i * 30, x + (30.0 if t > 0 else -16.0), y - 20 + i * 30, hs)
-				"laan": pass
-				_: for t in [[-18.0, -9.0], [11.0, 20.0]]: B.call(x + t[0], y - 42, x + t[1], y - 3, hs); B.call(x + t[0], y + 3, x + t[1], y + 42, hs)
-			var w: float = {"hoofd": 3.6, "laan": 3.6, "bedrijf": 3.2, "polder": 0.0}.get(s, 2.8)
-			if s in ["hoofd", "laan"]: B.call(x - 7, y - 60, x - 5.2, y + 60, Color(.48, .20, .16)); B.call(x + 5.2, y - 60, x + 7, y + 60, Color(.48, .20, .16))
-			if w > 0: B.call(x - w, y - 60, x + w, y + 60, Color(.60, .60, .58))
-			B.call(x - 30, y - 60, x + 30, y - 56.6, Color(.60, .60, .58)); B.call(x - 30, y + 56.6, x + 30, y + 60, Color(.60, .60, .58))
+	## alleen de echte plaatsen (Kampfen, Iesselmuden); de rest van de kaart is leeg land
+	var h := r.size * .5 / z
+	if c.x + h.x > 3870.0: _bolle(r, c, z); return
+	draw_rect(r, KL.polder)
 var stad: Texture2D = null; const SM := 2.0      # de echte plaatsen als een plaatje, twee meter per beeldpunt
 func _bolle(r: Rect2, c: Vector2, z: float) -> void:
 	var S = Wereld.Bolle.laad(); var gr: Array = S.gr

@@ -27,7 +27,9 @@ func postcode(i: int) -> String: var p: String = post[A.decode_u16(i * 8 + 6)]; 
 func plaats(i: int) -> String: return straat[A.decode_u16(i * 8)][1]
 # ------------------------------------------------------------------ zoeken
 static func plat(s: String) -> String: return s.to_lower().replace("é", "e").replace("ë", "e").replace("ï", "i").replace("è", "e").replace("ö", "o").replace("'", "").replace(".", "").replace("-", " ").strip_edges()
-func zoek(tekst: String) -> Array:
+func zoek(tekst: String) -> Array: return _zoek_ruw(tekst).filter(func(r): return binnen(r[2]))
+static func binnen(p: Vector2) -> bool: return p.x >= 3870.0 and p.y <= Wereld.Bolle.SNIJ      # alleen Kampfen en Iesselmuden
+func _zoek_ruw(tekst: String) -> Array:
 	## [naam, onderschrift, plek]: eerst wat precies klopt, dan wat zo begint
 	var u: Array = []; if not klaar: return u
 	var q := plat(tekst); if q.length() < 2: return u
@@ -80,6 +82,7 @@ func toets(k: int) -> bool:
 	return true
 # ------------------------------------------------------------------ de route
 func naar(p: Vector2, n := "") -> void:
+	if not binnen(p): return
 	if n == "": var i := dichtst(p); n = adres(i) if i >= 0 else "dit punt"
 	doel = p; naam = n; gezegd = {}; if not _bereken(): stop(); g.rijder.zeg("Hier komt de navigatie niet. Zij ook niet.", 3.0)
 	else: _zeg("start")

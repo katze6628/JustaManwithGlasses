@@ -1,5 +1,10 @@
 # Wat is er nieuw
 
+## 0.28.7-pre-alpha
+- Je kunt de navigatie niet meer naar een plek buiten Kampfen en Iesselmuden zetten, ook niet via adressen of postcodes
+- Als je de kaart naar links schuift, zie je niet meer de oude, gegenereerde wijk
+- Test voor de navigatie-grens toegevoegd
+
 ## 0.28.6-pre-alpha
 - Bolle is helemaal weg uit het spel: de binnenstad, de wijk op de horizon, de stadsbeelden en de tekening op de kaart. Alleen Kampfen en Iesselmuden blijven over
 - Het bestand met de kaartgegevens is opnieuw gemaakt: van 70 naar 35 megabyte
