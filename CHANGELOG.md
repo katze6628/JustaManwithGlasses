@@ -4,7 +4,7 @@
 - Bolle is uit het spel. Je begint nu in Kampfen, bij De Uitbuiter. Op de kaart en in de taxi staan alleen nog Kampfen en Iesselmuden
 - De oude wijk is weg: geen losse huizen en straten meer ten westen van de oude grens
 - Poep gooien raakte bij Kampfen niet, omdat de grond daar hoger ligt. Nu mikt het op de echte grond
-- Geparkeerde auto's: bijna alle auto's kun je nu van de bestuurderskant openen, ook als er net een andere auto vlakbij staat
+- Geparkeerde auto's: je kunt er op meer plekken van de bestuurderskant open, ook als er vlakbij een muur staat. Bij bijna alle auto's op de oude kaart lukt het nu
 - Op een natte weg remt een auto minder: bij 100 km/u ongeveer 55 meter, op een droge weg 39 meter
 
 ## 0.28.2-pre-alpha
