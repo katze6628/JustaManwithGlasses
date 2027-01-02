@@ -1,5 +1,9 @@
 # Wat is er nieuw
 
+## 0.28.4-pre-alpha
+- Oplossing: 0.28.3 viel bij het opstarten vast of crashte, omdat het laden van de kaart verkeerd gefilterd was. Nu laadt alleen Kampfen en Iesselmuden
+- Linux-versie toegevoegd
+
 ## 0.28.3-pre-alpha
 - Bolle is uit het spel. Je begint nu in Kampfen, bij De Uitbuiter. Op de kaart en in de taxi staan alleen nog Kampfen en Iesselmuden
 - De oude wijk is weg: geen losse huizen en straten meer ten westen van de oude grens

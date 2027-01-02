@@ -18,7 +18,9 @@ static func _uitpak(f: FileAccess) -> PackedByteArray: var n := f.get_32(); var 
 func _lees() -> void:
 	var f := FileAccess.open(PAD, FileAccess.READ); basis = f.get_32(); var j: Dictionary = JSON.parse_string(_uitpak(f).get_string_from_utf8()); hx = _uitpak(f); pt = _uitpak(f).to_vector2_array(); bl = _uitpak(f).to_float32_array(); vb = _uitpak(f)
 	bestand = f; hv = j.hoog; gr = j.gr; namen = j.namen; pad_ = j.pad; link = j.link; bi = j.bi; spoor = j.get("trein", []).filter(func(t): return not t.any(func(p): return p[2] > SNIJ))
-	for k in j.idx: var q: PackedStringArray = k.split(","); if int(q[1]) > 19: continue; idx[Vector2i(int(q[0]), int(q[1]))] = PackedInt64Array(j.idx[k])      # alles voorbij de snijlijn (Bolle) wordt niet geladen
+	for k in j.idx:      # alles voorbij de snijlijn (Bolle) wordt niet geladen
+		var q: PackedStringArray = k.split(",")
+		if int(q[1]) <= 19: idx[Vector2i(int(q[0]), int(q[1]))] = PackedInt64Array(j.idx[k])
 	for x in [[gr[0], -1.0, 0.0], [gr[2], 1.0, 0.0]]: grens.append(_o(x[0] - x[1] * 34.0, (gr[1] + gr[3]) * .5, 0.0, 1.0, (gr[3] - gr[1]) * .5, 3.5, -5.0, 9.0, 4))
 	for x in [[gr[1], -1.0], [gr[3], 1.0]]: grens.append(_o((gr[0] + gr[2]) * .5, x[0] - x[1] * 64.0, 1.0, 0.0, (gr[2] - gr[0]) * .5, 3.5, -5.0, 9.0, 4))
 	for x in range(int(gr[0]), int(gr[2]), 60): grens.append(_o(x + 30.0, SNIJ, 1.0, 0.0, 30.0, 3.5, -5.0, 9.0, 4))      # de snijlijn: Bolle begint hierachter
@@ -434,7 +436,7 @@ var keer_: Array = []; var arm_: Array = []; var tak: Array = []; var zone_: Arr
 var vri: Array = []
 func _net_klaar(j: Dictionary) -> void:
 	vri = j.get("vri", []).filter(func(v): return v[1] <= SNIJ)
-	for q in j.get("fijn", []): fijn[Vector2i(int(q[0]), int(q[1]))] = true
+	for q in j.get("fijn", []): if int(q[1]) <= 19: fijn[Vector2i(int(q[0]), int(q[1]))] = true
 	for p in j.kn: arm_.append([]); plek_.append(Vector2(p[0] + OX, p[1]))
 	for e in j.E:
 		var q := pt.slice(int(e[2]), int(e[2]) + int(e[3])); for i in q.size(): q[i].x += OX
