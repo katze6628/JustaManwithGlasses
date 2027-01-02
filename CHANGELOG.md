@@ -1,5 +1,9 @@
 # Wat is er nieuw
 
+## 0.28.5-pre-alpha
+- De oude, gegenereerde wijk is helemaal weg: geen huizen, straten of Dijk meer, ook niet in de verte. Ook de windmolens, de kerk en de masten op de horizon zijn weg
+- Je ziet vanaf Kampfen de oude wijk niet meer in de verte
+
 ## 0.28.4-pre-alpha
 - Oplossing: 0.28.3 viel bij het opstarten vast of crashte, omdat het laden van de kaart verkeerd gefilterd was. Nu laadt alleen Kampfen en Iesselmuden
 - Linux-versie toegevoegd

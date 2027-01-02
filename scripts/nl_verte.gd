@@ -138,7 +138,7 @@ func tik(p: Vector3, alles := false) -> void:
 				var k := c + Vector2i(dx, dz)
 				if kast.has(k): continue
 				if not alles and Time.get_ticks_usec() - t0 > 600: klaar = false; break
-				kast[k] = [{}, {}] if W.soort(k.x, k.y) == "bolle" else [{} if k == DIJK else _vak(k), vastes(k)]
+				kast[k] = [{}, {}]      # de oude wijk in de verte is weg: er wordt niets meer gebouwd
 			if not klaar: break
 		if klaar: vers = true; t = 0.0; if kast.size() > 900: for k in kast.keys(): if absi(k.x - c.x) > RX + 3 or absi(k.y - c.y) > RZ + 2: kast.erase(k)
 	if _bezig.size() and not alles: _zet_een(); return
